@@ -1753,6 +1753,24 @@ html[data-desk] {
   display: none;
 }
 
+/* The dock's float shadow (50px, a third black) is drawn for the phone, where
+   the dock hangs over the wallpaper. Stood against the edge of a laptop it
+   spills off the side and the foot as a dark smudge, worst in a light palette
+   (hers, Nov 29 2026: 'there's a very obvious shadow on the dock?'). The rail
+   keeps a short lift, lighter still in Daylight; a floating dock (card
+   backs off) still wears none. */
+.aerie-desk-rail:not([data-dock-floating]) .aerie-dock {
+  box-shadow:
+    0 4px 14px rgba(0, 0, 0, 0.22),
+    inset 0 1px 0 rgba(255, 255, 255, 0.08);
+}
+
+:root:not(.dark) .aerie-desk-rail:not([data-dock-floating]) .aerie-dock {
+  box-shadow:
+    0 2px 10px rgba(0, 0, 0, 0.07),
+    inset 0 1px 0 rgba(255, 255, 255, 0.5);
+}
+
 .aerie-desk-rail[data-orient='top'] {
   top: 0;
   bottom: auto;
