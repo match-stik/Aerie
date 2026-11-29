@@ -302,12 +302,12 @@ export async function resolveProvider(provider: string, model: string, config: P
     return { url: `${base}/messages`, headers, isAnthropic };
   }
 
-  // Codex models now use CodexRuntime (pi-ai Responses API) — see runtimes/codex.ts.
-  // If a codex request somehow lands here, surface a clear error.
+  // Codex models run only in the warm Codex lane (the codex program on its own
+  // sign-in). If a codex request somehow lands here, surface a clear error.
   if (provider === 'codex') {
     throw new Error(
-      'Codex models must be routed through CodexRuntime, not the generic API router. ' +
-      'This is a routing bug — the model should have been intercepted in createRuntime().',
+      'Codex models run only in the Codex lane, not the generic API router. ' +
+      'This is a routing bug — the model should have been sent to codex-cli.',
     );
   }
 
@@ -752,7 +752,12 @@ export async function loadProviderConfig(): Promise<ProviderConfig> {
       base_url: yaml.ollama.base_url,
       api_key: ollamaKey || yaml.ollama.api_key || '',
     } : undefined,
-    anthropic: yaml.anthropic,
+    // The Providers tab now saves this key in the sealed secrets store; a key
+    // written into aerie.yaml by an older build still counts until it is.
+    anthropic: (() => {
+      const key = getSecret('anthropic_api_key') || yaml.anthropic?.api_key || '';
+      return (key || yaml.anthropic) ? { ...(yaml.anthropic || {}), api_key: key } : undefined;
+    })(),
     openrouter: {
       api_key: getSecret('openrouter_api_key') || yaml.openrouter?.api_key || '',
     },

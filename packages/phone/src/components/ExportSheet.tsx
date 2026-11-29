@@ -1,7 +1,8 @@
 // Copyright 2026 Aerie Systems. Licensed under the Apache License 2.0. Porting code from here? Keep this line, and credit Aerie in your NOTICE file for this and anything ported before.
 // What the export button asks before it downloads: words
 // only or words with every picture as a zip, and the whole thread or a date
-// range. The house builds the file (GET /api/threads/:id/export); this only
+// range, and plain text or Markdown, the zip carrying
+// whichever is picked. The house builds the file (GET /api/threads/:id/export); this only
 // chooses, then hands the address to the same save path the rest of the app
 // uses, so the Android app's download listener saves it.
 import { useState } from 'react';
@@ -23,9 +24,10 @@ export function localDayStart(day: string): Date {
   return new Date(y, m - 1, d);
 }
 
-export function exportUrl(threadId: string, zip: boolean, from?: string, to?: string): string {
+export function exportUrl(threadId: string, zip: boolean, from?: string, to?: string, markdown = false): string {
   const q = new URLSearchParams();
   if (zip) q.set('format', 'zip');
+  if (markdown) q.set('text', 'md');
   if (from) q.set('from', from);
   if (to) q.set('to', to);
   // The days are the reader's, so the house is also handed when they start
@@ -43,6 +45,14 @@ export function exportUrl(threadId: string, zip: boolean, from?: string, to?: st
 
 export function ExportSheet({ threadId, onClose }: { threadId: string; onClose: () => void }) {
   const [zip, setZip] = useState(false);
+  // Markdown or plain text, remembered for next time.
+  const [markdown, setMarkdown] = useState<boolean>(() => {
+    try { return localStorage.getItem('aerie-export-text') === 'md'; } catch { return false; }
+  });
+  const pickText = (md: boolean) => {
+    setMarkdown(md);
+    try { localStorage.setItem('aerie-export-text', md ? 'md' : 'txt'); } catch { /* private mode */ }
+  };
   const [range, setRange] = useState<Range>('month');
   const [from, setFrom] = useState(monthStart());
   const [to, setTo] = useState(today());
@@ -50,7 +60,7 @@ export function ExportSheet({ threadId, onClose }: { threadId: string; onClose: 
   const go = () => {
     const dates = range === 'all' ? {} : range === 'month' ? { from: monthStart(), to: today() } : { from, to };
     const a = document.createElement('a');
-    a.href = saveHref(exportUrl(threadId, zip, dates.from, dates.to));
+    a.href = saveHref(exportUrl(threadId, zip, dates.from, dates.to, markdown));
     a.rel = 'noopener';
     document.body.appendChild(a);
     a.click();
@@ -62,7 +72,7 @@ export function ExportSheet({ threadId, onClose }: { threadId: string; onClose: 
     `flex-1 px-3 py-2 text-sm rounded-[var(--shape-control)] border transition-colors ${on ? 'font-semibold' : 'opacity-70'}`;
   const choiceStyle = (on: boolean) => ({
     borderColor: on ? 'var(--aerie-accent)' : 'color-mix(in srgb, var(--aerie-text, #fff) 20%, transparent)',
-    color: on ? 'var(--aerie-accent)' : undefined,
+    color: on ? 'var(--aerie-accent-ink)' : undefined,
   });
 
   return (
@@ -82,6 +92,18 @@ export function ExportSheet({ threadId, onClose }: { threadId: string; onClose: 
             <button type="button" className={choice(!zip)} style={choiceStyle(!zip)} onClick={() => setZip(false)}>Words only</button>
             <button type="button" className={choice(zip)} style={choiceStyle(zip)} onClick={() => setZip(true)}>Words and pictures (zip)</button>
           </div>
+        </div>
+        <div className="space-y-2">
+          <span className="text-xs opacity-70">Written as</span>
+          <div className="flex gap-2">
+            <button type="button" className={choice(!markdown)} style={choiceStyle(!markdown)} onClick={() => pickText(false)}>Plain text (.txt)</button>
+            <button type="button" className={choice(markdown)} style={choiceStyle(markdown)} onClick={() => pickText(true)}>Markdown (.md)</button>
+          </div>
+          {markdown && (
+            <p className="text-xs opacity-70">
+              Ready for Obsidian: each of us in bold with the time{zip ? ', and every picture showing right where it was sent' : ''}.
+            </p>
+          )}
         </div>
         <div className="space-y-2">
           <span className="text-xs opacity-70">Which messages</span>

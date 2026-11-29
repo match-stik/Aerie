@@ -119,3 +119,27 @@ test('a picture an artifact shows is kept', () => {
   db.prepare(`INSERT INTO artifacts (${keys.join(',')}) VALUES (${keys.map(() => '?').join(',')})`).run(...keys.map(k => row[k]));
   assert.ok(fileIdsInUse(db).has(shown));
 });
+
+test('a file named by a Discord marker, its stored name or a quoted id is kept', async () => {
+  const { addLinkedIds } = await import('./file-references.js');
+  const a = '6b4f32c1-fb75-4266-a928-e2100b66e997';
+  const b = 'c042e15c-baa7-47b8-88f0-d7ad49cfc95b';
+  const c = '927e1ffd-f5a4-4014-ac7a-cefbf3f9eaf1';
+  const d = '28cec4b0-918b-4fb5-9e98-b9525e0a32f6';
+  const got = new Set<string>();
+  addLinkedIds(`Got it. File ID: \`${a}\``, got);
+  addLinkedIds(`the goose in the margin\n[discord-attach:${b}]`, got);
+  addLinkedIds(`it's at:\n${c}.png\n`, got);
+  addLinkedIds(`a thread id ${d} with nothing round it`, got);
+  assert.deepEqual([...got].sort(), [a, b, c].sort());
+});
+
+test('an Inbox drop or a file put back off the shelf is kept with nothing naming it', async () => {
+  const { keepFiles } = await import('./file-keep.js');
+  const dropped = 'cccccccc-3333-4333-8333-cccccccccccc';
+  const stranger = 'dddddddd-4444-4444-8444-dddddddddddd';
+  keepFiles([dropped, 'not-an-id']);
+  const kept = fileIdsInUse(getDb());
+  assert.ok(kept.has(dropped));
+  assert.ok(!kept.has(stranger));
+});

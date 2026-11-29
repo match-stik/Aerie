@@ -1,145 +1,43 @@
 // Copyright 2026 Aerie Systems. Licensed under the Apache License 2.0. Porting code from here? Keep this line, and credit Aerie in your NOTICE file for this and anything ported before.
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { parseClaudeUsage, parseCodexLiveUsage, parseCodexTokenCountLine } from './subscription-usage.js';
+import { mkdtempSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { claudeUsageFromStatusLine, getClaudeUsage, parseCodexLiveUsage, parseCodexTokenCountLine, parseStatusLineReading } from './subscription-usage.js';
 
-test('parses a real-shaped Claude usage payload', () => {
-  const usage = parseClaudeUsage({
-    five_hour: { utilization: 56.0, resets_at: '2026-07-22T10:49:59.535823+00:00' },
-    seven_day: { utilization: 12.0, resets_at: '2026-07-28T11:59:59.535850+00:00' },
-    extra_usage: { is_enabled: false },
-    limits: [
-      { kind: 'session', group: 'session', percent: 56 },
-      { kind: 'weekly_all', group: 'weekly', percent: 12 },
-      {
-        kind: 'weekly_scoped',
-        group: 'weekly',
-        percent: 19,
-        resets_at: '2026-07-28T11:59:59.536201+00:00',
-        scope: { model: { id: null, display_name: 'Fable' } },
-      },
-    ],
-  }, 'max');
-  assert.equal(usage.fiveHourPercent, 56);
-  assert.equal(usage.fiveHourResetsAt, '2026-07-22T10:49:59.535Z');
-  assert.equal(usage.weeklyPercent, 12);
-  assert.equal(usage.modelWeeklyPercent, 19);
-  assert.equal(usage.modelWeeklyLabel, 'Fable');
-  assert.equal(usage.extraUsageEnabled, false);
-  assert.equal(usage.subscriptionType, 'max');
-  assert.equal(usage.limits.length, 3);
-  assert.deepEqual(usage.limits.map((l) => l.label), [
-    '5-hour window',
-    'weekly · all models',
-    'weekly · Fable',
-  ]);
-  assert.equal(usage.limits[2].percent, 19);
-  assert.equal(usage.limits[2].severity, 'normal');
-});
-
-test('every limit passes through generically, with severity and unknown kinds', () => {
-  const usage = parseClaudeUsage({
-    limits: [
-      { kind: 'session', group: 'session', percent: 92, severity: 'warning', is_active: true },
-      { kind: 'weekly_all', group: 'weekly', percent: 40 },
-      {
-        kind: 'weekly_scoped',
-        percent: 61,
-        scope: { model: { display_name: 'Fable' } },
-      },
-      {
-        kind: 'weekly_scoped',
-        percent: 12,
-        scope: { model: { display_name: 'Opus' } },
-      },
-      { kind: 'monthly_new_thing', percent: 5, scope: { surface: 'cowork' } },
-      { kind: 'broken', percent: 'high' },
-    ],
-  }, 'max');
-  assert.deepEqual(usage.limits.map((l) => l.label), [
-    '5-hour window',
-    'weekly · all models',
-    'weekly · Fable',
-    'weekly · Opus',
-    'monthly new thing · cowork',
-  ]);
-  assert.equal(usage.limits[0].severity, 'warning');
-  assert.equal(usage.limits[0].isActive, true);
-  // Legacy flat fields still point at the FIRST scoped model.
-  assert.equal(usage.modelWeeklyLabel, 'Fable');
-  assert.equal(usage.modelWeeklyPercent, 61);
-});
-
-test('extra usage detail and spend pass through', () => {
-  const usage = parseClaudeUsage({
-    extra_usage: {
-      is_enabled: true,
-      utilization: 34,
-      monthly_limit: 50,
-      used_credits: 17,
-      disabled_reason: null,
-    },
-    spend: {
-      used: { amount_minor: 1234, currency: 'USD', exponent: 2 },
-      limit: { amount_minor: 5000, currency: 'USD', exponent: 2 },
-      percent: 25,
-      enabled: true,
-      can_purchase_credits: true,
-    },
-  }, 'max');
-  assert.deepEqual(usage.extraUsage, {
-    enabled: true,
-    utilization: 34,
-    monthlyLimit: 50,
-    usedCredits: 17,
-    disabledReason: null,
+test('the status-line reading becomes the meter, and says only what it knows', () => {
+  const reading = parseStatusLineReading({
+    readAt: '2026-11-29T17:56:46.302Z',
+    fiveHour: { percent: 42, resetsAt: '2026-11-30T00:53:20.000Z' },
+    sevenDay: { percent: 61, resetsAt: '2026-12-04T16:00:00.000Z' },
   });
-  assert.ok(usage.spend);
-  assert.equal(usage.spend.usedFormatted, '$12.34');
-  assert.equal(usage.spend.limitFormatted, '$50.00');
-  assert.equal(usage.spend.percent, 25);
-  assert.equal(usage.spend.enabled, true);
-  assert.equal(usage.spend.canPurchaseCredits, true);
+  assert.ok(reading);
+  const usage = claudeUsageFromStatusLine(reading);
+  assert.equal(usage.fiveHourPercent, 42);
+  assert.equal(usage.weeklyPercent, 61);
+  assert.equal(usage.readAt, '2026-11-29T17:56:46.302Z');
+  assert.equal(usage.source, 'status-line');
+  assert.deepEqual(usage.limits.map((l) => [l.kind, l.percent]), [['session', 42], ['weekly_all', 61]]);
+  // Nothing it cannot see is claimed: no extra-usage state, no plan name.
+  assert.equal(usage.extraUsage, null);
+  assert.equal(usage.subscriptionType, 'unknown');
 });
 
-test('zero spend formats as $0.00 and null money as null', () => {
-  const usage = parseClaudeUsage({
-    spend: {
-      used: { amount_minor: 0, currency: 'USD', exponent: 2 },
-      limit: null,
-      percent: 0,
-      enabled: false,
-      can_purchase_credits: false,
-    },
-  }, 'max');
-  assert.ok(usage.spend);
-  assert.equal(usage.spend.usedFormatted, '$0.00');
-  assert.equal(usage.spend.limitFormatted, null);
-  assert.equal(usage.spend.canPurchaseCredits, false);
+test('a reading with no numbers or no time is not a reading', () => {
+  assert.equal(parseStatusLineReading({ readAt: '2026-11-29T17:56:46Z' }), null);
+  assert.equal(parseStatusLineReading({ fiveHour: { percent: 3 } }), null);
+  assert.equal(parseStatusLineReading('<html>'), null);
 });
 
-test('Claude parser degrades safely on garbage (SPA-fallback insurance)', () => {
-  const usage = parseClaudeUsage({}, 'unknown');
-  assert.equal(usage.fiveHourPercent, 0);
-  assert.equal(usage.fiveHourResetsAt, null);
-  assert.equal(usage.weeklyPercent, 0);
-  assert.equal(usage.modelWeeklyPercent, null);
-  assert.equal(usage.modelWeeklyLabel, null);
-  assert.equal(usage.extraUsageEnabled, false);
-  assert.deepEqual(usage.limits, []);
-  assert.deepEqual(usage.extraUsage, {
-    enabled: false,
-    utilization: null,
-    monthlyLimit: null,
-    usedCredits: null,
-    disabledReason: null,
-  });
-  assert.equal(usage.spend, null);
-});
-
-test('extra usage enabled is only true on the literal flag', () => {
-  assert.equal(parseClaudeUsage({ extra_usage: { is_enabled: true } }, 'max').extraUsageEnabled, true);
-  assert.equal(parseClaudeUsage({ extra_usage: { is_enabled: 'yes' } }, 'max').extraUsageEnabled, false);
+test('the meter reads the file the hook wrote, and says plainly when there is none', async () => {
+  const dir = mkdtempSync(join(tmpdir(), 'usage-'));
+  const file = join(dir, 'claude-status-line.json');
+  await assert.rejects(() => getClaudeUsage(file), /No reading yet/);
+  writeFileSync(file, JSON.stringify({ readAt: '2026-11-29T18:00:00Z', fiveHour: { percent: 7, resetsAt: null }, sevenDay: null }));
+  const usage = await getClaudeUsage(file);
+  assert.equal(usage.fiveHourPercent, 7);
+  assert.equal(usage.limits.length, 1);
 });
 
 test('parses a real-shaped Codex token_count stamp', () => {
@@ -207,23 +105,6 @@ test('non-token_count lines and stamps without rate limits return null', () => {
   );
 });
 
-test('a failed Claude read hands back the last good reading, labelled stale with the reason', async () => {
-  const { claudeUsageOrLastGood, parseClaudeUsage } = await import('./subscription-usage.js');
-  const good = parseClaudeUsage({ five_hour: { utilization: 96, resets_at: '2026-10-22T10:20:00Z' } } as Record<string, unknown>, 'max');
-  const at = Date.UTC(2026, 9, 22, 8, 0, 0);
-  const failing = async () => { throw new Error('Claude usage endpoint answered 429'); };
-
-  const stale = await claudeUsageOrLastGood(failing, { at, data: good });
-  assert.equal(stale.fiveHourPercent, good.fiveHourPercent);
-  assert.equal(stale.fiveHourResetsAt, good.fiveHourResetsAt);
-  assert.deepEqual(stale.stale, { readAt: new Date(at).toISOString(), reason: 'Claude usage endpoint answered 429' });
-
-  await assert.rejects(() => claudeUsageOrLastGood(failing, null), /429/, 'nothing known, nothing invented');
-
-  const fresh = await claudeUsageOrLastGood(async () => good, { at, data: good });
-  assert.equal(fresh.stale, undefined, 'a fresh reading carries no label');
-});
-
 test('parses the live Codex usage answer into the stamp shape', () => {
   const readAt = new Date('2026-11-01T13:20:00.000Z');
   const usage = parseCodexLiveUsage({
@@ -254,10 +135,3 @@ test('a live Codex answer with no window is not a reading', () => {
 
 // Two programs rotating one token can sign Claude Code out (outside review,
 // Nov 20 2026): the meter leaves the refresh to the CLI unless a house asks.
-test('the usage meter does not rotate the CLI token unless usage.refresh_claude_token is on', async () => {
-  const { mayRefreshClaudeToken } = await import('./subscription-usage.js');
-  assert.equal(mayRefreshClaudeToken(null), false);
-  assert.equal(mayRefreshClaudeToken(undefined), false);
-  assert.equal(mayRefreshClaudeToken('off'), false);
-  assert.equal(mayRefreshClaudeToken('on'), true);
-});

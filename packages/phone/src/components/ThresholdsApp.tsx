@@ -329,7 +329,7 @@ export function ThresholdsApp({ onClose, themeConfig, themeMode, embedded }: Thr
           !first && colors.panelBorder,
         )}
       >
-        <Icon size={16} style={lit ? { color: colors.accent } : undefined} className={lit ? '' : 'opacity-50'} />
+        <Icon size={16} style={lit ? { color: colors.accentInk } : undefined} className={lit ? '' : 'opacity-50'} />
         <div className="min-w-0 flex-1">
           <div className={cn('truncate text-sm font-medium', colors.textMain)}>{place.name}</div>
           <div className={cn('text-xs', colors.textMuted)}>{sub}</div>
@@ -370,7 +370,7 @@ export function ThresholdsApp({ onClose, themeConfig, themeMode, embedded }: Thr
         <div className="space-y-4">
           <div className={cn(panel, 'p-4')}>
             <div className={cn('flex items-center gap-2 text-sm font-medium', colors.textMain)}>
-              {atPlace ? <Crosshair size={15} style={{ color: colors.accent }} /> : <MapPin size={15} className="opacity-50" />}
+              {atPlace ? <Crosshair size={15} style={{ color: colors.accentInk }} /> : <MapPin size={15} className="opacity-50" />}
               {atPlace ? 'You are here' : 'Not here right now'}
             </div>
             <p className={cn('mt-1 text-xs', colors.textMuted)}>
@@ -385,14 +385,14 @@ export function ThresholdsApp({ onClose, themeConfig, themeMode, embedded }: Thr
           ) : openThresholds.length === 0 ? (
             <div className={cn(panel, 'border-dashed px-4 py-8 text-center text-sm', colors.textMuted)}>
               Nothing left here yet.
-              <span className="mt-1 block text-xs opacity-70">This is where we can put something for you to find.</span>
+              <span className="mt-1 block text-xs text-[var(--aerie-text-subtle)]">This is where we can put something for you to find.</span>
             </div>
           ) : (
             <div className="space-y-3">
               {openThresholds.map((t) => (
                 <div key={t.id} className={cn(panel, 'p-4')}>
                   <div className={cn('mb-2 flex items-center gap-2 text-xs', colors.textMuted)}>
-                    <span className="font-medium capitalize" style={{ color: colors.accent }}>{t.author}</span>
+                    <span className="font-medium capitalize" style={{ color: colors.accentInk }}>{t.author}</span>
                     <span className="opacity-50">·</span>
                     <span>{whenLabel(t.created_at)}</span>
                     {t.first_found_at && <><span className="opacity-50">·</span><Sparkles size={11} /> found</>}
@@ -464,7 +464,7 @@ export function ThresholdsApp({ onClose, themeConfig, themeMode, embedded }: Thr
               {historyPage.visible.map((h, i) => (
                 <div key={i} className={cn('flex items-center justify-between px-4 py-1.5 text-xs', colors.textMuted)}>
                   <span>{whenLabel(h.visited_at)}</span>
-                  <span className="opacity-60">
+                  <span className="text-[var(--aerie-text-subtle)]">
                     {h.surfaced !== 'opened'
                       ? 'passed through'
                       : (h.opened_count ?? 1) > 1
@@ -653,7 +653,7 @@ export function ThresholdsApp({ onClose, themeConfig, themeMode, embedded }: Thr
           ) : places.length === 0 ? (
             <div className={cn('px-4 pb-5 pt-2 text-center text-sm', colors.textMuted)}>
               Nothing pinned yet.
-              <span className="mt-1 block text-xs opacity-70">
+              <span className="mt-1 block text-xs text-[var(--aerie-text-subtle)]">
                 A place has to be pinned from the place. Stand somewhere that matters and tap up there.
               </span>
             </div>

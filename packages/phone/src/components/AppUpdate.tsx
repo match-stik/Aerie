@@ -119,7 +119,7 @@ export function AppUpdate({ themeConfig, themeMode }: Props) {
       <h3 className={cn('micro-label', colors.accentText)}>Android App</h3>
       <div className="space-y-3">
         <div className="flex items-start gap-3">
-          <Smartphone size={16} className="mt-0.5 shrink-0" style={{ color: colors.accent }} />
+          <Smartphone size={16} className="mt-0.5 shrink-0" style={{ color: colors.accentInk }} />
           <div className="min-w-0 flex-1">
             <span className={cn('block text-sm font-medium', colors.textMain)}>
               {upToDate ? `Up to date — v${installed?.version}` : `Version ${staged.versionName} available`}
@@ -138,7 +138,7 @@ export function AppUpdate({ themeConfig, themeMode }: Props) {
 
         {upToDate ? (
           <div className={cn('flex items-center gap-1.5 text-[10px] uppercase tracking-wider', colors.textMuted)}>
-            <Check size={12} style={{ color: colors.accent }} /> Nothing to install
+            <Check size={12} style={{ color: colors.accentInk }} /> Nothing to install
           </div>
         ) : (
           inApp ? (

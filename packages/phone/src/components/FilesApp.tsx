@@ -4,12 +4,13 @@ import { FolderOpen, RefreshCw, Loader2, Trash2, Copy, Check, Download } from 'l
 import { AppShell } from './AppShell';
 import { Paginator, usePaged } from './Paginator';
 import { ThemeConfig } from '../lib/theme';
-import { cn } from '../lib/utils';
+import { cn, withAlpha } from '../lib/utils';
 import { copyToClipboard } from '../lib/clipboard';
 import { saveToDevice } from '../lib/download';
 import { apiFetch } from '../aerie';
 import { thumbSrc } from '../lib/thumb';
 import { useBackHandler } from '../lib/use-back-handler';
+import { FilesShelf } from './FilesShelf';
 
 interface FilesAppProps {
   onClose: () => void;
@@ -28,13 +29,14 @@ interface FileEntry {
   inUse: boolean;
 }
 
-type Filter = 'all' | 'image' | 'audio' | 'file' | 'orphan';
+type Filter = 'all' | 'image' | 'audio' | 'file' | 'orphan' | 'shelf';
 const FILTERS: { id: Filter; label: string }[] = [
   { id: 'all', label: 'All' },
   { id: 'image', label: 'Images' },
   { id: 'audio', label: 'Audio' },
   { id: 'file', label: 'Files' },
   { id: 'orphan', label: 'Unused' },
+  { id: 'shelf', label: 'Shelf' },
 ];
 
 function formatSize(bytes: number): string {
@@ -103,6 +105,15 @@ export function FilesApp({ onClose, themeConfig, themeMode, embedded }: FilesApp
   // everything currently visible under the active filter.
   const [bulkConfirm, setBulkConfirm] = useState<null | 'orphans' | 'filtered'>(null);
   const [bulkBusy, setBulkBusy] = useState(false);
+  // Clear unused only shelves on a house that has the shelf. An older backend
+  // still deletes on that call, so the button waits until the shelf answers
+  // (a new route on an old backend comes back as the app's HTML, not JSON).
+  const [shelfReady, setShelfReady] = useState(false);
+  useEffect(() => {
+    apiFetch('/api/files/shelf')
+      .then(async (r) => { const d = r.ok ? await r.json().catch(() => null) : null; setShelfReady(!!d && Array.isArray(d.items)); })
+      .catch(() => setShelfReady(false));
+  }, []);
 
   async function load() {
     setLoading(true);
@@ -144,6 +155,7 @@ export function FilesApp({ onClose, themeConfig, themeMode, embedded }: FilesApp
   }
 
   const filtered = useMemo(() => {
+    if (filter === 'shelf') return [];
     if (filter === 'orphan') return files.filter((f) => !f.inUse);
     if (filter === 'all') return files;
     return files.filter((f) => f.contentType === filter);
@@ -207,7 +219,10 @@ export function FilesApp({ onClose, themeConfig, themeMode, embedded }: FilesApp
     setBulkBusy(true);
     try {
       const res = await apiFetch('/api/files/clean-orphans', { method: 'POST' });
-      if (res.ok) await load();
+      if (res.ok) {
+        await load();
+        setFilter('shelf');
+      }
     } catch (err) {
       console.error('Failed to clean orphans:', err);
     } finally {
@@ -261,26 +276,26 @@ export function FilesApp({ onClose, themeConfig, themeMode, embedded }: FilesApp
           {orphanCount > 0 && (
             <>
               <span>·</span>
-              <span style={{ color: colors.accent }}>{orphanCount} unused</span>
+              <span style={{ color: colors.accentInk }}>{orphanCount} unused</span>
             </>
           )}
         </div>
         <div className="flex items-center gap-1.5">
-          {orphanCount > 0 && (
+          {orphanCount > 0 && shelfReady && (
             <button
               onClick={() => setBulkConfirm('orphans')}
               className={cn('rounded-md border px-2 py-1 text-[10px] font-semibold uppercase tracking-wider', colors.panelBorder)}
-              style={{ color: colors.accent, borderColor: colors.accent }}
-              title="Delete every file not referenced by any message"
+              style={{ color: colors.accentInk, borderColor: colors.accent }}
+              title="Move every file nothing in the house uses to the shelf for 30 days"
             >
               Clear unused
             </button>
           )}
-          {filter !== 'all' && filtered.length > 0 && (
+          {filter !== 'all' && filter !== 'shelf' && filtered.length > 0 && (
             <button
               onClick={() => setBulkConfirm('filtered')}
               className={cn('rounded-md border px-2 py-1 text-[10px] font-semibold uppercase tracking-wider', colors.panelBorder)}
-              style={{ color: colors.accent, borderColor: colors.accent }}
+              style={{ color: colors.accentInk, borderColor: colors.accent }}
               title={`Delete all ${filtered.length} visible ${filter} files`}
             >
               Delete visible
@@ -290,10 +305,10 @@ export function FilesApp({ onClose, themeConfig, themeMode, embedded }: FilesApp
       </div>
 
       {bulkConfirm && (
-        <div className={cn('rounded-xl border p-3 mb-3', colors.panelBg)} style={{ borderColor: `${colors.accent}50` }}>
+        <div className={cn('rounded-xl border p-3 mb-3', colors.panelBg)} style={{ borderColor: withAlpha(colors.accent, 0.31) }}>
           <p className={cn('text-xs font-medium mb-2', colors.textMain)}>
             {bulkConfirm === 'orphans'
-              ? `Delete ${orphanCount} unused file${orphanCount === 1 ? '' : 's'}? Nothing in the house points at them anymore, so they'll be removed from the server.`
+              ? `Move ${orphanCount} unused file${orphanCount === 1 ? '' : 's'} to the shelf? They leave the house now and wait on the Shelf tab for 30 days, where you can look at any of them and put it back. After that they go on their own.`
               : `Delete all ${filtered.length} ${filter} file${filtered.length === 1 ? '' : 's'} currently visible? This cannot be undone.`}
           </p>
           <div className="flex gap-2">
@@ -303,7 +318,7 @@ export function FilesApp({ onClose, themeConfig, themeMode, embedded }: FilesApp
               className="flex-1 rounded-md px-3 py-1.5 text-[11px] font-semibold disabled:opacity-50 flex items-center justify-center gap-1"
               style={{ background: 'var(--aerie-selected-fill)', color: 'var(--aerie-on-accent)' }}
             >
-              {bulkBusy ? <Loader2 size={11} className="animate-spin" /> : <><Trash2 size={11} /> Yes, delete</>}
+              {bulkBusy ? <Loader2 size={11} className="animate-spin" /> : bulkConfirm === 'orphans' ? <>Yes, shelve them</> : <><Trash2 size={11} /> Yes, delete</>}
             </button>
             <button
               onClick={() => setBulkConfirm(null)}
@@ -329,7 +344,9 @@ export function FilesApp({ onClose, themeConfig, themeMode, embedded }: FilesApp
       </div>
       </div>
 
-      {loading ? (
+      {filter === 'shelf' ? (
+        <FilesShelf colors={colors as never} onRestored={() => void load()} />
+      ) : loading ? (
         <div className={cn('rounded-2xl border', colors.panelBg, colors.panelBorder, 'text-xs py-6 text-center', colors.textMuted)}>Loading files…</div>
       ) : filtered.length === 0 ? (
         <div className={cn('rounded-2xl border', colors.panelBg, colors.panelBorder, 'text-xs py-6 text-center', colors.textMuted)}>
@@ -356,7 +373,7 @@ export function FilesApp({ onClose, themeConfig, themeMode, embedded }: FilesApp
                 <div className="flex items-center gap-2">
                   <span
                     className="shrink-0 rounded px-1.5 py-0.5 text-[10px] font-bold tracking-wide"
-                    style={{ background: colors.accent + '22', color: colors.accent }}
+                    style={{ background: withAlpha(colors.accent, 0.13), color: colors.accentInk }}
                   >
                     {badgeLabel}
                   </span>
@@ -364,7 +381,7 @@ export function FilesApp({ onClose, themeConfig, themeMode, embedded }: FilesApp
                 </div>
                 <div className={cn('text-[11px] mt-1', colors.textMuted)}>
                   {formatSize(file.size)} · {formatDate(file.createdAt)}
-                  {!file.inUse && <span style={{ color: colors.accent }}> · unused</span>}
+                  {!file.inUse && <span style={{ color: colors.accentInk }}> · unused</span>}
                 </div>
                 <div className="flex items-center gap-2 mt-2">
                   {/* Images, audio and now anything readable open in-app.

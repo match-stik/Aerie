@@ -82,7 +82,7 @@ export function ClaudeCodeUpdate({ themeConfig, themeMode }: { themeConfig: Them
     <section className={cn('space-y-3 p-4 rounded-2xl border', colors.panelBg, colors.panelBorder)}>
       <h3 className={cn('micro-label', colors.accentText)}>Claude Code</h3>
       <div className="flex items-start gap-3">
-        <Terminal size={16} className="mt-0.5 shrink-0" style={{ color: colors.accent }} />
+        <Terminal size={16} className="mt-0.5 shrink-0" style={{ color: colors.accentInk }} />
         <div className="min-w-0 flex-1">
           <span className={cn('block text-sm font-medium', colors.textMain)}>
             {installed ? `v${installed} on the box` : 'Not found on the box'}
@@ -131,7 +131,7 @@ export function ClaudeCodeUpdate({ themeConfig, themeMode }: { themeConfig: Them
             </button>
           ) : (
             <div className={cn('flex items-center gap-1.5 text-[10px] uppercase tracking-wider', colors.textMuted)}>
-              <Check size={12} style={{ color: colors.accent }} /> Nothing to install
+              <Check size={12} style={{ color: colors.accentInk }} /> Nothing to install
             </div>
           )}
           {previous && previous !== installed && (
@@ -152,11 +152,11 @@ export function ClaudeCodeUpdate({ themeConfig, themeMode }: { themeConfig: Them
         </p>
       )}
       {last && last.state === 'failed' && !running && (
-        <p className="text-[10px] leading-relaxed" style={{ color: colors.accent }}>
+        <p className="text-[10px] leading-relaxed" style={{ color: colors.accentInk }}>
           The last {last.action === 'rollback' ? 'roll back' : 'update'} didn't finish{last.detail ? `: ${last.detail}` : '.'}
         </p>
       )}
-      {error && <p className="text-[10px]" style={{ color: colors.accent }}>{error}</p>}
+      {error && <p className="text-[10px]" style={{ color: colors.accentInk }}>{error}</p>}
     </section>
   );
 }

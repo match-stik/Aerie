@@ -1,7 +1,6 @@
 // Copyright 2026 Aerie Systems. Licensed under the Apache License 2.0. Porting code from here? Keep this line, and credit Aerie in your NOTICE file for this and anything ported before.
-import { CodexRuntime } from './runtimes/codex.js';
 import { getAerieConfig, type AerieConfig } from '../config.js';
-import { isCodexModelId } from './agent/agent-route-selection.js';
+import { loadProviderConfig, streamInference, type RouterMessage } from './router.js';
 
 interface SilenceCheckContext {
   tier: 'failsafe_gentle' | 'failsafe_concerned' | 'failsafe_emergency';
@@ -26,19 +25,18 @@ Bias toward SKIP when the silence might be deliberate (sleep window, work focus,
 Bias toward PROCEED only when the silence has crossed the threshold AND there is no obvious reason it would be intentional. \
 Keep the reason under 12 words.`;
 
-// The failsafe pre-flight always rides the Codex lane (ChatGPT subscription):
-// a Claude model here would bill metered API credits. Last-resort fallback
-// matches the Archivist's live model.
-const FALLBACK_CODEX_MODEL = 'gpt-5.6-terra';
-
-export function resolveSilenceCheckModel(config: AerieConfig): string {
-  const pulse = config.agent.model_pulse;
-  if (pulse && isCodexModelId(pulse)) return pulse;
-  const archivist = config.agent.archivist_model;
-  if (config.agent.archivist_provider === 'codex' && archivist && isCodexModelId(archivist)) {
-    return archivist;
-  }
-  return FALLBACK_CODEX_MODEL;
+// The pre-flight rides the Archivist's own provider and model through the
+// house's router: the one-shot model the house has already chosen and keyed.
+// It used to ride a stateless Codex runtime on the house's own ChatGPT login,
+// which came out on Nov 29 2026 (side-door fix 3). The Archivist's Codex and
+// SDK choices are not router providers, so with either of those, or with no
+// Archivist chosen, there is no pre-flight and the failsafe rings as it would
+// have before the check existed.
+export function resolveSilenceCheckModel(config: AerieConfig): { provider: string; model: string } | null {
+  const provider = (config.agent.archivist_provider || '').trim();
+  const model = (config.agent.archivist_model || '').trim();
+  if (!provider || !model || provider === 'codex' || provider === 'sdk') return null;
+  return { provider, model };
 }
 
 function tierLabel(tier: SilenceCheckContext['tier']): string {
@@ -79,16 +77,18 @@ function parseResult(text: string): SilenceCheckResult {
 }
 
 /**
- * Slim pre-flight before a failsafe wake, run on the stateless Codex OAuth
- * runtime with no MCP servers, plugins, message history, or tools — it can
- * never alter the warm Codex conversation, and it never touches metered
- * Claude billing.
+ * Slim pre-flight before a failsafe wake, on the Archivist's model with no
+ * tools, history or MCP servers, so it can never alter a companion's room.
  *
- * On any error or parse failure, returns PROCEED so the caller falls back to
- * the original behavior — better to fire a wake we did not need than to
- * suppress one we did.
+ * On any error or parse failure, or with no model to ask, returns PROCEED so
+ * the caller falls back to the original behavior: better to fire a wake we
+ * did not need than to suppress one we did.
  */
 export async function runSilenceCheck(ctx: SilenceCheckContext): Promise<SilenceCheckResult> {
+  const config = getAerieConfig();
+  const choice = resolveSilenceCheckModel(config);
+  if (!choice) return { proceed: true, reason: 'no pre-flight model (the Archivist has no router model)' };
+
   const localTime = new Date().toLocaleString('en-GB', {
     timeZone: ctx.timezone,
     hour: '2-digit',
@@ -96,34 +96,18 @@ export async function runSilenceCheck(ctx: SilenceCheckContext): Promise<Silence
     weekday: 'short',
     hour12: false,
   });
-
-  const config = getAerieConfig();
-  const model = resolveSilenceCheckModel(config);
-  const prompt = buildPrompt(ctx, localTime);
-
-  const runtime = new CodexRuntime();
+  const messages: RouterMessage[] = [
+    { role: 'system', content: SLIM_SYSTEM },
+    { role: 'user', content: buildPrompt(ctx, localTime) },
+  ];
   let collected = '';
-  let runtimeError = '';
   try {
-    for await (const event of runtime.runTurn({
-      prompt,
-      model: model.startsWith('codex/') ? model.slice(6) : model,
-      systemPrompt: SLIM_SYSTEM,
-      cwd: config.agent.cwd,
-      thinking: 'disabled',
-      effort: 'low',
-      maxTurns: 1,
-      isAutonomous: true,
-      mcpServers: {},
-    })) {
-      if (event.type === 'text_delta') collected += event.text;
-      if (event.type === 'error') runtimeError = event.message;
+    const providers = await loadProviderConfig();
+    for await (const chunk of streamInference(messages, choice.model, choice.provider, providers, false)) {
+      collected += chunk;
     }
   } catch (err) {
     return { proceed: true, reason: `query error: ${(err as Error)?.message || 'unknown'}` };
-  }
-  if (runtimeError && !collected.trim()) {
-    return { proceed: true, reason: `query error: ${runtimeError.slice(0, 90)}` };
   }
   if (!collected.trim()) return { proceed: true, reason: 'empty response' };
   return parseResult(collected);

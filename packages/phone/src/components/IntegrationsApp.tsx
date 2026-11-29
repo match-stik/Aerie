@@ -7,8 +7,6 @@ import { DiscordApp } from './DiscordApp';
 import { McpApp } from './McpApp';
 import { SecretsManager } from './SecretsManager';
 import { IntegrationsToggles } from './IntegrationsToggles';
-import { VoiceUsageMeter } from './VoiceUsageMeter';
-import { SubscriptionUsageMeters } from './SubscriptionUsageMeters';
 import { ThemeConfig } from '../lib/theme';
 import { cn } from '../lib/utils';
 
@@ -18,27 +16,32 @@ interface IntegrationsAppProps {
   themeMode: 'light' | 'dark';
 }
 
-type Tab = 'providers' | 'discord' | 'mcp' | 'secrets';
+type Tab = 'models' | 'voice' | 'discord' | 'telegram' | 'mcp' | 'keys';
 const TABS: { id: Tab; label: string }[] = [
-  { id: 'providers', label: 'Providers' },
+  { id: 'models', label: 'Models' },
+  { id: 'voice', label: 'Voice' },
   { id: 'discord', label: 'Discord' },
+  { id: 'telegram', label: 'Telegram' },
   { id: 'mcp', label: 'MCP' },
-  { id: 'secrets', label: 'Secrets' },
+  { id: 'keys', label: 'Extras' },
 ];
 
-// Grouped wrapper for external-service plumbing: model provider API keys
-// (incl. Codex auth), the Discord bot + rules, and the MCP server roster
-// (SDK auto-detected + managed HTTP).
+// The keys a tab of its own carries; Extras holds everything else. The
+// model keys and the Discord bot token are not listed: Models and Discord have
+// always kept those in their own rooms, and the keys card hides them.
+const VOICE_KEYS = ['elevenlabs_api_key', 'groq_api_key'];
+const TELEGRAM_KEYS = ['telegram_bot_token'];
+
+// External-service plumbing, one tab per thing it plugs in: the switch that
+// turns it on and the keys it needs sit together on its tab.
+// The bells' on switch lives in the Orchestrator, with the bells.
 export function IntegrationsApp({ onClose, themeConfig, themeMode }: IntegrationsAppProps) {
   const colors = themeConfig[themeMode];
-  const [tab, setTab] = useState<Tab>('providers');
+  const [tab, setTab] = useState<Tab>('models');
 
   return (
-    <AppShell title="Integrations" icon={Plug} onClose={onClose} themeConfig={themeConfig} themeMode={themeMode}>
-      <IntegrationsToggles themeConfig={themeConfig} themeMode={themeMode} />
-      <VoiceUsageMeter themeConfig={themeConfig} themeMode={themeMode} />
-      <SubscriptionUsageMeters themeConfig={themeConfig} themeMode={themeMode} />
-
+    // aerie-settings: the small notes read a little larger on the laptop, as in Settings.
+    <AppShell title="Integrations" icon={Plug} onClose={onClose} themeConfig={themeConfig} themeMode={themeMode} bodyClassName="aerie-settings">
       <div className={cn("overflow-hidden rounded-[var(--shape-control)] border backdrop-blur-md mb-4 flex justify-center", colors.panelBg, colors.panelBorder)}>
         <div className="aerie-tabscroll flex gap-1.5 overflow-x-auto scrollbar-hide p-3">
           {TABS.map((t) => (
@@ -54,11 +57,33 @@ export function IntegrationsApp({ onClose, themeConfig, themeMode }: Integration
         </div>
       </div>
 
-      {tab === 'providers' && <ProvidersApp embedded onClose={onClose} themeConfig={themeConfig} themeMode={themeMode} />}
+      {tab === 'models' && <ProvidersApp embedded onClose={onClose} themeConfig={themeConfig} themeMode={themeMode} />}
+      {tab === 'voice' && (
+        <>
+          <IntegrationsToggles themeConfig={themeConfig} themeMode={themeMode} keys={['voice', 'readActionsAloud']} title="Voice" />
+          <SecretsManager themeConfig={themeConfig} themeMode={themeMode} only={VOICE_KEYS} heading="Voice keys" showOrphans />
+          <p className={cn('text-[11px] mt-3 px-1 leading-relaxed', colors.textMuted)}>
+            Each companion's own voice is chosen on their card in Companions.
+          </p>
+        </>
+      )}
       {tab === 'discord' && <DiscordApp embedded onClose={onClose} themeConfig={themeConfig} themeMode={themeMode} />}
+      {tab === 'telegram' && (
+        <>
+          <IntegrationsToggles themeConfig={themeConfig} themeMode={themeMode} keys={['telegram']} title="Telegram" />
+          <SecretsManager themeConfig={themeConfig} themeMode={themeMode} only={TELEGRAM_KEYS} heading="Telegram key" />
+        </>
+      )}
       {tab === 'mcp' && <McpApp embedded onClose={onClose} themeConfig={themeConfig} themeMode={themeMode} />}
-      {tab === 'secrets' && (
-        <SecretsManager themeConfig={themeConfig} themeMode={themeMode} />
+      {tab === 'keys' && (
+        <SecretsManager
+          themeConfig={themeConfig}
+          themeMode={themeMode}
+          // The keys that live on their own tabs stay there, and this page no
+          // longer lists where they are.
+          exclude={[...VOICE_KEYS, ...TELEGRAM_KEYS, 'discord_bot_token']}
+          showOrphans={false}
+        />
       )}
     </AppShell>
   );

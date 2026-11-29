@@ -7,6 +7,7 @@ import {
   Events,
   Partials,
   AttachmentBuilder,
+  PermissionFlagsBits,
 } from 'discord.js';
 import type { Message as DiscordMessage, TextChannel, MessageReaction, PartialMessageReaction, User, PartialUser } from 'discord.js';
 import { composeIncomingContent, stickerTokensFor } from './sticker-content.js';
@@ -43,6 +44,7 @@ import {
 import type { MessageBatch } from './types.js';
 import { QUEUE_TIMEOUT_MESSAGE } from '../agent/agent-query-queue.js';
 import type { AgentService } from '../agent.js';
+import { setConfig } from '../db.js';
 import { createMessage, createThread, getThread, getMostRecentActiveThread, getMostRecentActiveThreadExcept, updateThreadActivity, listCompanions } from '../db.js';
 import { getAerieConfig } from '../../config.js';
 import type { registry as registryInstance } from '../ws/connection-registry.js';
@@ -174,6 +176,20 @@ function getChannelRouting(channelId: string): ChannelRouting | null {
   return entry;
 }
 
+export interface DiscordRoom {
+  id: string;
+  name: string;
+  /** The category the room sits under on the server, if any. */
+  category: string | null;
+  position: number;
+}
+
+export interface DiscordServerRooms {
+  id: string;
+  name: string;
+  channels: DiscordRoom[];
+}
+
 export class DiscordService {
   private client: Client;
   private debouncer: MessageDebouncer;
@@ -285,6 +301,13 @@ export class DiscordService {
     this.client.on(Events.ClientReady, (c) => {
       console.log(`[Discord] Logged in as ${c.user.tag}`);
       console.log(`[Discord] Guilds: ${c.guilds.cache.size}`);
+      // A house with no owner set (a fresh kit) takes the bot's own owner
+      // from Discord, rather than waiting for somebody to type a number in.
+      if (!getDiscordConfig().ownerUserId) {
+        void this.appOwner().then((o) => {
+          if (o) { setConfig('discord.ownerUserId', o.id); console.log(`[Discord] Owner set from the bot application: ${o.name ?? o.id}`); }
+        });
+      }
     });
 
     this.client.on('error', (error) => {
@@ -1333,6 +1356,72 @@ export class DiscordService {
       username: this.client.user?.username || null,
       guilds: this.client.guilds.cache.size,
     };
+  }
+
+  /**
+   * The servers the bot sits in and their text rooms, from what the gateway
+   * already holds, for the phone's pickers: so an ID is chosen by name instead
+   * of copied out of Discord with developer mode on. Empty until connected.
+   */
+  listRooms(): DiscordServerRooms[] {
+    if (!this.client.isReady()) return [];
+    const servers: DiscordServerRooms[] = [];
+    for (const guild of this.client.guilds.cache.values()) {
+      const channels: DiscordRoom[] = [];
+      // Only rooms the bot can actually see: a channel it
+      // has no View Channel on was listed, and nothing said there reaches us.
+      const me = guild.members.me;
+      for (const channel of guild.channels.cache.values()) {
+        if (!channel.isTextBased() || channel.isThread()) continue;
+        if (me && !channel.permissionsFor(me)?.has(PermissionFlagsBits.ViewChannel)) continue;
+        const parent = 'parent' in channel && channel.parent ? channel.parent.name : null;
+        const position = 'rawPosition' in channel && typeof channel.rawPosition === 'number' ? channel.rawPosition : 0;
+        channels.push({ id: channel.id, name: channel.name, category: parent, position });
+      }
+      channels.sort((a, b) => a.position - b.position || a.name.localeCompare(b.name));
+      servers.push({ id: guild.id, name: guild.name, channels });
+    }
+    servers.sort((a, b) => a.name.localeCompare(b.name));
+    return servers;
+  }
+
+  /**
+   * Discord names for user ids, so the phone shows a person instead of a
+   * number. Each id is asked of Discord once (the client
+   * keeps a cache); an id Discord does not know comes back without a name.
+   */
+  /**
+   * Whose bot this is, read from Discord itself: the account that owns the
+   * bot's application (a team's owner when a team holds it). That is the only
+   * person the house treats as its own on Discord, so nobody can type
+   * somebody else's id into the kit and hand them the run of the bot (theirs,
+   * Nov 29 2026).
+   */
+  async appOwner(): Promise<{ id: string; name: string | null } | null> {
+    if (!this.client.isReady()) return null;
+    try {
+      const app = await this.client.application.fetch();
+      const owner = app.owner;
+      if (!owner) return null;
+      if ('username' in owner) return { id: owner.id, name: owner.globalName || owner.username };
+      const lead = owner.owner?.user;
+      if (lead) return { id: lead.id, name: lead.globalName || lead.username };
+      return owner.ownerId ? { id: owner.ownerId, name: null } : null;
+    } catch (err) {
+      console.warn('[Discord] Could not read the bot application owner:', (err as Error).message);
+      return null;
+    }
+  }
+
+  async namePeople(ids: string[]): Promise<Array<{ id: string; name: string | null }>> {
+    if (!this.client.isReady()) return ids.map((id) => ({ id, name: null }));
+    const out: Array<{ id: string; name: string | null }> = [];
+    for (const id of ids.slice(0, 50)) {
+      if (!/^\d{5,25}$/.test(id)) { out.push({ id, name: null }); continue; }
+      const user = await this.client.users.fetch(id).catch(() => null);
+      out.push({ id, name: user ? (user.globalName || user.username) : null });
+    }
+    return out;
   }
 
   getPairingService(): PairingService {

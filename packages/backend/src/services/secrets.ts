@@ -8,6 +8,7 @@
 
 import { getConfig, setConfig, deleteConfig, getAllConfig } from './db.js';
 import { isSealedValue, loadSecretsKey, openValue, sealValue, secretsKeyPath } from './secret-box.js';
+import { hasSecretCheck, secretTail } from './secret-checks.js';
 
 const PREFIX = 'secret:';
 
@@ -24,6 +25,8 @@ export interface SecretDef {
   multiline?: boolean;
   /** Don't surface in the BYOK editor — env-var fallback still applies. */
   hideInUi?: boolean;
+  /** Where the key is made, opened from a "Get a key" button. https only. */
+  url?: string;
 }
 
 // Built-in secret definitions. Per-companion voice IDs are dynamic and
@@ -56,6 +59,7 @@ export const SECRETS: SecretDef[] = [
   // Voice
   {
     name: 'elevenlabs_api_key',
+    url: 'https://elevenlabs.io/app/settings/api-keys',
     label: 'ElevenLabs API key',
     category: 'voice',
     envVar: 'ELEVENLABS_API_KEY',
@@ -72,6 +76,7 @@ export const SECRETS: SecretDef[] = [
   },
   {
     name: 'groq_api_key',
+    url: 'https://console.groq.com/keys',
     label: 'Groq API key (voice transcription)',
     category: 'voice',
     envVar: 'GROQ_API_KEY',
@@ -82,15 +87,18 @@ export const SECRETS: SecretDef[] = [
   // Platforms
   {
     name: 'discord_bot_token',
+    url: 'https://discord.com/developers/applications',
     label: 'Discord bot token',
     category: 'platform',
     envVar: 'DISCORD_BOT_TOKEN',
     hint: 'discord.com/developers/applications',
-    // Edited on Integrations → Discord, beside the gateway it switches on.
-    hideInUi: true,
+    // Edited on Integrations → Discord, beside the gateway it switches on, on
+    // the same key card as every other key; Other keys
+    // leaves it out by name.
   },
   {
     name: 'fcm_service_account',
+    url: 'https://console.firebase.google.com/',
     label: 'Firebase service account',
     category: 'platform',
     envVar: 'FCM_SERVICE_ACCOUNT',
@@ -99,6 +107,7 @@ export const SECRETS: SecretDef[] = [
   },
   {
     name: 'telegram_bot_token',
+    url: 'https://t.me/BotFather',
     label: 'Telegram bot token',
     category: 'platform',
     envVar: 'TELEGRAM_BOT_TOKEN',
@@ -108,6 +117,7 @@ export const SECRETS: SecretDef[] = [
   // Integrations
   {
     name: 'giphy_api_key',
+    url: 'https://developers.giphy.com/dashboard/',
     label: 'Giphy API key',
     category: 'integration',
     envVar: 'GIPHY_API_KEY',
@@ -120,6 +130,7 @@ export const SECRETS: SecretDef[] = [
   // — the SRT just has to be found by hand.
   {
     name: 'opensubtitles_api_key',
+    url: 'https://www.opensubtitles.com/en/consumers',
     label: 'OpenSubtitles API key',
     category: 'integration',
     envVar: 'OPENSUBTITLES_API_KEY',
@@ -131,6 +142,7 @@ export const SECRETS: SecretDef[] = [
   // it rather than carrying it inside the app file.
   {
     name: 'lovense_developer_token',
+    url: 'https://www.lovense.com/user/developer/info',
     label: 'Lovense developer token',
     category: 'integration',
     hint: 'lovense.com → Developer Dashboard → Developer Token. Lets the Android app reach your toys over Bluetooth directly, and any other screen reach them through the Lovense Remote app. Kept on the server; every copy of Aerie needs its own.',
@@ -141,6 +153,7 @@ export const SECRETS: SecretDef[] = [
   // point: nothing here should ever be able to write to a repository.
   {
     name: 'github_token',
+    url: 'https://github.com/settings/personal-access-tokens/new',
     label: 'GitHub token',
     category: 'integration',
     envVar: 'GITHUB_TOKEN',
@@ -151,6 +164,7 @@ export const SECRETS: SecretDef[] = [
   // Model router providers — managed in the Providers tab, hidden from Secrets
   {
     name: 'ollama_api_key',
+    url: 'https://ollama.com/settings/keys',
     label: 'Ollama Cloud API key',
     category: 'provider',
     envVar: 'OLLAMA_API_KEY',
@@ -160,6 +174,7 @@ export const SECRETS: SecretDef[] = [
   },
   {
     name: 'huggingface_api_key',
+    url: 'https://huggingface.co/settings/tokens',
     label: 'HuggingFace API key',
     category: 'provider',
     envVar: 'HUGGINGFACE_API_KEY',
@@ -169,6 +184,7 @@ export const SECRETS: SecretDef[] = [
   },
   {
     name: 'openrouter_api_key',
+    url: 'https://openrouter.ai/keys',
     label: 'OpenRouter API key',
     category: 'provider',
     envVar: 'OPENROUTER_API_KEY',
@@ -178,6 +194,7 @@ export const SECRETS: SecretDef[] = [
   },
   {
     name: 'xai_api_key',
+    url: 'https://console.x.ai/',
     label: 'xAI API key',
     category: 'provider',
     envVar: 'XAI_API_KEY',
@@ -186,11 +203,24 @@ export const SECRETS: SecretDef[] = [
   },
   {
     name: 'openai_api_key',
+    url: 'https://platform.openai.com/api-keys',
     label: 'OpenAI API key',
     category: 'provider',
     envVar: 'OPENAI_API_KEY',
     placeholder: 'sk-…',
     hint: 'platform.openai.com — for GPT models via router',
+    hideInUi: true,
+  },
+  // Only for the API lane; the Claude lane signs in with Claude Code. No env
+  // var on purpose: ANTHROPIC_API_KEY in the house's environment would also be
+  // picked up by Claude Code itself and move its billing off the subscription.
+  {
+    name: 'anthropic_api_key',
+    url: 'https://console.anthropic.com/settings/keys',
+    label: 'Anthropic API key',
+    category: 'provider',
+    placeholder: 'sk-ant-…',
+    hint: 'console.anthropic.com — optional, for the API lane only',
     hideInUi: true,
   },
 
@@ -291,14 +321,58 @@ export function listSecretsByPrefix(prefix: string): Record<string, string> {
   return out;
 }
 
+/** Where a secret's value comes from right now: saved in the app, the server's environment, or nowhere. */
+export type SecretSource = 'app' | 'env' | null;
+
+export function getSecretSource(name: string): SecretSource {
+  const stored = getConfig(PREFIX + name);
+  if (stored && openStored(PREFIX + name, stored)) return 'app';
+  const def = SECRETS.find((s) => s.name === name);
+  if (def?.envVar && process.env[def.envVar]) return 'env';
+  if (envFallbackForDynamic(name)) return 'env';
+  return null;
+}
+
+export function getSecretDef(name: string): SecretDef | undefined {
+  return SECRETS.find((s) => s.name === name);
+}
+
 export interface SecretStatus {
   name: string;
   label: string;
   category: SecretCategory;
   hasValue: boolean;
+  /** 'app' when saved here, 'env' when only the server's environment holds it. */
+  source: SecretSource;
+  /** The environment variable that can hold it instead, when there is one. */
+  envVar?: string;
+  /** Last four characters of a long value, so two keys can be told apart. Never more. */
+  tail?: string | null;
+  /** Where to make the key. */
+  url?: string;
+  /** A Test button can ask the service whether the key works. */
+  testable: boolean;
   placeholder?: string;
   hint?: string;
   multiline?: boolean;
+}
+
+export function statusFor(def: SecretDef): SecretStatus {
+  const value = getSecret(def.name);
+  return {
+    name: def.name,
+    label: def.label,
+    category: def.category,
+    hasValue: !!value,
+    source: value ? getSecretSource(def.name) : null,
+    envVar: def.envVar,
+    tail: def.multiline ? null : secretTail(value),
+    url: def.url,
+    testable: hasSecretCheck(def.name),
+    placeholder: def.placeholder,
+    hint: def.hint,
+    multiline: def.multiline,
+  };
 }
 
 export function listSecrets(_companionSlugs: string[] = []): SecretStatus[] {
@@ -307,13 +381,5 @@ export function listSecrets(_companionSlugs: string[] = []): SecretStatus[] {
   // with raw slugs the user can't read. `hideInUi` entries (e.g. the
   // default voice ID) are skipped because they're already represented
   // elsewhere or set via env var.
-  return SECRETS.filter((def) => !def.hideInUi).map((def) => ({
-    name: def.name,
-    label: def.label,
-    category: def.category,
-    hasValue: !!getSecret(def.name),
-    placeholder: def.placeholder,
-    hint: def.hint,
-    multiline: def.multiline,
-  }));
+  return SECRETS.filter((def) => !def.hideInUi).map(statusFor);
 }

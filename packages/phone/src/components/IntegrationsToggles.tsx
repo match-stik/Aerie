@@ -5,27 +5,30 @@ import { ThemeConfig } from '../lib/theme';
 import { cn } from '../lib/utils';
 import { apiFetch } from '../aerie';
 
+export type ServiceKey = 'orchestrator' | 'voice' | 'discord' | 'telegram' | 'readActionsAloud';
+type Key = ServiceKey;
+
 interface IntegrationsTogglesProps {
   themeConfig: ThemeConfig;
   themeMode: 'light' | 'dark';
+  /** The switches this card shows, in order. Each tab carries the switches for its own thing. */
+  keys: Key[];
+  /** The small heading over the card. */
+  title?: string;
 }
 
-type Key = 'orchestrator' | 'voice' | 'discord' | 'telegram' | 'readActionsAloud';
-
-const ROWS: { key: Key; label: string; hint?: string }[] = [
-  { key: 'orchestrator', label: 'Orchestrator', hint: 'Scheduled wakes, check-ins, failsafe, triggers' },
-  { key: 'voice', label: 'Voice', hint: 'ElevenLabs TTS + voice recording' },
-  { key: 'discord', label: 'Discord', hint: 'Bot relay (also configurable in the Discord tab)' },
-  { key: 'telegram', label: 'Telegram', hint: 'Bot relay' },
-];
-
-// Not a service — a preference about how the voice reads a message. Off, a
-// stage direction becomes a delivery cue the voice performs and an aside is
-// spoken; on, the directions are read out as words too. There is no position
-// that drops an aside, which is why the label can be plain again.
-const VOICE_ROWS: { key: Key; label: string; hint?: string }[] = [
-  { key: 'readActionsAloud', label: 'Read actions aloud', hint: 'Off, actions are performed and only the words are read' },
-];
+// readActionsAloud is not a service, it is a preference about how the voice
+// reads a message. Off, a stage direction becomes a delivery cue the voice
+// performs and an aside is spoken; on, the directions are read out as words
+// too. There is no position that drops an aside, which is why the label can be
+// plain again.
+const ROWS: Record<Key, { label: string; hint?: string }> = {
+  orchestrator: { label: 'Bells on', hint: 'Scheduled wakes, check-ins, failsafe, triggers' },
+  voice: { label: 'Voice on', hint: 'Spoken replies and voice recording' },
+  discord: { label: 'Discord on', hint: 'The bot relay' },
+  telegram: { label: 'Telegram on', hint: 'The bot relay. Needs its bot token saved below first' },
+  readActionsAloud: { label: 'Read actions aloud', hint: 'Off, actions are performed and only the words are read' },
+};
 
 // Top-level start/stop flags for the long-running services. Each toggle
 // hits a service-specific /toggle endpoint that actually starts or stops
@@ -41,7 +44,7 @@ const TOGGLE_ENDPOINT: Record<Key, string> = {
   readActionsAloud: '/api/voice/read-actions-aloud/toggle',
 };
 
-export function IntegrationsToggles({ themeConfig, themeMode }: IntegrationsTogglesProps) {
+export function IntegrationsToggles({ themeConfig, themeMode, keys, title = 'Switches' }: IntegrationsTogglesProps) {
   const colors = themeConfig[themeMode];
   const [loaded, setLoaded] = useState(false);
   const [state, setState] = useState<Record<Key, boolean>>({
@@ -96,31 +99,21 @@ export function IntegrationsToggles({ themeConfig, themeMode }: IntegrationsTogg
   }
 
   return (
-    <div className={cn('rounded-2xl border p-3 mb-3', colors.panelBg, colors.panelBorder)}>
-      <div className={cn('text-[11px] font-bold uppercase tracking-[0.12em] mb-2', colors.textMuted)}>Services</div>
-      {ROWS.map((row) => (
-        <div key={row.key} className="flex items-center justify-between py-1.5">
+    <div className={cn('rounded-2xl border p-3 mb-3 backdrop-blur-md', colors.panelBg, colors.panelBorder)}>
+      <div className="text-[11px] font-bold uppercase tracking-[0.12em] mb-2" style={{ color: colors.accentInk }}>{title}</div>
+      {keys.map((key) => (
+        <div key={key} className="flex items-center justify-between py-1.5">
           <div className="min-w-0 flex-1 pr-3">
-            <div className={cn('text-sm', colors.textMain)}>{row.label}</div>
-            {row.hint && <div className={cn('text-[10px] mt-0.5', colors.textMuted)}>{row.hint}</div>}
+            <div className={cn('text-sm', colors.textMain)}>{ROWS[key].label}</div>
+            {ROWS[key].hint && <div className={cn('text-[10px] mt-0.5', colors.textMuted)}>{ROWS[key].hint}</div>}
           </div>
-          <Toggle on={state[row.key]} onClick={() => patch(row.key, !state[row.key])} colors={colors} />
-        </div>
-      ))}
-      <div className={cn('text-[11px] font-bold uppercase tracking-[0.12em] mt-3 mb-2', colors.textMuted)}>Voice</div>
-      {VOICE_ROWS.map((row) => (
-        <div key={row.key} className="flex items-center justify-between py-1.5">
-          <div className="min-w-0 flex-1 pr-3">
-            <div className={cn('text-sm', colors.textMain)}>{row.label}</div>
-            {row.hint && <div className={cn('text-[10px] mt-0.5', colors.textMuted)}>{row.hint}</div>}
-          </div>
-          <Toggle on={state[row.key]} onClick={() => patch(row.key, !state[row.key])} colors={colors} />
+          <Toggle on={state[key]} onClick={() => patch(key, !state[key])} colors={colors} />
         </div>
       ))}
       <p className={cn('text-[10px] mt-2 italic', colors.textMuted)}>
         {loaded ? 'Changes take effect immediately.' : 'Loading…'}
       </p>
-      {error && <p className="text-[10px] mt-1" style={{ color: colors.accent }}>{error}</p>}
+      {error && <p className="text-[10px] mt-1" style={{ color: colors.accentInk }}>{error}</p>}
     </div>
   );
 }

@@ -331,7 +331,7 @@ export function MessageBubble({ message, onReact, onBookmark, onDelete, onEdit, 
   // time inside the last bubble of a turn and only the date under it.
   const timeInBubble = isGroupLast && !isSystem && !isPrivateTab && (!!textContent || hasSegments);
   const timeInside = timeInBubble ? (
-    <span className="aerie-message-time-inner block text-right text-[10px] font-bold leading-none mt-1 opacity-60">
+    <span className="aerie-message-time-inner block text-right text-[10px] font-bold leading-none mt-1">
       {format(new Date(message.timestamp), 'h:mm a')}
     </span>
   ) : null;
@@ -351,7 +351,7 @@ export function MessageBubble({ message, onReact, onBookmark, onDelete, onEdit, 
   const readChecks = (
     <span className="flex items-center">
       {message.status === 'read' || message.read === 1 ? (
-        <CheckCheck size={12} style={{ color: colors.accent }} />
+        <CheckCheck size={12} style={{ color: colors.accentInk }} />
       ) : (
         <Check size={12} />
       )}
@@ -406,7 +406,7 @@ export function MessageBubble({ message, onReact, onBookmark, onDelete, onEdit, 
         </span>
       )}
       {message.isBookmarked && (
-        <Star size={10} fill="currentColor" style={{ color: colors.accent }} />
+        <Star size={10} fill="currentColor" style={{ color: colors.accentInk }} />
       )}
     </div>
   );
@@ -899,7 +899,7 @@ export function MessageBubble({ message, onReact, onBookmark, onDelete, onEdit, 
                 <FileText size={24} className="opacity-80" />
                 <div className="flex flex-col min-w-0 flex-1">
                   <span className="text-sm font-medium truncate">{fileName}</span>
-                  {!isUser && <span className="text-xs opacity-60">Click to download</span>}
+                  {!isUser && <span className="text-xs">Click to download</span>}
                 </div>
                 {!isUser && <Download size={16} className="opacity-50" />}
               </div>
@@ -1006,7 +1006,7 @@ export function MessageBubble({ message, onReact, onBookmark, onDelete, onEdit, 
                   <button 
                     onClick={(e) => { e.stopPropagation(); setShowReactions((v) => !v); setShowCustomReactions(false); }}
                     className={cn("p-1 transition-colors", "hover:opacity-100", colors.textMuted)}
-                    style={{ color: showReactions ? colors.accent : undefined }}
+                    style={{ color: showReactions ? colors.accentInk : undefined }}
                     title="React"
                   >
                     <Smile size={16} />
@@ -1015,7 +1015,7 @@ export function MessageBubble({ message, onReact, onBookmark, onDelete, onEdit, 
                 <button
                   onClick={(e) => { e.stopPropagation(); onBookmark?.(message.id); }}
                   className={cn("p-1 transition-colors", "hover:opacity-100", colors.textMuted)}
-                  style={{ color: message.isBookmarked ? colors.accent : undefined }}
+                  style={{ color: message.isBookmarked ? colors.accentInk : undefined }}
                   title="Bookmark"
                 >
                   <Star size={16} fill={message.isBookmarked ? "currentColor" : "none"} />
@@ -1050,8 +1050,8 @@ export function MessageBubble({ message, onReact, onBookmark, onDelete, onEdit, 
                     onClick={(e) => { e.stopPropagation(); void handlePlayAudio(); }}
                     disabled={isLoadingAudio}
                     className={cn("p-1 transition-colors opacity-60 hover:opacity-100 disabled:opacity-40", colors.textMuted)}
-                    style={isPlaying ? { color: colors.accent } : undefined}
-                    title={apiKey ? (isPlaying ? 'Stop' : 'Read aloud') : 'Set ElevenLabs key in Settings → Data'}
+                    style={isPlaying ? { color: colors.accentInk } : undefined}
+                    title={apiKey ? (isPlaying ? 'Stop' : 'Read aloud') : 'Add an ElevenLabs key in Integrations > Voice'}
                   >
                     {isLoadingAudio ? <Loader2 size={16} className="animate-spin" /> : isPlaying ? <Square size={14} fill="currentColor" /> : <Volume2 size={16} />}
                   </button>
@@ -1069,7 +1069,7 @@ export function MessageBubble({ message, onReact, onBookmark, onDelete, onEdit, 
                   <button 
                     onClick={(e) => { e.stopPropagation(); setShowDeleteConfirm(true); }}
                     className={cn("p-1 transition-colors opacity-60 hover:opacity-100", colors.textMuted)}
-                    style={{ color: colors.accent }}
+                    style={{ color: colors.accentInk }}
                     title="Delete"
                   >
                     <Trash2 size={16} />
@@ -1184,7 +1184,7 @@ export function MessageBubble({ message, onReact, onBookmark, onDelete, onEdit, 
                       colors.panelBorder,
                       colors.textMuted,
                     )}
-                    style={showCustomReactions ? { color: colors.accent, borderColor: colors.accent } : undefined}
+                    style={showCustomReactions ? { color: colors.accentInk, borderColor: colors.accent } : undefined}
                     title="More"
                   >
                     <Plus size={16} />

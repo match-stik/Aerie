@@ -77,3 +77,26 @@ test('touching the fire, and being hit by an ember', () => {
   assert.ok(emberHits(100, 100, 108, 100, 6));
   assert.ok(!emberHits(100, 100, 120, 100, 6));
 });
+
+test('a wisp half leaving at an angle still reaches the fire, so the wave can end', async () => {
+  const { steerToFire, reachesFire, offField, CX, CY, WISP_SPLIT_AT } = await import('./hearth-logic');
+  // A wisp splits just inside its split distance, heading for the fire; one
+  // half leaves half a radian off that line, at a top wave's speed.
+  const at = { x: CX - WISP_SPLIT_AT + 2, y: CY };
+  const base = Math.atan2(CY - at.y, CX - at.x) + 0.5;
+  const speed = 1.6;
+  const fly = (steer: boolean) => {
+    let { x, y } = at;
+    let dx = Math.cos(base) * speed, dy = Math.sin(base) * speed;
+    for (let f = 0; f < 2000; f++) {
+      if (steer) ({ dx, dy } = steerToFire(x, y, dx, dy));
+      x += dx; y += dy;
+      if (reachesFire(x, y, 8)) return 'fire';
+      if (offField(x, y, 60)) return 'gone';
+    }
+    return 'circling';
+  };
+  // Flying straight, it misses the fire and leaves: the wave waits forever.
+  assert.equal(fly(false), 'gone');
+  assert.equal(fly(true), 'fire');
+});

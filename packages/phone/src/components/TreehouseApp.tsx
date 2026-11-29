@@ -335,7 +335,7 @@ export function TreehouseApp({ themeConfig, themeMode, onClose, jumpTo, onJumpTa
             {info ? `${info.messageCount} messages` : 'Loading...'}
           </p>
         </div>
-        <TreePine size={20} style={{ color: colors.accent }} />
+        <TreePine size={20} style={{ color: colors.accentInk }} />
       </div>
 
       {/* Messages */}

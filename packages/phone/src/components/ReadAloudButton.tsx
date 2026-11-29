@@ -70,7 +70,7 @@ export function ReadAloudButton({ load, className, size = 15, label = 'Read alou
       type="button"
       onClick={toggle}
       className={cn('inline-flex items-center justify-center rounded-full p-1 opacity-60 transition-opacity hover:opacity-100', className)}
-      style={state === 'playing' ? { color: 'var(--aerie-accent)', opacity: 1 } : { color: 'var(--aerie-text-muted)' }}
+      style={state === 'playing' ? { color: 'var(--aerie-accent-ink)', opacity: 1 } : { color: 'var(--aerie-text-muted)' }}
       aria-label={state === 'playing' ? 'Stop reading' : label}
       title={state === 'playing' ? 'Stop' : label}
     >

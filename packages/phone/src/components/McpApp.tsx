@@ -59,7 +59,7 @@ export function McpApp({ onClose, themeConfig, themeMode, embedded }: McpAppProp
           <Server size={15} className={colors.textMuted} />
           <span className={label}>SDK Servers</span>
         </div>
-        <p className={cn('text-[10px] mb-2 opacity-70', colors.textMuted)}>
+        <p className={cn('text-[10px] mb-2', colors.textSubtle)}>
           Auto-detected from <code className="text-[10px]">~/.claude.json</code>. Used by Anthropic SDK models.
         </p>
         {!status || status.mcpServers.length === 0 ? (
@@ -190,7 +190,7 @@ function McpActivityFeed({
           <RefreshCw size={12} className={loading ? 'animate-spin' : ''} />
         </button>
       </div>
-      <p className={cn('text-[10px] mb-2 opacity-70', colors.textMuted)}>
+      <p className={cn('text-[10px] mb-2', colors.textSubtle)}>
         Most recent 200 tool invocations across all MCP servers, grouped by tool prefix.
       </p>
       {loading && entries.length === 0 ? (
@@ -285,14 +285,14 @@ function McpServerRow({ server, themeMode: _themeMode, colors }: McpServerRowPro
         <button
           onClick={() => mcpToggle(server.name, isDisabled)}
           className={cn('rounded-md p-1', colors.textMuted, 'hover:bg-black/5 dark:hover:bg-white/5')}
-          style={{ color: isDisabled ? undefined : colors.accent }}
+          style={{ color: isDisabled ? undefined : colors.accentInk }}
           title={isDisabled ? 'Enable' : 'Disable'}
         >
           <Power size={12} />
         </button>
       </div>
       {server.error && (
-        <p className={cn('mt-1 ml-5 text-[10px]', colors.textMuted)} style={{ color: colors.accent }}>
+        <p className={cn('mt-1 ml-5 text-[10px]', colors.textMuted)} style={{ color: colors.accentInk }}>
           {server.error}
         </p>
       )}
@@ -301,7 +301,7 @@ function McpServerRow({ server, themeMode: _themeMode, colors }: McpServerRowPro
           {server.tools.map((t) => (
             <li key={t.name} className={cn('text-[10px] truncate', colors.textMuted)}>
               <span className="font-mono">{t.name}</span>
-              {t.description && <span className="opacity-70"> — {t.description}</span>}
+              {t.description && <span className="text-[var(--aerie-text-subtle)]"> — {t.description}</span>}
             </li>
           ))}
         </ul>

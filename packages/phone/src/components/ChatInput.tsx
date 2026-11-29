@@ -13,7 +13,7 @@ import { loadStickers, getStickerPacks, subscribeStickers } from '../aerie/stick
 import { matchShortcodeToken, applyShortcode } from '../lib/shortcodes';
 import { matchModelArgToken, applyModelArg } from '../lib/model-arg';
 import { AnimatePresence } from 'motion/react';
-import { cn } from '../lib/utils';
+import { cn, withAlpha } from '../lib/utils';
 import { useBackHandler } from '../lib/use-back-handler';
 import { ThemeConfig } from '../lib/theme';
 import { ThemeMode, CustomEmoji, EmojiPack, Message } from '../types';
@@ -855,7 +855,7 @@ export function ChatInput({ onSend, onError, giphyApiKey, disabled, themeConfig,
           className="pointer-events-none absolute inset-0 z-10 flex items-center justify-center rounded-2xl border-2 border-dashed text-xs font-semibold uppercase tracking-wider"
           style={{
             borderColor: colors.accent,
-            color: colors.accent,
+            color: colors.accentInk,
             background: 'rgba(0,0,0,0.05)',
           }}
         >
@@ -904,7 +904,7 @@ export function ChatInput({ onSend, onError, giphyApiKey, disabled, themeConfig,
           style={{ borderColor: colors.accent }}
         >
           <span className="min-w-0 flex-1 truncate">
-            <span className="font-semibold" style={{ color: colors.accent }}>Didn't send</span>
+            <span className="font-semibold" style={{ color: colors.accentInk }}>Didn't send</span>
             <span className={cn('ml-1.5', colors.textMuted)}>{failedSendPreview(f)}</span>
           </span>
           <button
@@ -1037,7 +1037,7 @@ export function ChatInput({ onSend, onError, giphyApiKey, disabled, themeConfig,
             style={{ borderLeftColor: colors.accent }}
           >
             <div className="flex-1 min-w-0">
-              <div className={cn("text-[10px] uppercase tracking-wider opacity-70", colors.textMuted)}>
+              <div className={cn("text-[10px] uppercase tracking-wider", colors.textSubtle)}>
                 Replying to {replyTo.direction === 'inbound' ? 'yourself' : 'companion'}
               </div>
               <div className={cn("text-xs truncate opacity-80", colors.textMain)}>
@@ -1062,9 +1062,9 @@ export function ChatInput({ onSend, onError, giphyApiKey, disabled, themeConfig,
             }}
             disabled={disabled}
             className={cn("flex-shrink-0 p-2 rounded-[var(--shape-control)] transition-all duration-300 disabled:opacity-50", colors.textMuted, "hover:bg-white/5")}
-            style={{ color: showEmojiPicker ? colors.accent : undefined }}
-            onMouseEnter={(e) => e.currentTarget.style.color = colors.accent}
-            onMouseLeave={(e) => e.currentTarget.style.color = showEmojiPicker ? colors.accent : ''}
+            style={{ color: showEmojiPicker ? colors.accentInk : undefined }}
+            onMouseEnter={(e) => e.currentTarget.style.color = colors.accentInk}
+            onMouseLeave={(e) => e.currentTarget.style.color = showEmojiPicker ? colors.accentInk : ''}
             title="Custom Emotes"
           >
             <Smile size={18} strokeWidth={1.5} />
@@ -1078,9 +1078,9 @@ export function ChatInput({ onSend, onError, giphyApiKey, disabled, themeConfig,
             }}
             disabled={disabled}
             className={cn("flex-shrink-0 p-2 rounded-full transition-all duration-300 disabled:opacity-50", colors.textMuted, "hover:bg-white/5")}
-            style={{ color: showGifPicker ? colors.accent : undefined }}
-            onMouseEnter={(e) => e.currentTarget.style.color = colors.accent}
-            onMouseLeave={(e) => e.currentTarget.style.color = showGifPicker ? colors.accent : ''}
+            style={{ color: showGifPicker ? colors.accentInk : undefined }}
+            onMouseEnter={(e) => e.currentTarget.style.color = colors.accentInk}
+            onMouseLeave={(e) => e.currentTarget.style.color = showGifPicker ? colors.accentInk : ''}
             title="Send a GIF"
           >
             <Film size={18} strokeWidth={1.5} />
@@ -1094,9 +1094,9 @@ export function ChatInput({ onSend, onError, giphyApiKey, disabled, themeConfig,
             }}
             disabled={disabled}
             className={cn("flex-shrink-0 p-2 rounded-full transition-all duration-300 disabled:opacity-50", colors.textMuted, "hover:bg-white/5")}
-            style={{ color: showStickerPicker ? colors.accent : undefined }}
-            onMouseEnter={(e) => e.currentTarget.style.color = colors.accent}
-            onMouseLeave={(e) => e.currentTarget.style.color = showStickerPicker ? colors.accent : ''}
+            style={{ color: showStickerPicker ? colors.accentInk : undefined }}
+            onMouseEnter={(e) => e.currentTarget.style.color = colors.accentInk}
+            onMouseLeave={(e) => e.currentTarget.style.color = showStickerPicker ? colors.accentInk : ''}
             title="Stickers"
           >
             <Sticker size={18} strokeWidth={1.5} />
@@ -1106,7 +1106,7 @@ export function ChatInput({ onSend, onError, giphyApiKey, disabled, themeConfig,
             onClick={handleUploadClick}
             disabled={disabled}
             className={cn("flex-shrink-0 p-2 rounded-full transition-all duration-300 disabled:opacity-50", colors.textMuted, "hover:bg-white/5")}
-            onMouseEnter={(e) => e.currentTarget.style.color = colors.accent}
+            onMouseEnter={(e) => e.currentTarget.style.color = colors.accentInk}
             onMouseLeave={(e) => e.currentTarget.style.color = ''}
             title="Upload images"
           >
@@ -1117,7 +1117,7 @@ export function ChatInput({ onSend, onError, giphyApiKey, disabled, themeConfig,
             onClick={() => fileInputRef.current?.click()}
             disabled={disabled}
             className={cn("flex-shrink-0 p-2 rounded-full transition-all duration-300 disabled:opacity-50", colors.textMuted, "hover:bg-white/5")}
-            onMouseEnter={(e) => e.currentTarget.style.color = colors.accent}
+            onMouseEnter={(e) => e.currentTarget.style.color = colors.accentInk}
             onMouseLeave={(e) => e.currentTarget.style.color = ''}
             title="Upload documents"
           >
@@ -1128,7 +1128,7 @@ export function ChatInput({ onSend, onError, giphyApiKey, disabled, themeConfig,
             onClick={handleCameraClick}
             disabled={disabled}
             className={cn("flex-shrink-0 p-2 rounded-full transition-all duration-300 disabled:opacity-50", colors.textMuted, "hover:bg-white/5")}
-            onMouseEnter={(e) => e.currentTarget.style.color = colors.accent}
+            onMouseEnter={(e) => e.currentTarget.style.color = colors.accentInk}
             onMouseLeave={(e) => e.currentTarget.style.color = ''}
             title="Take a photo"
           >
@@ -1143,8 +1143,8 @@ export function ChatInput({ onSend, onError, giphyApiKey, disabled, themeConfig,
                 "flex-shrink-0 p-2 rounded-full transition-all duration-300 disabled:opacity-50",
                 voiceConversationActive ? "animate-pulse" : cn(colors.textMuted, "hover:bg-white/5"),
               )}
-              style={voiceConversationActive ? { color: colors.accent, backgroundColor: `${colors.accent}15` } : {}}
-              onMouseEnter={(e) => { if (!voiceConversationActive) e.currentTarget.style.color = colors.accent; }}
+              style={voiceConversationActive ? { color: colors.accentInk, backgroundColor: withAlpha(colors.accent, 0.08) } : {}}
+              onMouseEnter={(e) => { if (!voiceConversationActive) e.currentTarget.style.color = colors.accentInk; }}
               onMouseLeave={(e) => { if (!voiceConversationActive) e.currentTarget.style.color = ''; }}
               title={
                 isRecording || isTranscribing
@@ -1165,8 +1165,8 @@ export function ChatInput({ onSend, onError, giphyApiKey, disabled, themeConfig,
             className={cn("flex-shrink-0 p-2 rounded-full transition-all duration-300 disabled:opacity-50",
               isRecording ? "animate-pulse" : cn(colors.textMuted, "hover:bg-white/5")
             )}
-            style={(isRecording || isTranscribing) ? { color: colors.accent, backgroundColor: `${colors.accent}15` } : {}}
-            onMouseEnter={(e) => { if (!isRecording && !isTranscribing) e.currentTarget.style.color = colors.accent; }}
+            style={(isRecording || isTranscribing) ? { color: colors.accentInk, backgroundColor: withAlpha(colors.accent, 0.08) } : {}}
+            onMouseEnter={(e) => { if (!isRecording && !isTranscribing) e.currentTarget.style.color = colors.accentInk; }}
             onMouseLeave={(e) => { if (!isRecording && !isTranscribing) e.currentTarget.style.color = ''; }}
             title={voiceConversationActive ? "Voice conversation is active" : isTranscribing ? "Transcribing…" : isRecording ? "Stop recording" : "Record voice note"}
           >
@@ -1216,7 +1216,7 @@ export function ChatInput({ onSend, onError, giphyApiKey, disabled, themeConfig,
             {documents.map((doc) => (
               <div key={doc.id} className="relative">
                 <div className={cn("flex items-center gap-2 h-16 px-3 rounded-lg border", colors.panelBorder, colors.panelBg)}>
-                  <FileText size={16} style={{ color: colors.accent }} />
+                  <FileText size={16} style={{ color: colors.accentInk }} />
                   <span className={cn("text-xs font-medium truncate max-w-[160px]", colors.textMain)}>{doc.name}</span>
                 </div>
                 <button
@@ -1278,9 +1278,10 @@ export function ChatInput({ onSend, onError, giphyApiKey, disabled, themeConfig,
                 "aerie-composer w-full pl-4 pr-16 py-3 focus:outline-none resize-none min-h-[48px] max-h-[150px] text-[15px] font-medium transition-all duration-300 scrollbar-hide overflow-y-auto rounded-[var(--shape-control)]",
               )}
               // What they type follows the same rule as the bubbles (theirs, Oct
-              // 13 2026), and the bubbles now write in the theme's own ink
-              // (Nov 8 2026), so the box does too.
-              style={{ caretColor: colors.accent, color: 'var(--aerie-text)' }}
+              // 13 2026). The bubbles write in the theme's ink tinted toward its
+              // accent (Nov 9 2026), so the box takes that ink too, fitted to
+              // the box (Nov 29 2026: it had stayed the untinted text).
+              style={{ caretColor: colors.accent, color: 'var(--aerie-composer-ink, var(--aerie-text))' }}
               rows={1}
               disabled={disabled}
               maxLength={50000}

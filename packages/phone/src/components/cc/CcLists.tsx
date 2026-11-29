@@ -109,7 +109,7 @@ export function CcLists({ themeConfig, themeMode }: CcSubPageProps) {
           </button>
           <div className="flex gap-2">
             <button onClick={clearChecked} className={cn('text-xs', colors.textMuted)}>Clear done</button>
-            <button onClick={() => deleteList(selected.id)} className="text-xs" style={{ color: colors.accent, opacity: 0.8 }}>
+            <button onClick={() => deleteList(selected.id)} className="text-xs" style={{ color: colors.accentInk, opacity: 0.8 }}>
               Delete list
             </button>
           </div>

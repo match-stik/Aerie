@@ -19,7 +19,7 @@ import { AppShell } from './AppShell';
 import { Paginator, usePaged } from './Paginator';
 import type { ThemeConfig } from '../lib/theme';
 import { apiFetch } from '../aerie';
-import { cn } from '../lib/utils';
+import { cn, withAlpha } from '../lib/utils';
 import { thumbSrc } from '../lib/thumb';
 import { useBackHandler } from '../lib/use-back-handler';
 import { askConfirm } from '../lib/ask-confirm';
@@ -338,10 +338,10 @@ export function PressApp({ onClose, themeConfig, themeMode }: PressAppProps) {
                     colors.panelBorder,
                     newFormat === format && 'ring-2',
                   )}
-                  style={newFormat === format ? { borderColor: colors.accent, boxShadow: `0 0 0 2px ${colors.accent}33` } : undefined}
+                  style={newFormat === format ? { borderColor: colors.accent, boxShadow: `0 0 0 2px ${withAlpha(colors.accent, 0.2)}` } : undefined}
                 >
                   <div className={cn('text-xs font-bold', colors.textMain)}>{FORMAT_COPY[format].label}</div>
-                  <div className="mt-1 text-[11px] font-semibold" style={{ color: colors.accent }}>{FORMAT_COPY[format].ratio}</div>
+                  <div className="mt-1 text-[11px] font-semibold" style={{ color: colors.accentInk }}>{FORMAT_COPY[format].ratio}</div>
                   <div className={cn('mt-1 text-[9px] leading-tight', colors.textMuted)}>{FORMAT_COPY[format].note}</div>
                 </button>
               ))}
@@ -606,7 +606,7 @@ export function PressApp({ onClose, themeConfig, themeMode }: PressAppProps) {
           onClick={() => setShowCreate(true)}
           className={cn('flex min-h-64 w-full flex-col items-center justify-center rounded-[calc(32px*var(--shape-scale,1))] border border-dashed p-6 text-center', colors.panelBorder, colors.panelBg)}
         >
-          <BookOpen size={34} style={{ color: colors.accent }} />
+          <BookOpen size={34} style={{ color: colors.accentInk }} />
           <div className={cn('mt-4 font-serif text-xl italic', colors.textMain)}>The first issue is waiting.</div>
           <div className={cn('mt-2 text-xs', colors.textMuted)}>Tap to cut the first page.</div>
         </button>
@@ -644,7 +644,7 @@ export function PressApp({ onClose, themeConfig, themeMode }: PressAppProps) {
                   </span>
                 </div>
                 <div className="mt-auto rotate-[-1deg]">
-                  <div className="text-[9px] font-bold uppercase tracking-[0.18em]" style={{ color: colors.accent }}>Issue {String(index + 1).padStart(2, '0')}</div>
+                  <div className="text-[9px] font-bold uppercase tracking-[0.18em]" style={{ color: colors.accentInk }}>Issue {String(index + 1).padStart(2, '0')}</div>
                   <h3 className={cn('mt-1 line-clamp-3 font-serif text-xl italic leading-[0.95]', colors.textMain)}>{issue.title}</h3>
                   {issue.subtitle && <p className={cn('mt-2 line-clamp-2 text-[9px] leading-tight', colors.textMuted)}>{issue.subtitle}</p>}
                   {/* pr-9 keeps the date clear of the delete button, which is absolutely

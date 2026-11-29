@@ -44,17 +44,21 @@ export interface BubbleLook {
   /** The typing dots in the companions' colors, one each, or in the bubble's ink
    *  On is the default. */
   dotColors: boolean;
+  /** How the typing dots move, them pick of five. */
+  dotMotion: DotMotion;
 }
 
 export type Tail = 'top' | 'bottom';
 export type ActionInk = 'plain' | 'faded' | 'accent' | 'ours';
 export type TailShape = 'point' | 'swoop';
 export type Rings = 'house' | 'theme';
+export type DotMotion = 'bounce' | 'wave' | 'pulse' | 'breathe' | 'typing';
+export const DOT_MOTIONS: DotMotion[] = ['bounce', 'wave', 'pulse', 'breathe', 'typing'];
 
 /** The bubbles as they have always looked. */
-export const DEFAULT_LOOK: BubbleLook = { faces: true, names: false, edges: false, quietActions: false, actionInk: 'plain', myName: false, tailMine: 'top', tailOurs: 'top', tailShape: 'point', rings: 'house', nameColors: true, dotColors: true };
+export const DEFAULT_LOOK: BubbleLook = { faces: true, names: false, edges: false, quietActions: false, actionInk: 'plain', myName: false, tailMine: 'top', tailOurs: 'top', tailShape: 'point', rings: 'house', nameColors: true, dotColors: true, dotMotion: 'bounce' };
 
-export function bubbleLookOf(theme: { bubbleFaces?: unknown; bubbleNames?: unknown; bubbleEdges?: unknown; bubbleQuietActions?: unknown; bubbleActionInk?: unknown; bubbleMyName?: unknown; bubbleTailMine?: unknown; bubbleTailOurs?: unknown; bubbleTailShape?: unknown; bubbleRings?: unknown; bubbleNameColors?: unknown; bubbleDotColors?: unknown }): BubbleLook {
+export function bubbleLookOf(theme: { bubbleFaces?: unknown; bubbleNames?: unknown; bubbleEdges?: unknown; bubbleQuietActions?: unknown; bubbleActionInk?: unknown; bubbleMyName?: unknown; bubbleTailMine?: unknown; bubbleTailOurs?: unknown; bubbleTailShape?: unknown; bubbleRings?: unknown; bubbleNameColors?: unknown; bubbleDotColors?: unknown; bubbleDotMotion?: unknown }): BubbleLook {
   return {
     faces: theme.bubbleFaces !== false,
     names: theme.bubbleNames === true,
@@ -68,6 +72,7 @@ export function bubbleLookOf(theme: { bubbleFaces?: unknown; bubbleNames?: unkno
     rings: theme.bubbleRings === 'theme' ? 'theme' : 'house',
     nameColors: theme.bubbleNameColors !== false,
     dotColors: theme.bubbleDotColors !== false,
+    dotMotion: DOT_MOTIONS.includes(theme.bubbleDotMotion as DotMotion) ? theme.bubbleDotMotion as DotMotion : 'bounce',
   };
 }
 

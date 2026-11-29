@@ -52,7 +52,7 @@ function Row({ inline }: { inline: boolean }) {
           <button
             onClick={() => setSoundDrive(!drive.on)}
             className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full"
-            style={{ color: drive.on ? 'var(--aerie-accent)' : 'rgba(255,255,255,0.6)' }}
+            style={{ color: drive.on ? 'var(--aerie-accent-ink)' : 'rgba(255,255,255,0.6)' }}
             aria-pressed={drive.on}
             aria-label="Let the sound drive the toys"
             title="The toys follow the sound"
@@ -63,7 +63,7 @@ function Row({ inline }: { inline: boolean }) {
         <button
           onClick={() => setSoundLoop(!player.loop)}
           className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full"
-          style={{ color: player.loop ? 'var(--aerie-accent)' : 'rgba(255,255,255,0.6)' }}
+          style={{ color: player.loop ? 'var(--aerie-accent-ink)' : 'rgba(255,255,255,0.6)' }}
           aria-pressed={player.loop}
           aria-label="Loop this sound"
         >

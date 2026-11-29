@@ -3,16 +3,17 @@
  * Claude + Codex subscription usage — the two meters the house couldn't
  * read until Jul 22, 2026. Both are borrowed read-only views:
  *
- * - Claude: the same OAuth usage endpoint the Claude CLI polls for its own
- *   /usage screen, using the access token already on disk. When that token
- *   has expired the meter does NOT refresh it by default: two programs
- *   rotating one token can sign the CLI out (outside review, Nov 20 2026), so
- *   it shows the last reading, marked stale, until Claude Code refreshes its
- *   own token, which a running lane does on its next turn. A house that wants
- *   the old behaviour sets usage.refresh_claude_token to 'on'; the refresh
- *   then goes the way the CLI does, with the CLI's own client id, writing the
- *   new pair back (refreshClaudeCredentials) and keeping whatever the CLI
- *   wrote if it won the race.
+ * - Claude: the numbers Claude Code hands its own status line (side-door fix
+ *   1). The lanes' status-line hook (statusLineHookSource
+ *   in heartbeat/provision.ts) writes the plan's 5-hour and weekly use, with
+ *   the time, to data/usage/claude-status-line.json, and the meter reads that
+ *   file. It used to read Claude Code's login off disk and call the usage
+ *   endpoint with it, and could rotate that token; Anthropic's terms bar an
+ *   app from using a subscription login on anybody's behalf, so the house no
+ *   longer touches it. The status line carries only those two numbers, so the
+ *   per-model weekly, extra usage and the plan name are no longer known here.
+ *   After a restart the meter shows the last reading with its time until a
+ *   lane's next reply writes a fresh one.
  * - Codex: the same usage endpoint Codex's own /status reads, with the access
  *   token on disk and never the refresh token. The daemon also stamps
  *   rate-limit state into every session transcript's token_count events, but
@@ -23,14 +24,9 @@
 import { promises as fs } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { getConfig } from './db.js';
+import { PROJECT_ROOT } from '../config.js';
 
-const CLAUDE_CREDENTIALS_PATH = path.join(os.homedir(), '.claude', '.credentials.json');
-const CLAUDE_USAGE_URL = 'https://api.anthropic.com/api/oauth/usage';
-const CLAUDE_TOKEN_URL = 'https://platform.claude.com/v1/oauth/token';
-// Public OAuth client identifier used by Claude Code itself. This is not a
-// secret; the rotating refresh token remains only in ~/.claude.
-const CLAUDE_CODE_CLIENT_ID = '9d1c250a-e61b-44d9-88ed-5944d1962f5e';
+export const CLAUDE_STATUS_LINE_FILE = path.join(PROJECT_ROOT, 'data', 'usage', 'claude-status-line.json');
 const CODEX_SESSIONS_DIR = path.join(os.homedir(), '.codex', 'sessions');
 const CODEX_AUTH_PATH = path.join(os.homedir(), '.codex', 'auth.json');
 const CODEX_USAGE_URL = 'https://chatgpt.com/backend-api/wham/usage';
@@ -76,7 +72,8 @@ export interface ClaudeUsage {
   extraUsageEnabled: boolean;
   subscriptionType: string;
   limits: ClaudeLimit[];
-  extraUsage: ClaudeExtraUsage;
+  /** Null when it is not known (a status-line reading never knows it). */
+  extraUsage: ClaudeExtraUsage | null;
   spend: ClaudeSpend | null;
   /**
    * Set only when the live read failed and this is the last good reading:
@@ -86,6 +83,10 @@ export interface ClaudeUsage {
    * than nothing (Oct 22 2026: the card showed their person a 502 for the whole wait).
    */
   stale?: { readAt: string; reason: string };
+  /** When this reading was taken, and where from. 'status-line' readings
+   *  know only the 5-hour and weekly numbers. */
+  readAt?: string;
+  source?: 'status-line';
 }
 
 export interface CodexWindow {
@@ -117,107 +118,52 @@ function isoOrNull(value: unknown): string | null {
   return Number.isNaN(date.getTime()) ? null : date.toISOString();
 }
 
-/** "$0.00" from the API's { amount_minor, currency, exponent } money shape. */
-function formatMinorAmount(value: unknown): string | null {
+export interface StatusLineWindow { percent: number; resetsAt: string | null }
+export interface StatusLineReading { readAt: string; fiveHour: StatusLineWindow | null; sevenDay: StatusLineWindow | null }
+
+function statusWindow(value: unknown): StatusLineWindow | null {
   if (!value || typeof value !== 'object') return null;
-  const money = value as Record<string, unknown>;
-  const minor = num(money.amount_minor);
-  if (minor === null) return null;
-  const exponent = num(money.exponent) ?? 2;
-  const currency = typeof money.currency === 'string' ? money.currency : 'USD';
-  const amount = minor / 10 ** exponent;
-  try {
-    return new Intl.NumberFormat('en-US', { style: 'currency', currency }).format(amount);
-  } catch {
-    return `${amount.toFixed(exponent)} ${currency}`;
-  }
+  const w = value as Record<string, unknown>;
+  const percent = num(w.percent);
+  return percent === null ? null : { percent, resetsAt: isoOrNull(w.resetsAt) };
 }
 
-function limitLabel(kind: string, scope: Record<string, unknown>): string {
-  if (kind === 'session') return '5-hour window';
-  const model = (scope.model ?? {}) as Record<string, unknown>;
-  const scopeName =
-    typeof model.display_name === 'string'
-      ? model.display_name
-      : typeof scope.surface === 'string'
-        ? scope.surface
-        : null;
-  if (kind === 'weekly_all') return 'weekly · all models';
-  if (kind === 'weekly_scoped') return `weekly · ${scopeName ?? 'scoped'}`;
-  const base = kind.replace(/_/g, ' ');
-  return scopeName ? `${base} · ${scopeName}` : base;
+/** The status-line hook's file, or null when it holds no usable reading. */
+export function parseStatusLineReading(raw: unknown): StatusLineReading | null {
+  if (!raw || typeof raw !== 'object') return null;
+  const r = raw as Record<string, unknown>;
+  const readAt = isoOrNull(r.readAt);
+  const fiveHour = statusWindow(r.fiveHour);
+  const sevenDay = statusWindow(r.sevenDay);
+  if (!readAt || (!fiveHour && !sevenDay)) return null;
+  return { readAt, fiveHour, sevenDay };
 }
 
-export function parseClaudeUsage(
-  raw: Record<string, unknown>,
-  subscriptionType: string,
-): ClaudeUsage {
-  const fiveHour = (raw.five_hour ?? {}) as Record<string, unknown>;
-  const sevenDay = (raw.seven_day ?? {}) as Record<string, unknown>;
-  const extra = (raw.extra_usage ?? {}) as Record<string, unknown>;
-
-  // Every limit the endpoint reports, passed through generically — new
-  // scoped model windows show up on the card without a code change.
+/** A status-line reading as the meter's card wants it. Only what the status
+ *  line carries is filled; the rest says plainly it is not known. */
+export function claudeUsageFromStatusLine(reading: StatusLineReading): ClaudeUsage {
   const limits: ClaudeLimit[] = [];
-  let modelWeeklyPercent: number | null = null;
-  let modelWeeklyLabel: string | null = null;
-  let modelWeeklyResetsAt: string | null = null;
-  if (Array.isArray(raw.limits)) {
-    for (const entry of raw.limits) {
-      if (!entry || typeof entry !== 'object') continue;
-      const limit = entry as Record<string, unknown>;
-      const kind = typeof limit.kind === 'string' ? limit.kind : null;
-      const percent = num(limit.percent);
-      if (kind === null || percent === null) continue;
-      const scope = (limit.scope ?? {}) as Record<string, unknown>;
-      limits.push({
-        kind,
-        label: limitLabel(kind, scope),
-        percent,
-        severity: typeof limit.severity === 'string' ? limit.severity : 'normal',
-        resetsAt: isoOrNull(limit.resets_at),
-        isActive: limit.is_active === true,
-      });
-      if (kind === 'weekly_scoped' && modelWeeklyPercent === null) {
-        const model = (scope.model ?? {}) as Record<string, unknown>;
-        modelWeeklyPercent = percent;
-        modelWeeklyLabel = typeof model.display_name === 'string' ? model.display_name : null;
-        modelWeeklyResetsAt = isoOrNull(limit.resets_at);
-      }
-    }
+  if (reading.fiveHour) {
+    limits.push({ kind: 'session', label: '5-hour window', percent: reading.fiveHour.percent, severity: 'normal', resetsAt: reading.fiveHour.resetsAt, isActive: true });
   }
-
-  const spendRaw = raw.spend as Record<string, unknown> | undefined;
-  const spend: ClaudeSpend | null =
-    spendRaw && typeof spendRaw === 'object'
-      ? {
-          usedFormatted: formatMinorAmount(spendRaw.used),
-          limitFormatted: formatMinorAmount(spendRaw.limit),
-          percent: num(spendRaw.percent),
-          enabled: spendRaw.enabled === true,
-          canPurchaseCredits: spendRaw.can_purchase_credits === true,
-        }
-      : null;
-
+  if (reading.sevenDay) {
+    limits.push({ kind: 'weekly_all', label: 'weekly · all models', percent: reading.sevenDay.percent, severity: 'normal', resetsAt: reading.sevenDay.resetsAt, isActive: !reading.fiveHour });
+  }
   return {
-    fiveHourPercent: num(fiveHour.utilization) ?? 0,
-    fiveHourResetsAt: isoOrNull(fiveHour.resets_at),
-    weeklyPercent: num(sevenDay.utilization) ?? 0,
-    weeklyResetsAt: isoOrNull(sevenDay.resets_at),
-    modelWeeklyPercent,
-    modelWeeklyLabel,
-    modelWeeklyResetsAt,
-    extraUsageEnabled: extra.is_enabled === true,
-    subscriptionType,
+    fiveHourPercent: reading.fiveHour?.percent ?? 0,
+    fiveHourResetsAt: reading.fiveHour?.resetsAt ?? null,
+    weeklyPercent: reading.sevenDay?.percent ?? 0,
+    weeklyResetsAt: reading.sevenDay?.resetsAt ?? null,
+    modelWeeklyPercent: null,
+    modelWeeklyLabel: null,
+    modelWeeklyResetsAt: null,
+    extraUsageEnabled: false,
+    subscriptionType: 'unknown',
     limits,
-    extraUsage: {
-      enabled: extra.is_enabled === true,
-      utilization: num(extra.utilization),
-      monthlyLimit: num(extra.monthly_limit),
-      usedCredits: num(extra.used_credits),
-      disabledReason: typeof extra.disabled_reason === 'string' ? extra.disabled_reason : null,
-    },
-    spend,
+    extraUsage: null,
+    spend: null,
+    readAt: reading.readAt,
+    source: 'status-line',
   };
 }
 
@@ -319,180 +265,21 @@ async function fetchCodexLiveUsage(): Promise<CodexUsage | null> {
   }
 }
 
-interface ClaudeCredentials {
-  accessToken: string;
-  refreshToken: string | null;
-  subscriptionType: string;
-}
-
-async function readClaudeCredentials(): Promise<ClaudeCredentials> {
-  const raw = JSON.parse(await fs.readFile(CLAUDE_CREDENTIALS_PATH, 'utf8')) as {
-    claudeAiOauth?: {
-      accessToken?: unknown;
-      refreshToken?: unknown;
-      subscriptionType?: unknown;
-    };
-  };
-  const oauth = raw.claudeAiOauth;
-  if (!oauth || typeof oauth.accessToken !== 'string' || !oauth.accessToken) {
-    throw new Error('No Claude OAuth token on disk');
-  }
-  return {
-    accessToken: oauth.accessToken,
-    refreshToken: typeof oauth.refreshToken === 'string' && oauth.refreshToken
-      ? oauth.refreshToken
-      : null,
-    subscriptionType: typeof oauth.subscriptionType === 'string' ? oauth.subscriptionType : 'unknown',
-  };
-}
-
-let claudeCache: { at: number; data: ClaudeUsage } | null = null;
-let claudeRefreshPromise: Promise<ClaudeCredentials> | null = null;
-
-async function fetchClaudeUsage(creds: ClaudeCredentials): Promise<Response> {
-  return fetch(CLAUDE_USAGE_URL, {
-    headers: {
-      Authorization: `Bearer ${creds.accessToken}`,
-      'anthropic-beta': 'oauth-2025-04-20',
-      'Content-Type': 'application/json',
-    },
-  });
-}
-
 /**
- * Refresh the same OAuth credential Claude Code owns, preserving every
- * CLI-specific field in its file. A single in-process promise prevents the
- * usage card's concurrent mounts from rotating the token twice.
+ * The last reading a lane's status line wrote. Read off the file every time,
+ * which is cheap; there is nothing to call and nothing to refresh. No file yet
+ * (a fresh house, or no reply since the hook went in) is said plainly.
  */
-async function refreshClaudeCredentials(stale: ClaudeCredentials): Promise<ClaudeCredentials> {
-  if (claudeRefreshPromise) return claudeRefreshPromise;
-  claudeRefreshPromise = (async () => {
-    // Claude Code may have refreshed between our failed request and this
-    // retry. Prefer its newer token instead of rotating again.
-    const current = await readClaudeCredentials();
-    if (current.accessToken !== stale.accessToken) return current;
-    if (!current.refreshToken) throw new Error('Claude OAuth token expired and no refresh token is available');
-
-    const res = await fetch(CLAUDE_TOKEN_URL, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-      },
-      body: JSON.stringify({
-        grant_type: 'refresh_token',
-        refresh_token: current.refreshToken,
-        client_id: CLAUDE_CODE_CLIENT_ID,
-      }),
-    });
-    if (!res.ok) {
-      throw new Error(`Claude OAuth refresh answered ${res.status}`);
-    }
-    const refreshed = await res.json() as {
-      access_token?: unknown;
-      refresh_token?: unknown;
-      expires_in?: unknown;
-      refresh_token_expires_in?: unknown;
-      scope?: unknown;
-    };
-    if (
-      typeof refreshed.access_token !== 'string'
-      || !refreshed.access_token
-      || typeof refreshed.refresh_token !== 'string'
-      || !refreshed.refresh_token
-    ) {
-      throw new Error('Claude OAuth refresh returned incomplete credentials');
-    }
-
-    const raw = JSON.parse(await fs.readFile(CLAUDE_CREDENTIALS_PATH, 'utf8')) as {
-      claudeAiOauth?: Record<string, unknown>;
-    };
-    const oauth = raw.claudeAiOauth;
-    if (!oauth) throw new Error('Claude credential file changed during refresh');
-    // If Claude Code won a refresh race, keep the credential it wrote.
-    if (oauth.refreshToken !== current.refreshToken) return readClaudeCredentials();
-
-    const now = Date.now();
-    oauth.accessToken = refreshed.access_token;
-    oauth.refreshToken = refreshed.refresh_token;
-    if (typeof refreshed.expires_in === 'number') {
-      oauth.expiresAt = now + refreshed.expires_in * 1000;
-    }
-    if (typeof refreshed.refresh_token_expires_in === 'number') {
-      oauth.refreshTokenExpiresAt = now + refreshed.refresh_token_expires_in * 1000;
-    }
-    if (typeof refreshed.scope === 'string') {
-      oauth.scopes = refreshed.scope.split(/\s+/).filter(Boolean);
-    }
-
-    const tempPath = `${CLAUDE_CREDENTIALS_PATH}.${process.pid}.${Date.now()}.tmp`;
-    await fs.writeFile(tempPath, JSON.stringify(raw), { mode: 0o600 });
-    try {
-      await fs.rename(tempPath, CLAUDE_CREDENTIALS_PATH);
-    } catch (error) {
-      await fs.unlink(tempPath).catch(() => undefined);
-      throw error;
-    }
-    return readClaudeCredentials();
-  })();
+export async function getClaudeUsage(file: string = CLAUDE_STATUS_LINE_FILE): Promise<ClaudeUsage> {
+  let raw: unknown;
   try {
-    return await claudeRefreshPromise;
-  } finally {
-    claudeRefreshPromise = null;
+    raw = JSON.parse(await fs.readFile(file, 'utf8'));
+  } catch {
+    throw new Error('No reading yet: it fills in after the next reply from a Claude lane');
   }
-}
-
-/**
- * A fresh reading if it comes, else the last good one labelled stale with the
- * reason, else the failure itself. Never invents a number.
- */
-export async function claudeUsageOrLastGood(
-  fresh: () => Promise<ClaudeUsage>,
-  lastGood: { at: number; data: ClaudeUsage } | null,
-): Promise<ClaudeUsage> {
-  try {
-    return await fresh();
-  } catch (error) {
-    if (!lastGood) throw error;
-    const reason = error instanceof Error && error.message ? error.message : 'the usage read failed';
-    return { ...lastGood.data, stale: { readAt: new Date(lastGood.at).toISOString(), reason } };
-  }
-}
-
-export async function getClaudeUsage(): Promise<ClaudeUsage> {
-  if (claudeCache && Date.now() - claudeCache.at < USAGE_CACHE_MS) {
-    return claudeCache.data;
-  }
-  return claudeUsageOrLastGood(readClaudeUsageFresh, claudeCache);
-}
-
-/** Whether the meter may rotate Claude Code's own token (usage.refresh_claude_token; off unless 'on'). */
-export function mayRefreshClaudeToken(setting: string | null | undefined): boolean {
-  return setting === 'on';
-}
-
-function refreshSetting(): string | null {
-  try { return getConfig('usage.refresh_claude_token'); } catch { return null; }
-}
-
-async function readClaudeUsageFresh(): Promise<ClaudeUsage> {
-  let creds = await readClaudeCredentials();
-  let res = await fetchClaudeUsage(creds);
-  if (res.status === 401) {
-    if (!mayRefreshClaudeToken(refreshSetting())) {
-      throw new Error("Claude Code's sign-in is due for its own refresh; the meter shows the last reading until it does");
-    }
-    creds = await refreshClaudeCredentials(creds);
-    res = await fetchClaudeUsage(creds);
-  }
-  if (!res.ok) {
-    throw new Error(`Claude usage endpoint answered ${res.status}`);
-  }
-  const data = parseClaudeUsage(
-    (await res.json()) as Record<string, unknown>,
-    creds.subscriptionType,
-  );
-  claudeCache = { at: Date.now(), data };
-  return data;
+  const reading = parseStatusLineReading(raw);
+  if (!reading) throw new Error('No reading yet: it fills in after the next reply from a Claude lane');
+  return claudeUsageFromStatusLine(reading);
 }
 
 /** Newest-first transcript paths, bounded — sessions nest as YYYY/MM/DD/. */

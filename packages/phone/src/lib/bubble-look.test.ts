@@ -4,12 +4,14 @@ import assert from 'node:assert/strict';
 import { DEFAULT_LOOK, bubbleCorners, bubbleLookOf, contrastRatio, nameColor } from './bubble-look.js';
 
 test('the bubbles look as they do today until a switch is flipped', () => {
-  assert.deepEqual(bubbleLookOf({}), { faces: true, names: false, edges: false, quietActions: false, actionInk: 'plain', myName: false, tailMine: 'top', tailOurs: 'top', tailShape: 'point', rings: 'house', nameColors: true, dotColors: true });
+  assert.deepEqual(bubbleLookOf({}), { faces: true, names: false, edges: false, quietActions: false, actionInk: 'plain', myName: false, tailMine: 'top', tailOurs: 'top', tailShape: 'point', rings: 'house', nameColors: true, dotColors: true, dotMotion: 'bounce' });
   assert.deepEqual(
     bubbleLookOf({ bubbleFaces: false, bubbleNames: true, bubbleEdges: true, bubbleQuietActions: true, bubbleMyName: true, bubbleTailMine: 'bottom', bubbleTailOurs: 'sideways', bubbleRings: 'theme', bubbleNameColors: false, bubbleDotColors: false }),
-    { faces: false, names: true, edges: true, quietActions: true, actionInk: 'faded', myName: true, tailMine: 'bottom', tailOurs: 'top', tailShape: 'point', rings: 'theme', nameColors: false, dotColors: false },
+    { faces: false, names: true, edges: true, quietActions: true, actionInk: 'faded', myName: true, tailMine: 'bottom', tailOurs: 'top', tailShape: 'point', rings: 'theme', nameColors: false, dotColors: false, dotMotion: 'bounce' },
   );
   assert.equal(bubbleLookOf({ bubbleRings: 'plaid' }).rings, 'house');
+  assert.equal(bubbleLookOf({ bubbleDotMotion: 'wave' }).dotMotion, 'wave');
+  assert.equal(bubbleLookOf({ bubbleDotMotion: 'wobble' as never }).dotMotion, 'bounce');
 });
 
 test('a name color depends on the color and the page, never on who it is', () => {

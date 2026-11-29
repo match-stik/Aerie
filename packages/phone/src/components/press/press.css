@@ -109,7 +109,10 @@
 
 .press-editor .excalidraw .dropdown-menu .dropdown-menu-container,
 .press-editor .excalidraw .dropdown-menu--mobile .dropdown-menu-container {
-  max-height: min(72dvh, calc(100dvh - 8.25rem - var(--sab, 0px)));
+  /* The measured room between the top tools and the bottom bar when the
+     editor has it (PressEditor sets --press-menu-room), the old share of the
+     screen otherwise. */
+  max-height: var(--press-menu-room, min(72dvh, calc(100dvh - 8.25rem - var(--sab, 0px))));
   overflow-x: hidden;
   overflow-y: auto;
   overscroll-behavior: contain;

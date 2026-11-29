@@ -45,7 +45,7 @@ export class OpenSubtitlesError extends Error {}
 
 function key(): string {
   const k = getSecret('opensubtitles_api_key');
-  if (!k) throw new OpenSubtitlesError('No OpenSubtitles key. Integrations > Secrets > Other Services.');
+  if (!k) throw new OpenSubtitlesError('No OpenSubtitles key. Integrations > Extras.');
   return k;
 }
 

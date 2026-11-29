@@ -604,7 +604,7 @@ export function StudioGalleryView({
                 <p className={cn('text-xs font-medium', colors.textMain)}>{castCollectionLabel(collection.cast, labelFor, houseGroups)}</p>
                 <p className={cn('text-[10px]', colors.textMuted)}>{castMode === 'exact' ? 'Only this exact cast' : 'Any image containing this cast'}</p>
               </div>
-              <button type="button" onClick={() => setCastMode((mode) => mode === 'exact' ? 'includes' : 'exact')} className="rounded-lg px-2.5 py-1.5 text-xs font-semibold" style={{ color: colors.accent }}>
+              <button type="button" onClick={() => setCastMode((mode) => mode === 'exact' ? 'includes' : 'exact')} className="rounded-lg px-2.5 py-1.5 text-xs font-semibold" style={{ color: colors.accentInk }}>
                 {castMode === 'exact' ? 'Exactly' : 'Includes'}
               </button>
             </div>
@@ -746,7 +746,7 @@ export function StudioGalleryView({
                   disabled={movingSelection}
                   className={cn('flex w-full items-center gap-3 rounded-xl border px-3 py-3 text-left text-sm disabled:opacity-50', colors.panelBg, colors.panelBorder, colors.textMain)}
                 >
-                  <Folder className="h-4 w-4" style={{ color: colors.accent }} /> {folder.name}
+                  <Folder className="h-4 w-4" style={{ color: colors.accentInk }} /> {folder.name}
                 </button>
               ))}
               {folders.length === 0 && (

@@ -14,6 +14,7 @@ import { SegmentedControl } from '../ui';
 import { saveHref } from '../lib/download';
 import { useBackHandler } from '../lib/use-back-handler';
 import { cropsToUndo, sessionIsGone } from '../lib/gif-session';
+import { ColorSwatch } from './ColorSwatch';
 
 type ThemeMode = 'light' | 'dark';
 
@@ -2053,14 +2054,14 @@ export function GifApp({ onClose, themeConfig, themeMode, embedded = false, acti
                 <button
                   onClick={() => setChromaMode(false)}
                   className={cn("px-2 py-1 rounded text-xs transition-colors", !chromaMode ? 'bg-white/20' : '')}
-                  style={!chromaMode ? { color: colors.accent } : { color: colors.textMuted }}
+                  style={!chromaMode ? { color: colors.accentInk } : { color: colors.textMuted }}
                 >
                   AI
                 </button>
                 <button
                   onClick={() => setChromaMode(true)}
                   className={cn("px-2 py-1 rounded text-xs transition-colors", chromaMode ? 'bg-white/20' : '')}
-                  style={chromaMode ? { color: colors.accent } : { color: colors.textMuted }}
+                  style={chromaMode ? { color: colors.accentInk } : { color: colors.textMuted }}
                 >
                   Color
                 </button>
@@ -2078,9 +2079,12 @@ export function GifApp({ onClose, themeConfig, themeMode, embedded = false, acti
                     <Pipette className="w-3 h-3" />
                     {pickingColor ? 'Cancel' : 'Pick Color'}
                   </button>
-                  <div
-                    className="w-8 h-8 rounded-lg border"
-                    style={{ backgroundColor: chromaColor, borderColor: colors.panelBorder }}
+                  <ColorSwatch
+                    value={chromaColor}
+                    onChange={(hex) => setChromaColor(hex.toUpperCase())}
+                    label="Key color"
+                    colors={colors}
+                    className="w-10 h-10 shrink-0 rounded-lg"
                   />
                   <input
                     type="text"
@@ -2606,20 +2610,22 @@ export function GifApp({ onClose, themeConfig, themeMode, embedded = false, acti
                 <div className="flex gap-2 items-center">
                   <div className="flex items-center gap-1 flex-1">
                     <label className={cn("text-xs", colors.textMuted)}>Fill</label>
-                    <input
-                      type="color"
+                    <ColorSwatch
                       value={textFillColor}
-                      onChange={(e) => setTextFillColor(e.target.value)}
-                      className="w-8 h-8 rounded cursor-pointer border-0 p-0"
+                      onChange={setTextFillColor}
+                      label="Text fill"
+                      colors={colors}
+                      className="w-8 h-8 rounded-lg"
                     />
                   </div>
                   <div className="flex items-center gap-1 flex-1">
                     <label className={cn("text-xs", colors.textMuted)}>Border</label>
-                    <input
-                      type="color"
+                    <ColorSwatch
                       value={textBorderColor}
-                      onChange={(e) => setTextBorderColor(e.target.value)}
-                      className="w-8 h-8 rounded cursor-pointer border-0 p-0"
+                      onChange={setTextBorderColor}
+                      label="Text border"
+                      colors={colors}
+                      className="w-8 h-8 rounded-lg"
                     />
                   </div>
                 </div>
@@ -2948,7 +2954,7 @@ export function GifApp({ onClose, themeConfig, themeMode, embedded = false, acti
               {outputSize && (
                 <div
                   className="flex items-center gap-1 text-xs"
-                  style={{ color: outputSize.ok ? colors.accent : undefined }}
+                  style={{ color: outputSize.ok ? colors.accentInk : undefined }}
                 >
                   {outputSize.ok ? <Check className="w-3 h-3" /> : <AlertTriangle className="w-3 h-3 text-amber-400" />}
                   {outputSize.kb}KB {outputSize.ok
@@ -2985,7 +2991,7 @@ export function GifApp({ onClose, themeConfig, themeMode, embedded = false, acti
         {(loading || removingBg) && (
           <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50">
             <div className={cn("p-6 rounded-2xl flex flex-col items-center gap-3", colors.panelBg)}>
-              <Loader2 className="w-8 h-8 animate-spin" style={{ color: colors.accent }} />
+              <Loader2 className="w-8 h-8 animate-spin" style={{ color: colors.accentInk }} />
               <span className={cn("text-sm", colors.textMain)}>
                 {bgProgress || (removingBg ? 'Removing backgrounds...' : 'Processing...')}
               </span>

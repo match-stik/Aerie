@@ -16,7 +16,7 @@ interface Job {
 }
 
 interface Props {
-  colors: { panelBg: string; panelBorder: string; textMuted: string; accent: string };
+  colors: { panelBg: string; panelBorder: string; textMuted: string; accent: string; accentInk: string };
 }
 
 const RUNNING = (j: Job | null) => j?.state === 'reading' || j?.state === 'importing';
@@ -89,10 +89,10 @@ export function ConversationImportPanel({ colors }: Props) {
               {p.shelved ? `, ${p.shelved} on Cortex's shelf` : ''}{p.skipped ? `, ${p.skipped} already here and skipped` : ''}.
             </div>
           )}
-          {job.state === 'failed' && <div className="text-xs" style={{ color: colors.accent }}>It stopped: {job.error}</div>}
+          {job.state === 'failed' && <div className="text-xs" style={{ color: colors.accentInk }}>It stopped: {job.error}</div>}
         </div>
       )}
-      {error && <div className="text-xs" style={{ color: colors.accent }}>{error}</div>}
+      {error && <div className="text-xs" style={{ color: colors.accentInk }}>{error}</div>}
     </div>
   );
 }

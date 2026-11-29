@@ -81,7 +81,8 @@ export function ImageLightbox({ src, images, startIndex = 0, alt, onClose }: Ima
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose();
+      // Handled here, so the app's own Esc (stop the reply, step back) skips it.
+      if (e.key === 'Escape') { e.preventDefault(); onClose(); }
       if (e.key === '+' || e.key === '=') setScale((s) => Math.min(s * 1.2, 5));
       if (e.key === '-') setScale((s) => Math.max(s / 1.2, 1));
       if (e.key === '0') { setScale(1); setPosition({ x: 0, y: 0 }); }

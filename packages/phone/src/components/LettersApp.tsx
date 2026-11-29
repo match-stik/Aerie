@@ -418,7 +418,7 @@ export function LettersApp({ onClose, themeConfig, themeMode, embedded }: Letter
                   className={cn('flex items-center gap-2 rounded-xl border px-3 py-2 text-left text-xs', colors.panelBorder, colors.textMain)}
                   style={sealMode === mode ? { borderColor: colors.accent, boxShadow: `inset 0 0 0 1px ${colors.accent}` } : undefined}
                 >
-                  <Icon size={14} className="shrink-0" style={{ color: sealMode === mode ? colors.accent : undefined }} />
+                  <Icon size={14} className="shrink-0" style={{ color: sealMode === mode ? colors.accentInk : undefined }} />
                   {label}
                 </button>
               ))}
@@ -436,7 +436,7 @@ export function LettersApp({ onClose, themeConfig, themeMode, embedded }: Letter
                   className={cn('flex items-center gap-2 rounded-xl border px-3 py-2 text-left text-xs', colors.panelBorder, colors.textMain)}
                   style={dark ? { borderColor: colors.accent, boxShadow: `inset 0 0 0 1px ${colors.accent}` } : undefined}
                 >
-                  <EyeOff size={14} className="shrink-0" style={{ color: dark ? colors.accent : undefined }} />
+                  <EyeOff size={14} className="shrink-0" style={{ color: dark ? colors.accentInk : undefined }} />
                   Dark seal — hide that this letter exists until the day
                 </button>
               </div>

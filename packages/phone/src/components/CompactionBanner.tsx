@@ -25,7 +25,7 @@ export function CompactionBanner({ themeConfig, themeMode }: CompactionBannerPro
         colors.panelBorder,
         !notice.isComplete && 'animate-pulse',
       )}
-      style={{ color: colors.accent }}
+      style={{ color: colors.accentInk }}
     >
       <Clock size={14} />
       <span className="flex-1 truncate">{notice.message}</span>

@@ -24,7 +24,12 @@ import {
   splitSegmentsForRender,
 } from './voice-speaker-split.js';
 import { tagRenderPieces, voiceNoteTagsFor, withLeadingTags } from './voice-note-tags.js';
-import { parseElevenLabsSubscription, type ElevenLabsUsage } from './elevenlabs-usage.js';
+import {
+  parseElevenLabsSubscription,
+  parseElevenLabsVoices,
+  type ElevenLabsUsage,
+  type ElevenLabsVoice,
+} from './elevenlabs-usage.js';
 
 const GROQ_WHISPER_URL = 'https://api.groq.com/openai/v1/audio/transcriptions';
 const ELEVENLABS_BASE = 'https://api.elevenlabs.io/v1/text-to-speech';
@@ -40,6 +45,8 @@ function localSttUrl(): string | null {
 }
 const ELEVENLABS_SUBSCRIPTION_URL = 'https://api.elevenlabs.io/v1/user/subscription';
 const ELEVENLABS_USAGE_CACHE_MS = 60_000;
+const ELEVENLABS_VOICES_URL = 'https://api.elevenlabs.io/v1/voices';
+const ELEVENLABS_VOICES_CACHE_MS = 5 * 60_000;
 /**
  * House-wide ceiling on simultaneous ElevenLabs render requests. Was 2, chosen
  * to be safe on any plan without knowing which one this house is on; the
@@ -130,6 +137,7 @@ export class VoiceService {
   private activeTtsRequests = 0;
   private ttsSlotWaiters: Array<() => void> = [];
   private elevenLabsUsageCache: { at: number; data: ElevenLabsUsage } | null = null;
+  private elevenLabsVoicesCache: { at: number; key: string; data: ElevenLabsVoice[] } | null = null;
 
   constructor() {
     this.refresh();
@@ -342,6 +350,37 @@ export class VoiceService {
     }
     const data = parseElevenLabsSubscription(await response.json() as Record<string, unknown>);
     this.elevenLabsUsageCache = { at: Date.now(), data };
+    return data;
+  }
+
+  /**
+   * The voices on the ElevenLabs account, for the companions' voice picker,
+   * so a voice is chosen by name instead of an ID copied from the website.
+   * Cached for a few minutes, and per key, so a new key reads its own list.
+   */
+  async listElevenLabsVoices(): Promise<ElevenLabsVoice[]> {
+    const key = this.elevenLabsKey;
+    if (!key) throw new Error('ElevenLabs API key not configured');
+    const cached = this.elevenLabsVoicesCache;
+    if (cached && cached.key === key && Date.now() - cached.at < ELEVENLABS_VOICES_CACHE_MS) {
+      return cached.data;
+    }
+    const response = await fetch(ELEVENLABS_VOICES_URL, {
+      headers: { 'xi-api-key': key },
+      signal: AbortSignal.timeout(10_000),
+    });
+    if (!response.ok) {
+      if (response.status === 401 || response.status === 403) {
+        throw new Error(
+          'ElevenLabs key cannot list your voices. Enable the Voices → Read '
+          + 'permission on the key (ElevenLabs → Developers → API → Edit), then reload. '
+          + 'A voice ID can still be typed in.',
+        );
+      }
+      throw new Error(`ElevenLabs voices API error ${response.status}`);
+    }
+    const data = parseElevenLabsVoices(await response.json() as Record<string, unknown>);
+    this.elevenLabsVoicesCache = { at: Date.now(), key, data };
     return data;
   }
 

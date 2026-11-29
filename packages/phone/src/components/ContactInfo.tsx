@@ -5,7 +5,7 @@ import { motion } from 'motion/react';
 import Cropper from 'react-easy-crop';
 import { ContactProfile, ThemeMode, CustomEmoji, EmojiPack } from '../types';
 import { ThemeConfig } from '../lib/theme';
-import { cn } from '../lib/utils';
+import { cn, withAlpha } from '../lib/utils';
 import { apiFetch, useStatusWord, useStatuses } from '../aerie';
 import { liveStatus, useMinuteClock } from '../lib/statuses';
 import { StatusEditor, StatusIcon } from './Statuses';
@@ -516,7 +516,7 @@ export const ContactInfo: React.FC<ContactInfoProps> = ({ themeConfig, themeMode
                   )} 
                   style={{ 
                     backgroundColor: themeConfig.id === 'monochrome' && themeMode === 'light' ? 'white' : displayAccent, 
-                    boxShadow: themeConfig.id === 'monochrome' && themeMode === 'light' ? undefined : `0 0 10px ${displayAccent}80` 
+                    boxShadow: themeConfig.id === 'monochrome' && themeMode === 'light' ? undefined : `0 0 10px ${withAlpha(displayAccent, 0.5)}` 
                   }} 
                 />
                 )}

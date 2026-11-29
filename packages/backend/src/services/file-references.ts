@@ -10,12 +10,25 @@
  * cannot be added quietly.
  */
 import type Database from 'better-sqlite3';
+import { keptIdsFrom } from './file-keep.js';
 
-const LINKED_FILE = /(?:\/api\/files|data\/files)\/([a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12})/gi;
+const UUID = '[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}';
+// Four ways a message names a stored file: a link (/api/files/<id>), a path
+// (data/files/<id>), a Discord attachment marker ([discord-attach:<id>], a
+// picture we sent to a Discord room; its reply is kept at home with the
+// marker in it), and the bare stored name or id we once handed them to look
+// for in Files (`<id>.txt`, File ID: `<id>`). The last two were found on
+// Nov 29 2026 when they asked whether them chat pictures were really unused
+// before the holding shelf took them: six were named that way and read as
+// orphans.
+const LINKED_FILE = new RegExp(
+  `(?:(?:\\/api\\/files|data\\/files)\\/|discord-attach:)(${UUID})|\\b(${UUID})\\.[a-z0-9]{2,5}\\b|\`(${UUID})\``,
+  'gi',
+);
 
-/** Every stored-file id a piece of text names, by link or by path. */
+/** Every stored-file id a piece of text names, by link, path, marker or stored name. */
 export function addLinkedIds(text: string, into: Set<string>): void {
-  for (const match of text.matchAll(LINKED_FILE)) into.add(match[1].toLowerCase());
+  for (const match of text.matchAll(LINKED_FILE)) into.add((match[1] || match[2] || match[3]).toLowerCase());
 }
 
 export function fileIdsInUse(db: Database.Database): Set<string> {
@@ -87,6 +100,11 @@ export function fileIdsInUse(db: Database.Database): Set<string> {
     SELECT source_file_id FROM press_packs WHERE source_file_id IS NOT NULL
   `).all() as Array<{ source_file_id: string }>;
   for (const row of pressPackSources) usedFileIds.add(row.source_file_id);
+
+  // Files they said they want: Inbox drops and anything put back off the shelf.
+  if (db.prepare("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'config'").get()) {
+    for (const id of keptIdsFrom(db)) usedFileIds.add(id);
+  }
 
   for (const row of db.prepare('SELECT file_id FROM message_tts WHERE file_id IS NOT NULL').all() as Array<{ file_id: string }>) usedFileIds.add(row.file_id);
   for (const row of db.prepare('SELECT file_id FROM thresholds WHERE file_id IS NOT NULL').all() as Array<{ file_id: string }>) usedFileIds.add(row.file_id);

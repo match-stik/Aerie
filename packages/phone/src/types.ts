@@ -194,7 +194,9 @@ export interface AppTheme {
   bubblePlainWords?: boolean;
   bubbleNameColors?: boolean;
   bubbleDotColors?: boolean;
-  // Their person's own name over their bubbles, and which corner each side's tail comes
+  /** How the typing dots move. */
+  bubbleDotMotion?: 'bounce' | 'wave' | 'pulse' | 'breathe' | 'typing';
+  // Their own name over them bubbles, and which corner each side's tail comes
   // from (unset is the top, as always).
   bubbleMyName?: boolean;
   bubbleTailMine?: 'top' | 'bottom';

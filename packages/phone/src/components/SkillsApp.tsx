@@ -64,7 +64,7 @@ export function SkillsApp({ onClose, themeConfig, themeMode, embedded }: SkillsA
       {loading ? (
         <div className={cn('rounded-2xl border', colors.panelBg, colors.panelBorder, 'text-xs py-6 text-center', colors.textMuted)}>Loading skills…</div>
       ) : error ? (
-        <div className={cn('rounded-2xl border', colors.panelBg, colors.panelBorder, 'text-xs py-6 text-center')} style={{ color: colors.accent }}>{error}</div>
+        <div className={cn('rounded-2xl border', colors.panelBg, colors.panelBorder, 'text-xs py-6 text-center')} style={{ color: colors.accentInk }}>{error}</div>
       ) : skills.length === 0 ? (
         <div className={cn('rounded-2xl border', colors.panelBg, colors.panelBorder, 'text-xs py-6 text-center', colors.textMuted)}>No skills found in the agent workspace.</div>
       ) : (

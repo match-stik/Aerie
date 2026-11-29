@@ -19,10 +19,16 @@ export interface Creature {
 interface Firefly { x: number; y: number; vx: number; vy: number; phase: number }
 interface Rising { x: number; y: number; vy: number; life: number; max: number }
 
+/** The light a place throws: its embers, its glow, its flare. */
+export interface Tones { outer: string; mid: string; core: string; light: string; ember: string }
+
 export interface HearthScene {
+  /** The colours of what you throw and what the middle gives off. */
+  tones(p: Paint): Tones;
   step(frames: number): void;
   drawGround(ctx: CanvasRenderingContext2D, p: Paint, light: number, frames: number): void;
-  drawFire(ctx: CanvasRenderingContext2D, p: Paint, frames: number, out: boolean): void;
+  /** `aim` is where the next shot goes, for a middle that turns to face it. */
+  drawFire(ctx: CanvasRenderingContext2D, p: Paint, frames: number, out: boolean, aim: number): void;
   drawCreature(ctx: CanvasRenderingContext2D, c: Creature, p: Paint, frames: number): void;
   drawDark(ctx: CanvasRenderingContext2D, p: Paint, light: number): void;
 }
@@ -31,7 +37,7 @@ export interface HearthScene {
  * Fire stays fire in every palette: their colours tint it, real flame colours
  * carry it, so a slate or blue palette still gets a campfire, not a gas ring.
  */
-export function fireTones(p: Paint) {
+export function fireTones(p: Paint): Tones {
   return {
     outer: mixHex(p.primary, '#ff6a2b', 0.62),
     mid: mixHex(p.spark, '#ffb347', 0.62),
@@ -132,6 +138,8 @@ export function hearthScene(rand: () => number = Math.random): HearthScene {
   };
 
   return {
+    tones: fireTones,
+
     step(frames) {
       for (const f of fireflies) {
         f.vx = (f.vx + (rand() - 0.5) * 0.08) * 0.97;

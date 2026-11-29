@@ -2,7 +2,7 @@
 /**
  * InteractiveCodexRuntime — Warm session runtime using Codex app-server daemon.
  *
- * Unlike the stateless CodexRuntime (pi-ai), this connects to the local Codex
+ * The only Codex road in the house since Nov 29 2026: this connects to the local Codex
  * daemon via WebSocket over Unix socket and maintains persistent threads.
  * The daemon manages its own auth, model selection, and MCP servers.
  *

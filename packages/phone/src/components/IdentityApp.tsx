@@ -152,7 +152,7 @@ export function IdentityApp({ onClose, themeConfig, themeMode, embedded }: Ident
       {saveMessage && (
         <p
           className="text-xs mb-2"
-          style={{ color: colors.accent, opacity: saveMessage.startsWith('Error') ? 0.8 : 1 }}
+          style={{ color: colors.accentInk, opacity: saveMessage.startsWith('Error') ? 0.8 : 1 }}
         >
           {saveMessage}
         </p>
@@ -161,7 +161,7 @@ export function IdentityApp({ onClose, themeConfig, themeMode, embedded }: Ident
       {loading ? (
         <div className={cn(card, 'text-xs py-6 text-center', colors.textMuted)}>Loading…</div>
       ) : error ? (
-        <div className={cn(card, 'text-xs py-6 text-center')} style={{ color: colors.accent, opacity: 0.8 }}>{error}</div>
+        <div className={cn(card, 'text-xs py-6 text-center')} style={{ color: colors.accentInk, opacity: 0.8 }}>{error}</div>
       ) : (
         <>
           {/* CLAUDE.md */}

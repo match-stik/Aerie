@@ -21,8 +21,21 @@ export interface ThemeColors {
   compBubbleText: string;
   accent: string;
   accentText: string;
+  /** Words in the accent color, as a CSS color for style={{ color }}. The raw
+   *  accent is often too dark (or too pale) to read on a panel, so this is the
+   *  accent moved toward the text color only as far as it needs to read at 4.5
+   *  to 1 (themeInks below). Fills and tints keep using `accent`. */
+  accentInk: string;
+  /** Small, quiet words (timestamps, counts, hints), as a text class. One color
+   *  fitted to 4.5 to 1 on the panel, in place of muted text faded again with
+   *  opacity, which fell under what can be read. */
+  textSubtle: string;
   noteText?: string;
 }
+
+/** The colors a theme is written with, before decorateTheme adds the fitted ones. */
+type PlainColors = Omit<ThemeColors, 'accentInk' | 'textSubtle'>;
+type PlainThemeConfig = Omit<ThemeConfig, 'light' | 'dark'> & { light: PlainColors; dark: PlainColors };
 
 /**
  * Runtime CSS colors behind the Tailwind-facing ThemeColors contract.
@@ -61,7 +74,7 @@ export interface ThemeConfig {
   palette?: Palette;
 }
 
-const BASE_THEMES: Record<string, ThemeConfig> = {
+const BASE_THEMES: Record<string, PlainThemeConfig> = {
   custom: {
     id: 'custom',
     name: 'Custom',
@@ -829,12 +842,16 @@ export function contrastTextColor(color: string, fallback = '#ffffff', backdrop?
  * decoration makes cards, sheets, fields, and message bubbles share the same
  * theme-derived gradient without hunting through hundreds of call sites.
  */
-function decorateTheme(config: ThemeConfig): ThemeConfig {
-  const decorateColors = (colors: ThemeColors): ThemeColors => ({
+function decorateTheme(config: PlainThemeConfig): ThemeConfig {
+  const decorateColors = (colors: PlainColors): ThemeColors => ({
     ...colors,
     panelBg: `${colors.panelBg} aerie-theme-panel`,
     userBubbleBg: `${colors.userBubbleBg} aerie-theme-user-bubble`,
     compBubbleBg: `${colors.compBubbleBg} aerie-theme-comp-bubble`,
+    // The live theme's fitted inks, which lib/use-app-theme.ts sets on the
+    // page for every theme (index.css has a fallback for the first frame).
+    accentInk: 'var(--aerie-accent-ink)',
+    textSubtle: 'text-[var(--aerie-text-subtle)]',
   });
 
   return {
@@ -850,12 +867,12 @@ function decorateTheme(config: ThemeConfig): ThemeConfig {
  * comes from the CSS variables App.tsx sets off `palette`, not from these.
  * Day uses soft paper by default, per the doc.
  */
-function paletteTheme(p: Palette): ThemeConfig {
+function paletteTheme(p: Palette): PlainThemeConfig {
   // Tailwind only generates classes it can read in source, so a class built
   // from a palette's hex would never be painted. Every palette shares these
   // literal var() classes instead, and App.tsx fills the --pal-* variables
   // from whichever palette and mode are live.
-  const colors: ThemeColors = {
+  const colors: PlainColors = {
     pageBg: 'bg-[var(--pal-page)]',
     panelBg: 'bg-[var(--pal-panel)]',
     panelBorder: 'border-[var(--pal-border)]',
@@ -930,17 +947,80 @@ export function nightUserStops(p: Palette): [string, string] {
   return [mixHex(n.bubbleUser[0], 40, n.surface), mixHex(n.bubbleUser[1], 40, n.surface)];
 }
 
-/** Section headers and accent words at night. They used the palette's glow, a cool blue-gray on most palettes; now
- *  the theme's own accent, the same one its tiles and outlines use, lifted
- *  toward the text color only as far as it needs to read on the panel. */
-function nightAccentText(p: Palette): string {
-  const n = p.night;
-  const accent = PALETTE_TILES[p.id]?.dark?.accent ?? n.primary;
-  for (let pct = 100; pct >= 40; pct -= 10) {
-    const ink = mixHex(accent, pct, n.text);
-    if (contrastRatio(ink, n.surface) >= 4.5) return ink;
+/**
+ * Move a color toward `toward` in 2% steps until it reads at `min` to 1 on
+ * every backdrop given, and hand back the first that does. A color that already
+ * reads comes back as it was, so a theme only changes where it had to.
+ * Everything here is hex; `toward` (the theme's text color) is the last resort.
+ */
+export function fitInk(color: string, toward: string, backs: string[], min = 4.5): string {
+  for (let pct = 100; pct >= 0; pct -= 2) {
+    const ink = mixHex(color, pct, toward);
+    if (backs.every((back) => contrastRatio(ink, back) >= min)) return ink;
   }
-  return mixHex(accent, 40, n.text);
+  return toward;
+}
+
+/**
+ * What words on a palette's panel can sit on: the solid panel, the page around
+ * it, and the primary-tinted corner of the panel's wash (paletteVars'
+ * --pal-panel-wash). The wash's far corner is left out: on a few palettes
+ * (everforest, catppuccin, tokyonight at night) it is light enough that even the
+ * main text falls under 4.5 there, so no ink fitted toward the text could pass.
+ */
+export function panelBackdrops(p: Palette, mode: ThemeMode): string[] {
+  if (mode === 'dark') {
+    const n = p.night;
+    return [n.surface, n.deep, mixHex(n.primary, 18, n.surface)];
+  }
+  const d = p.day;
+  return [d.soft.surface, d.soft.page, mixHex(d.primary, 12, d.soft.surface)];
+}
+
+/** Accent words for a palette: the theme's own accent (the gold a few take at
+ *  night, PALETTE_TILES), lifted toward the text color only as far as it needs
+ *  to read on the panel and the page around it. It used to be fitted at night
+ *  only, against the bare panel; by day it was the raw primary. */
+function paletteAccentInk(p: Palette, mode: ThemeMode): string {
+  const raw = mode === 'dark' ? PALETTE_TILES[p.id]?.dark?.accent ?? p.night.primary : p.day.primary;
+  return fitInk(raw, mode === 'dark' ? p.night.text : p.day.text, panelBackdrops(p, mode));
+}
+
+/** The quiet ink: what muted text at about three quarters strength looked like,
+ *  taken back toward the main text until it reads at 4.5 to 1. */
+function subtleInk(text: string, muted: string, backs: string[]): string {
+  return fitInk(mixHex(muted, 75, backs[0]), text, backs);
+}
+
+function paletteSubtleInk(p: Palette, mode: ThemeMode): string {
+  if (mode === 'dark') return subtleInk(p.night.text, p.night.muted, panelBackdrops(p, mode));
+  return subtleInk(p.day.text, p.day.soft.muted, panelBackdrops(p, mode));
+}
+
+function cssToHex(color: string): string | null {
+  const c = parseCssColor(color);
+  if (!c) return null;
+  const h = (v: number) => Math.round(v).toString(16).padStart(2, '0');
+  return `#${h(c.r)}${h(c.g)}${h(c.b)}`;
+}
+
+/**
+ * The fitted accent ink and quiet ink for any theme and mode, as hex: the
+ * palettes from their own colors, the one-color themes from their accent and
+ * their panel laid solid over their page. Null only for a theme whose colors
+ * are CSS variables we cannot read here (Custom before it has colors).
+ */
+export function themeInks(config: { palette?: Palette; light: PlainColors; dark: PlainColors }, mode: ThemeMode): { accent: string; subtle: string } | null {
+  if (config.palette) return { accent: paletteAccentInk(config.palette, mode), subtle: paletteSubtleInk(config.palette, mode) };
+  const colors = config[mode];
+  const page = cssToHex(resolveThemeColorRaw(colors.pageBg, ''));
+  if (!page) return null;
+  const panel = cssToHex(flattenOver(resolveThemeColorRaw(colors.panelBg, ''), page));
+  const text = cssToHex(resolveThemeColorRaw(colors.textMain, ''));
+  const accent = cssToHex(resolveThemeColorRaw(colors.accent, ''));
+  const muted = panel && cssToHex(flattenOver(resolveThemeColorRaw(colors.textMuted, ''), panel));
+  if (!panel || !text || !accent || !muted) return null;
+  return { accent: fitInk(accent, text, [panel, page]), subtle: subtleInk(text, muted, [panel, page]) };
 }
 
 export function paletteVars(p: Palette, mode: ThemeMode): Record<string, string> {
@@ -950,7 +1030,9 @@ export function paletteVars(p: Palette, mode: ThemeMode): Record<string, string>
       '--pal-page': n.deep,
       '--pal-surface': n.surface,
       '--pal-panel': `color-mix(in srgb, ${n.surface} 90%, transparent)`,
-      '--pal-border': `color-mix(in srgb, ${n.primary} 32%, transparent)`,
+      // A brighter outline with a touch of the glow in it, so a card's edge reads.
+      '--pal-border': mix(mix(n.primary, 70, n.glow), 60),
+      '--pal-inner': mix(n.primary, 9, n.surface),
       '--pal-text': n.text,
       '--pal-muted': n.muted,
       '--pal-primary': n.primary,
@@ -962,11 +1044,13 @@ export function paletteVars(p: Palette, mode: ThemeMode): Record<string, string>
       '--pal-user-bubble': nightUserStops(p)[0],
       '--pal-user-bubble-to': nightUserStops(p)[1],
       '--pal-bubble-text': '#FFFFFF',
-      '--pal-accent-text': nightAccentText(p),
+      '--pal-accent-text': paletteAccentInk(p, 'dark'),
+      '--pal-subtle-text': paletteSubtleInk(p, 'dark'),
       // The doc's night recipe (AERIE-THEMES §3), one value per piece.
       '--pal-panel-wash': easedWash(150, n.primary, 18, 48, n.velvet || n.secondary, 46),
-      '--pal-panel-shadow': `inset 0 1px 0 ${mix(n.glow, 22)}, 0 12px 28px rgba(0, 0, 0, 0.3)`,
-      '--pal-panel-shadow-nested': `inset 0 1px 0 ${mix(n.glow, 22)}`,
+      // Tight but darker under the card, so it sits up off the wallpaper without the old wide band.
+      '--pal-panel-shadow': `inset 0 1px 0 ${mix(n.glow, 50)}, 0 1px 2px rgba(0, 0, 0, 0.5), 0 6px 12px rgba(0, 0, 0, 0.45), 0 0 0 1px rgba(0, 0, 0, 0.35)`,
+      '--pal-panel-shadow-nested': `inset 0 1px 0 ${mix(n.glow, 40)}`,
       '--pal-comp-bubble': n.bubbleComp
         ? `linear-gradient(160deg, ${n.bubbleComp[0]} 0%, ${n.bubbleComp[1]} 100%)`
         : `linear-gradient(160deg, ${mix(n.velvet || n.primary, n.velvet ? 34 : 18, n.surface)} 0%, ${mix(n.secondary, n.velvet ? 18 : 16, n.surface)} 100%)`,
@@ -979,7 +1063,8 @@ export function paletteVars(p: Palette, mode: ThemeMode): Record<string, string>
     '--pal-page': d.soft.page,
     '--pal-surface': d.soft.surface,
     '--pal-panel': `color-mix(in srgb, ${d.soft.surface} 95%, transparent)`,
-    '--pal-border': `color-mix(in srgb, ${d.primary} 26%, transparent)`,
+    '--pal-border': mix(d.primary, 40),
+    '--pal-inner': mix(d.primary, 7, d.soft.surface),
     '--pal-text': d.text,
     '--pal-muted': d.soft.muted,
     '--pal-primary': d.primary,
@@ -991,9 +1076,10 @@ export function paletteVars(p: Palette, mode: ThemeMode): Record<string, string>
     '--pal-user-bubble': d.bubbleUser[0],
     '--pal-user-bubble-to': d.bubbleUser[1],
     '--pal-bubble-text': '#0B0B0B',
-    '--pal-accent-text': d.primary,
+    '--pal-accent-text': paletteAccentInk(p, 'light'),
+    '--pal-subtle-text': paletteSubtleInk(p, 'light'),
     '--pal-panel-wash': easedWash(150, d.primary, 12, 50, d.wash, 100),
-    '--pal-panel-shadow': `inset 0 1px 0 rgba(255, 255, 255, 0.85), 0 10px 26px ${mix(d.text, 10)}`,
+    '--pal-panel-shadow': `inset 0 1px 0 rgba(255, 255, 255, 0.9), 0 1px 2px ${mix(d.text, 14)}, 0 4px 10px ${mix(d.text, 10)}`, // tight by day, with a close edge so the card lifts
     '--pal-panel-shadow-nested': 'inset 0 1px 0 rgba(255, 255, 255, 0.85)',
     '--pal-comp-bubble': d.bubbleComp
       ? `linear-gradient(160deg, ${d.bubbleComp[0]} 0%, ${d.bubbleComp[1]} 100%)`

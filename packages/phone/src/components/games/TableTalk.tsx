@@ -61,7 +61,7 @@ function ColumnTalk({ tableId, colors, base, label, extraBody, slot, hidden }: T
         </button>
       </div>
       <div className="min-h-0 flex-1">
-        <CardRail tableId={tableId} colors={colors} base={base} label={label} extraBody={extraBody} />
+        <CardRail tableId={tableId} colors={colors} base={base} label={label} extraBody={extraBody} visible={!hidden} />
       </div>
     </section>,
     slot,

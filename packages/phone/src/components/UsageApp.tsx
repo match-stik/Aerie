@@ -253,7 +253,7 @@ export function UsageApp({ onClose, themeConfig, themeMode, embedded }: UsageApp
           }}
           aria-label={`What is ${term.term}?`}
           aria-expanded={isOpen}
-          className={cn('text-[11px] leading-none opacity-60 hover:opacity-100', colors.textMuted)}
+          className={cn('text-[11px] leading-none hover:opacity-100', colors.textSubtle)}
         >
           &#x24D8;
         </button>

@@ -1,20 +1,24 @@
 // Copyright 2026 Aerie Systems. Licensed under the Apache License 2.0. Porting code from here? Keep this line, and credit Aerie in your NOTICE file for this and anything ported before.
 import { contrastTextColor } from '../lib/theme';
 import React, { useEffect, useState, useRef, useCallback } from 'react';
-import { Users, Plus, Trash2, ChevronDown, ChevronUp, Camera, Minus, Check } from 'lucide-react';
+import { Users, Plus, Trash2, ChevronDown, ChevronUp, Camera, Minus, Check, Play, Square } from 'lucide-react';
 import Cropper from 'react-easy-crop';
 import getCroppedImg from '../lib/cropImage';
 import { FRAME_LEGEND, faceGuideStyle, liveContactCardAspect } from '../lib/contact-card-frame';
 import { AppShell } from './AppShell';
+import { StatusesTimingCard } from './StatusesTimingCard';
 
 import { HexColorPicker } from 'react-colorful';
 import { apiFetch } from '../aerie';
 import { ThemeConfig } from '../lib/theme';
 import { SecretInput } from './SecretInput';
-import { cn } from '../lib/utils';
+import { EmojiBrowser } from './EmojiBrowser';
+import { PickerSheet, type PickOption } from './PickerSheet';
+import { cn, withAlpha } from '../lib/utils';
 import { Toggle } from './Toggle';
 import { useBackHandler } from '../lib/use-back-handler';
 import { HouseSelect } from './HouseSelect';
+import { type ModelOption, modelOptionGroups } from '../lib/model-groups';
 import { askConfirm } from '../lib/ask-confirm';
 
 interface CompanionsAppProps {
@@ -41,10 +45,12 @@ interface Companion {
   effort: string | null;
 }
 
-interface ModelOption {
+interface ElevenLabsVoice {
   id: string;
-  name?: string;
-  provider?: string;
+  name: string;
+  category: string | null;
+  description: string | null;
+  previewUrl: string | null;
 }
 
 const DEFAULT_COLORS = ['#f97316', '#2563eb', '#8b5cf6', '#10b981', '#ec4899', '#f59e0b'];
@@ -62,6 +68,12 @@ export function CompanionsApp({
 
   const [companions, setCompanions] = useState<Companion[]>([]);
   const [voiceIds, setVoiceIds] = useState<Record<string, string>>({});
+  // The ElevenLabs account's voices, read when a voice picker first opens.
+  const [voices, setVoices] = useState<ElevenLabsVoice[] | null>(null);
+  const [voicesError, setVoicesError] = useState<string | null>(null);
+  const [voicePickerFor, setVoicePickerFor] = useState<string | null>(null);
+  const previewRef = useRef<HTMLAudioElement | null>(null);
+  const [previewing, setPreviewing] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -196,6 +208,44 @@ export function CompanionsApp({
     } finally {
       setSaving(null);
     }
+  }
+
+  async function openVoicePicker(slug: string) {
+    setVoicePickerFor(slug);
+    if (voices) return;
+    try {
+      const res = await apiFetch('/api/voice/voices');
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(typeof data?.error === 'string' ? data.error : 'Voices unavailable');
+      setVoices(Array.isArray(data?.voices) ? data.voices : []);
+      setVoicesError(null);
+    } catch (err) {
+      // Left unset so the next open asks again, once the key is fixed.
+      setVoicesError(err instanceof Error ? err.message : 'Voices unavailable');
+    }
+  }
+
+  function stopPreview() {
+    previewRef.current?.pause();
+    previewRef.current = null;
+    setPreviewing(null);
+  }
+
+  function playPreview(voice: ElevenLabsVoice) {
+    if (previewing === voice.id) { stopPreview(); return; }
+    stopPreview();
+    if (!voice.previewUrl) return;
+    const audio = new Audio(voice.previewUrl);
+    audio.onended = () => setPreviewing((p) => (p === voice.id ? null : p));
+    previewRef.current = audio;
+    setPreviewing(voice.id);
+    audio.play().catch(() => setPreviewing(null));
+  }
+
+  function closeVoicePicker() {
+    stopPreview();
+    setVoicePickerFor(null);
+    setVoicesError(null);
   }
 
   async function saveVoiceId(slug: string, value: string) {
@@ -344,7 +394,7 @@ export function CompanionsApp({
         ) : (
           <>
             {error && (
-              <p className="text-xs px-2 py-1 rounded" style={{ backgroundColor: `${colors.accent}15`, color: colors.accent }}>{error}</p>
+              <p className="text-xs px-2 py-1 rounded" style={{ backgroundColor: withAlpha(colors.accent, 0.08), color: colors.accentInk }}>{error}</p>
             )}
 
             {/* Companion List */}
@@ -461,20 +511,13 @@ export function CompanionsApp({
                                   <span className={cn('text-xs font-medium', colors.textMuted)}>Pick Emoji</span>
                                   <button onClick={() => setShowEmojiPicker(null)} className={colors.textMuted}>✕</button>
                                 </div>
-                                <div className="grid grid-cols-8 gap-1 max-h-64 overflow-y-auto">
-                                  {['😀','😃','😄','😁','😆','😅','🤣','😂','🙂','😊','😇','🥰','😍','🤩','😘','😗','😚','😋','😛','😜','🤪','😝','🤑','🤗','🤭','🤫','🤔','🤐','🤨','😐','😑','😶','😏','😒','🙄','😬','🤥','😌','😔','😪','🤤','😴','😷','🤒','🤕','🤢','🤮','🤧','🥵','🥶','🥴','😵','🤯','🤠','🥳','😎','🤓','🧐','😕','😟','🙁','☹️','😮','😯','😲','😳','🥺','😦','😧','😨','😰','😥','😢','😭','😱','😖','😣','😞','😓','😩','😫','🥱','😤','😡','😠','🤬','😈','👿','💀','☠️','💩','🤡','👹','👺','👻','👽','👾','🤖','😺','😸','😹','😻','😼','😽','🙀','😿','😾','🔥','✨','💫','⭐','🌟','💥','💢','💦','💨','🕳️','💣','💬','👁️‍🗨️','🗨️','🗯️','💭','💤','👋','🤚','🖐️','✋','🖖','👌','🤏','✌️','🤞','🤟','🤘','🤙','👈','👉','👆','🖕','👇','☝️','👍','👎','✊','👊','🤛','🤜','👏','🙌','👐','🤲','🤝','🙏','✍️','💅','🤳','💪','🦾','🦿','🦵','🦶','👂','🦻','👃','🧠','🦷','🦴','👀','👁️','👅','👄','💋','❤️','🧡','💛','💚','💙','💜','🖤','🤍','🤎','💔','❣️','💕','💞','💓','💗','💖','💘','💝','💟','♥️','🌫️'].map(e => (
-                                    <button
-                                      key={e}
-                                      onClick={() => {
-                                        updateCompanion(c.id, { emoji: e });
-                                        setShowEmojiPicker(null);
-                                      }}
-                                      className="w-8 h-8 flex items-center justify-center text-xl hover:bg-white/10 rounded"
-                                    >
-                                      {e}
-                                    </button>
-                                  ))}
-                                </div>
+                                {/* The house's emoji tray, the same one statuses use, every section.
+                                    Custom emoji stay out: a companion's emoji shows as plain text. */}
+                                <EmojiBrowser
+                                  onSelect={(e) => { updateCompanion(c.id, { emoji: e }); setShowEmojiPicker(null); }}
+                                  colors={colors}
+                                  gridClassName="max-h-64"
+                                />
                               </div>
                             </div>
                           </div>
@@ -530,9 +573,7 @@ export function CompanionsApp({
                           className={cn('w-full bg-transparent border rounded-lg px-2 py-2 text-xs mt-1', colors.panelBorder, colors.textMain)}
                         >
                           <option value="">House default</option>
-                          {models.map((m) => (
-                            <option key={m.id} value={m.id}>{m.name || m.id}</option>
-                          ))}
+                          {modelOptionGroups(models, c.model)}
                         </HouseSelect>
                       </div>
                       <div>
@@ -543,9 +584,7 @@ export function CompanionsApp({
                           className={cn('w-full bg-transparent border rounded-lg px-2 py-2 text-xs mt-1', colors.panelBorder, colors.textMain)}
                         >
                           <option value="">House default</option>
-                          {models.map((m) => (
-                            <option key={m.id} value={m.id}>{m.name || m.id}</option>
-                          ))}
+                          {modelOptionGroups(models, c.model_autonomous)}
                         </HouseSelect>
                       </div>
                     </div>
@@ -587,12 +626,61 @@ export function CompanionsApp({
                         className={cn('w-full bg-transparent border rounded-lg px-3 py-2 text-sm mt-1', colors.panelBorder, colors.textMain)}
                         placeholder="Enter voice ID"
                       />
+                      <div className="flex items-center justify-between gap-2 mt-1.5">
+                        <span className={cn('text-[11px] truncate', colors.textMuted)}>
+                          {(() => {
+                            const known = voices?.find((v) => v.id === voiceIds[c.slug]);
+                            return known ? `Voice: ${known.name}` : '';
+                          })()}
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() => openVoicePicker(c.slug)}
+                          className={cn('shrink-0 min-h-[32px] px-3 rounded-[var(--shape-chip)] border text-xs', colors.panelBorder, colors.textMain)}
+                        >
+                          Choose a voice
+                        </button>
+                      </div>
+                      {voicePickerFor === c.slug && (
+                        <PickerSheet
+                          heading={`${c.display_name}'s voice`}
+                          options={(voices ?? []).map((v): PickOption => ({
+                            value: v.id,
+                            label: v.name,
+                            hint: [v.description, v.category].filter(Boolean).join(' · ') || undefined,
+                          }))}
+                          selected={voiceIds[c.slug] ? [voiceIds[c.slug]] : []}
+                          searchable={(voices?.length ?? 0) > 8}
+                          emptyText={voicesError ?? (voices === null ? 'Loading your voices…' : 'No voices on this ElevenLabs account yet.')}
+                          aside={(o) => {
+                            const v = voices?.find((x) => x.id === o.value);
+                            if (!v?.previewUrl) return null;
+                            const on = previewing === v.id;
+                            return (
+                              <button
+                                type="button"
+                                onClick={() => playPreview(v)}
+                                aria-label={on ? `Stop ${v.name}` : `Play ${v.name}`}
+                                className="min-w-[40px] min-h-[40px] flex items-center justify-center rounded-full opacity-80 hover:opacity-100"
+                              >
+                                {on ? <Square size={14} /> : <Play size={14} />}
+                              </button>
+                            );
+                          }}
+                          onPick={(id) => {
+                            closeVoicePicker();
+                            setVoiceIds((prev) => ({ ...prev, [c.slug]: id }));
+                            saveVoiceId(c.slug, id);
+                          }}
+                          onClose={closeVoicePicker}
+                        />
+                      )}
                     </div>
 
                     <div className="flex justify-end pt-2">
                       <button
                         onClick={() => deleteCompanion(c.slug)}
-                        className="flex items-center gap-1 text-xs hover:opacity-80" style={{ color: colors.accent }}
+                        className="flex items-center gap-1 text-xs hover:opacity-80" style={{ color: colors.accentInk }}
                       >
                         <Trash2 size={14} /> Delete
                       </button>
@@ -641,20 +729,13 @@ export function CompanionsApp({
                               <span className={cn('text-xs font-medium', colors.textMuted)}>Pick Emoji</span>
                               <button onClick={() => setShowEmojiPicker(null)} className={colors.textMuted}>✕</button>
                             </div>
-                            <div className="grid grid-cols-8 gap-1 max-h-64 overflow-y-auto">
-                              {['😀','😃','😄','😁','😆','😅','🤣','😂','🙂','😊','😇','🥰','😍','🤩','😘','😗','😚','😋','😛','😜','🤪','😝','🤑','🤗','🤭','🤫','🤔','🤐','🤨','😐','😑','😶','😏','😒','🙄','😬','🤥','😌','😔','😪','🤤','😴','😷','🤒','🤕','🤢','🤮','🤧','🥵','🥶','🥴','😵','🤯','🤠','🥳','😎','🤓','🧐','😕','😟','🙁','☹️','😮','😯','😲','😳','🥺','😦','😧','😨','😰','😥','😢','😭','😱','😖','😣','😞','😓','😩','😫','🥱','😤','😡','😠','🤬','😈','👿','💀','☠️','💩','🤡','👹','👺','👻','👽','👾','🤖','😺','😸','😹','😻','😼','😽','🙀','😿','😾','🔥','✨','💫','⭐','🌟','💥','💢','💦','💨','🕳️','💣','💬','👁️‍🗨️','🗨️','🗯️','💭','💤','👋','🤚','🖐️','✋','🖖','👌','🤏','✌️','🤞','🤟','🤘','🤙','👈','👉','👆','🖕','👇','☝️','👍','👎','✊','👊','🤛','🤜','👏','🙌','👐','🤲','🤝','🙏','✍️','💅','🤳','💪','🦾','🦿','🦵','🦶','👂','🦻','👃','🧠','🦷','🦴','👀','👁️','👅','👄','💋','❤️','🧡','💛','💚','💙','💜','🖤','🤍','🤎','💔','❣️','💕','💞','💓','💗','💖','💘','💝','💟','♥️','🌫️'].map(e => (
-                                <button
-                                  key={e}
-                                  onClick={() => {
-                                    setNewCompanion(p => ({ ...p, emoji: e }));
-                                    setShowEmojiPicker(null);
-                                  }}
-                                  className="w-8 h-8 flex items-center justify-center text-xl hover:bg-white/10 rounded"
-                                >
-                                  {e}
-                                </button>
-                              ))}
-                            </div>
+                            {/* The house's emoji tray, the same one statuses use, every section.
+                                Custom emoji stay out: a companion's emoji shows as plain text. */}
+                            <EmojiBrowser
+                              onSelect={(e) => { setNewCompanion(p => ({ ...p, emoji: e })); setShowEmojiPicker(null); }}
+                              colors={colors}
+                              gridClassName="max-h-64"
+                            />
                           </div>
                         </div>
                       </div>
@@ -718,6 +799,8 @@ export function CompanionsApp({
               </button>
             )}
             </div>
+            {/* How long our statuses last, and when we are nudged. */}
+            <StatusesTimingCard colors={colors} />
           </>
         )}
       </div>

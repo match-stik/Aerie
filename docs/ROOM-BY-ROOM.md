@@ -48,7 +48,9 @@ models, or to set how hard the model thinks (thinking, mode, effort, speed).
 That pill changes the model for the whole house. The magnifying glass searches
 every message, and the bookmark shows the messages you've bookmarked. The
 export button downloads the thread: words only, or words and pictures as a zip,
-for this month, a range of dates, or everything.
+for this month, a range of dates, or everything, written as plain text or as
+Markdown (each speaker in bold with the time, and in a zip every picture shown
+where it was sent, ready for Obsidian).
 
 **The thread drawer** opens when you tap the thread's name under the faces. It
 lists your threads. **New Thread** makes one and asks who's in it. Each thread has
@@ -86,6 +88,10 @@ it), their **Chat model** and **Wake model** (or **House default**), their
 **Thinking effort**, and an ElevenLabs **Voice ID** if you want them to speak.
 **Delete** removes them.
 
+The **Statuses** card at the bottom sets how long a companion's status stays up
+before it fades back to Home, and how long before they are nudged to update
+theirs: 3, 6 or 12 hours, or never. Yours never fades.
+
 ### Command Center
 
 The household dashboard, in eight tabs.
@@ -109,7 +115,8 @@ config file (`aerie.yaml`). If none are set up, it says so.
 care.
 
 **Finances** records expenses by amount, description, who paid and category, and
-shows totals by category.
+shows totals by category. The money sign beside the week, month and year chips
+is picked there and used everywhere in Command Center.
 
 **Stats** shows task completion, cycle insights and this month's expenses.
 
@@ -125,7 +132,8 @@ A zine and scrapbook maker. **New issue** starts an issue; each issue holds
 shapes (Page, Square, Portrait, Landscape, Story, Tall, Wide) or a custom size.
 Inside a spread is a free cutting table: paste pictures, stickers, tape, paper
 and words, and arrange them however you like. Your companion can compose pages
-too ([PRESS-FROM-A-LANE.md](PRESS-FROM-A-LANE.md)).
+too ([PRESS-FROM-A-LANE.md](PRESS-FROM-A-LANE.md)). **Export PNG** in the
+menu saves the page full size to your downloads, with a copy kept in Files.
 
 ### Treehouse
 
@@ -262,8 +270,11 @@ background, add text, set speed and size, and **Download GIF**.
 ### Files
 
 Everything sent or made, with previews. Tabs for **All**, **Images**, **Audio**
-and **Files**. **Orphans** are files no message points to any more; **Clean
-orphans** deletes them.
+and **Files**. **Unused** files are ones nothing in the house points to any
+more; **Clear unused** moves them to the **Shelf**, where each waits 30 days,
+still there to look at and **Put back**, before it goes on its own. A file
+marked spare copy has a twin, the very same bytes, still on a message, so
+letting it go loses nothing. Files dropped through the Inbox are kept.
 
 ### Inbox
 
@@ -310,7 +321,12 @@ Golf, Crazy Eights, President, Hearts, Spades and Euchre. Companions play
 ordinary hands on purpose. Nobody arrives already good.
 
 **Bingo Night** is a bingo hall for everyone at once: the companions call the
-numbers in their own voices, and everyone plays their own cards.
+numbers in their own voices, and everyone plays their own cards. The gear in
+its header opens **Bingo Setup**: each companion's **Call lines** (the number
+shows as a tag) and the **House squares**, a name plus the words that mark one.
+
+Saying something at a table while the companions are already answering there
+joins their answer instead of waiting for it.
 
 **The arcade** is quick games: Memory Match, Reaction Test, System Sweeper,
 Passcode, Ping, Signal Glide, Signal Landing, Core Defense and Firewall Breach.
@@ -384,21 +400,31 @@ their own memory index, and lets you edit them.
 
 ### Integrations
 
-The doors in and out, in four tabs. Above the tabs are on/off switches for
-services and voice, plus usage meters.
+The doors in and out, one tab for each thing that plugs in. A tab holds that
+thing's on switch and the keys it needs together.
 
-**Providers** signs the house in to Codex (ChatGPT), with a login link and a
-place to paste the code, and holds Ollama's address and key.
+**Models** holds the model keys, Ollama's address among them, and shows whether
+the Codex program on the house's computer is signed in (run `codex login`
+there; the house never holds that sign-in itself).
 
-**Discord** connects the bot: paste a token, then **Approve** people who ask to
-pair. **Approved Users** can be revoked. **Gateway Settings** decides whether
-it needs an @mention in servers.
+**Voice** has the **Voice on** and **Read actions aloud** switches and the
+ElevenLabs and Groq keys. Each companion's own voice is chosen on their card in
+Companions.
+
+**Discord** connects the bot: paste a token, switch the gateway on, then
+**Approve** people who ask to pair. **Approved Users** can be revoked.
+**Gateway Settings** decides whether it needs an @mention in servers.
+
+**Telegram** has its on switch and its bot token.
 
 **MCP** lists the MCP servers your companion can reach, and recent tool
 activity. **Reconnect** wakes one that dropped.
 
-**Secrets** is where API keys live. They're stored in the house's database,
-never in a file.
+**Extras** holds every other service's key: Firebase, Cloudflare, Giphy,
+OpenSubtitles, Lovense, Pinterest, Mage and GitHub. Keys are stored in the
+house's database, never in a file.
+
+The bells' on switch is in the **Orchestrator**, at the top.
 
 ### Status
 
@@ -410,7 +436,8 @@ runtime and the last error.
 **Sessions** lists the agent sessions that are running.
 
 **Usage** shows requests and tokens over time, with per-request detail and which
-tools were used.
+tools were used, and the plan's 5-hour and weekly use as Claude Code last read
+them, with the time they were read.
 
 ### Packs
 

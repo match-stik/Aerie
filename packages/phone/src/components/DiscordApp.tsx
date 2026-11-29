@@ -8,6 +8,10 @@ import { ThemeConfig } from '../lib/theme';
 import { cn } from '../lib/utils';
 import { apiFetch } from '../aerie';
 import { DiscordRules } from './DiscordRules';
+import { ChipPicker } from './ChipPicker';
+import type { PickOption } from './PickerSheet';
+import { useDiscordPicks } from '../lib/discord-picks';
+import { SecretsManager } from './SecretsManager';
 
 interface DiscordAppProps {
   onClose: () => void;
@@ -36,6 +40,14 @@ interface PairingEntry {
   channelId: string;
   expiresAt: string;
   approvedAt?: string;
+}
+
+interface DiscordPerson { id: string; name: string | null }
+interface DiscordOwner {
+  owner: DiscordPerson | null;
+  appOwner: DiscordPerson | null;
+  matches: boolean;
+  others: DiscordPerson[];
 }
 
 interface DiscordSettings {
@@ -71,11 +83,57 @@ export function DiscordApp({ onClose, themeConfig, themeMode, embedded }: Discor
   const [error, setError] = useState<string | null>(null);
 
   const [settings, setSettings] = useState<DiscordSettings | null>(null);
+  const [owner, setOwner] = useState<DiscordOwner | null>(null);
   const [showSettings, setShowSettings] = useState(false);
   const [settingsDirty, setSettingsDirty] = useState(false);
   const [savingSettings, setSavingSettings] = useState(false);
-  const [tokenInput, setTokenInput] = useState('');
-  const [replacingToken, setReplacingToken] = useState(false);
+  // Servers, rooms and people offered by name in the settings' ID lists.
+  // Reloaded when pairings change, so a newly approved person shows up.
+  // Always loaded now: the allow lists sit at the top of Rules, open by default.
+  const picks = useDiscordPicks(true, `${pending.length}:${approved.length}`);
+  useEffect(() => { void loadSettings(); void loadOwner(); }, []);
+
+  async function loadOwner() {
+    try {
+      const res = await apiFetch('/api/discord/owner');
+      if (res.ok) setOwner(await res.json());
+    } catch { /* the line just doesn't show */ }
+  }
+
+  async function adoptOwner() {
+    setBusy('owner');
+    try {
+      const res = await apiFetch('/api/discord/owner/adopt', { method: 'POST' });
+      if (!res.ok) throw new Error((await res.json()).error || 'Could not set the owner');
+      await Promise.all([loadOwner(), loadSettings()]);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Could not set the owner');
+    } finally {
+      setBusy(null);
+    }
+  }
+
+  // Somebody let in by the old allow-list: shown so they never sit there
+  // unseen, and removable, but nobody new is added this way any more.
+  async function dropOther(id: string) {
+    if (!settings) return;
+    setBusy(`drop-${id}`);
+    try {
+      const next = { ...settings, allowedUsers: settings.allowedUsers.filter((x) => x !== id) };
+      const res = await apiFetch('/api/discord/settings', {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(next),
+      });
+      if (!res.ok) throw new Error((await res.json()).error || 'Could not remove them');
+      setSettings(await res.json());
+      await loadOwner();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Could not remove them');
+    } finally {
+      setBusy(null);
+    }
+  }
 
   const enabled = status?.enabled ?? false;
 
@@ -122,28 +180,6 @@ export function DiscordApp({ onClose, themeConfig, themeMode, embedded }: Discor
       await load();
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Failed to toggle Discord');
-    } finally {
-      setBusy(null);
-    }
-  }
-
-  async function saveToken() {
-    const value = tokenInput.trim();
-    if (!value) return;
-    setBusy('token');
-    setError(null);
-    try {
-      const res = await apiFetch('/api/secrets/discord_bot_token', {
-        method: 'PUT',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ value }),
-      });
-      if (!res.ok) throw new Error((await res.json()).error || 'Failed to save token');
-      setTokenInput('');
-      flash('Bot token saved');
-      await load();
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to save token');
     } finally {
       setBusy(null);
     }
@@ -210,6 +246,25 @@ export function DiscordApp({ onClose, themeConfig, themeMode, embedded }: Discor
     }
   }
 
+  // Answering a server is switched on its own row in Rules and saved at once.
+  async function saveAllowedServers(next: string[]) {
+    if (!settings) return;
+    const body = { ...settings, allowedGuilds: next };
+    setSettings(body);
+    try {
+      const res = await apiFetch('/api/discord/settings', {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(body),
+      });
+      if (!res.ok) throw new Error((await res.json()).error || 'Save failed');
+      setSettings(await res.json());
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Could not save that');
+      void loadSettings();
+    }
+  }
+
   function patchSettings(partial: Partial<DiscordSettings>) {
     setSettings((prev) => (prev ? { ...prev, ...partial } : prev));
     setSettingsDirty(true);
@@ -240,17 +295,72 @@ export function DiscordApp({ onClose, themeConfig, themeMode, embedded }: Discor
     );
   }
 
-  function listField(label: string, value: string[], onChange: (v: string[]) => void) {
+  // ID lists, picked by name from what the bot can see. An ID it can't see
+  // can still be typed or pasted (a comma list at once) in the picker's box.
+  function listField(label: string, value: string[], onChange: (v: string[]) => void, options: PickOption[], emptyLabel: string) {
     return (
-      <label className="flex flex-col gap-1">
+      <div className="flex flex-col gap-1">
         <span className={cn('text-[11px]', colors.textMuted)}>{label}</span>
-        <input
-          type="text"
-          defaultValue={value.join(', ')}
-          onBlur={(e) => onChange(e.target.value.split(',').map((s) => s.trim()).filter(Boolean))}
-          className={cn('rounded-md border px-2 py-1 text-xs bg-transparent', colors.panelBorder, colors.textMain)}
+        <ChipPicker
+          values={value}
+          onChange={onChange}
+          options={options}
+          label={label}
+          emptyLabel={emptyLabel}
+          emptyText={picks.connected ? 'Nothing here yet.' : "Discord isn't connected, so there's nothing to list. Type or paste an ID in the box above."}
+          chipClassName={cn(colors.panelBorder, colors.textMain)}
         />
-      </label>
+      </div>
+    );
+  }
+
+  // Whose bot this is, under the token. The owner comes from Discord, never from a typed number.
+  function ownerLine(o: DiscordOwner) {
+    const nameOf = (p: DiscordPerson) => p.name || p.id;
+    return (
+      <div className={cn('mt-2 pt-2 border-t text-[11px] leading-relaxed', colors.panelBorder, colors.textMuted)}>
+        {o.owner ? (
+          <p>
+            Yours on Discord: <span className={cn('font-semibold', colors.textMain)}>{nameOf(o.owner)}</span>
+            {/\.$/.test(nameOf(o.owner)) ? '' : '.'}{' '}You can talk to the bot anywhere it is; anybody else asks first, and their request shows up here to approve.
+          </p>
+        ) : (
+          <p>No owner set yet. It comes from Discord: the account that owns this bot.</p>
+        )}
+        {o.appOwner && !o.matches && (
+          <div className="mt-1.5 flex flex-wrap items-center gap-2">
+            <span>Discord says this bot belongs to <span className={cn('font-semibold', colors.textMain)}>{nameOf(o.appOwner)}</span>.</span>
+            <button
+              type="button"
+              onClick={() => void adoptOwner()}
+              disabled={busy === 'owner'}
+              className="rounded-[var(--shape-chip)] px-2.5 py-1 text-[11px] font-semibold aerie-on-accent disabled:opacity-50"
+              style={{ background: colors.accent }}
+            >
+              That's me
+            </button>
+          </div>
+        )}
+        {o.others.length > 0 && (
+          <div className="mt-1.5">
+            <p>Also let in everywhere, from before:</p>
+            <div className="mt-1 flex flex-wrap gap-1.5">
+              {o.others.map((p) => (
+                <button
+                  key={p.id}
+                  type="button"
+                  onClick={() => void dropOther(p.id)}
+                  disabled={busy === `drop-${p.id}`}
+                  className={cn('rounded-[var(--shape-chip)] border px-2 py-0.5 text-[11px] disabled:opacity-50', colors.panelBorder, colors.textMain)}
+                  aria-label={`Remove ${nameOf(p)}`}
+                >
+                  {nameOf(p)} ×
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
+      </div>
     );
   }
 
@@ -276,80 +386,31 @@ export function DiscordApp({ onClose, themeConfig, themeMode, embedded }: Discor
         <div className={cn('text-xs py-6 text-center', colors.textMuted)}>Loading Discord status…</div>
       ) : (
         <>
-          {/* Gateway toggle */}
-          <div className={card}>
-            <div className={sectionTitle}>Discord Gateway</div>
-            {!status?.hasToken ? (
-              <div className="flex flex-col gap-2">
-                <p className={cn('text-xs', colors.textMuted)}>
-                  No bot token configured. Paste your bot token from{' '}
-                  <span className={colors.textMain}>discord.com/developers</span> (Bot → Reset Token).
-                </p>
-                <div className="flex gap-2">
-                  <input
-                    type="password"
-                    value={tokenInput}
-                    onChange={(e) => setTokenInput(e.target.value)}
-                    placeholder="Bot token"
-                    autoComplete="off"
-                    className={cn('flex-1 rounded-md border px-2 py-1 text-xs bg-transparent', colors.panelBorder, colors.textMain)}
-                  />
-                  <button
-                    onClick={saveToken}
-                    disabled={!tokenInput.trim() || busy === 'token'}
-                    className={cn(
-                      'rounded-md border px-3 py-1 text-xs disabled:opacity-40',
-                      colors.panelBorder, colors.textMain,
-                    )}
-                  >
-                    {busy === 'token' ? <Loader2 size={12} className="animate-spin" /> : 'Save'}
-                  </button>
-                </div>
-              </div>
-            ) : (
-              <div className="flex flex-col gap-2">
-                <div className="flex items-center justify-between">
-                  <div>
-                    <div className={cn('text-sm', colors.textMain)}>{enabled ? 'Gateway active' : 'Gateway off'}</div>
-                    <div className={cn('text-[11px]', colors.textMuted)}>Connect to Discord and receive messages</div>
-                  </div>
-                  {toggle(enabled, toggleGateway, busy === 'toggle')}
-                </div>
-                {replacingToken ? (
-                  <div className="flex gap-2">
-                    <input
-                      type="password"
-                      value={tokenInput}
-                      onChange={(e) => setTokenInput(e.target.value)}
-                      placeholder="New bot token"
-                      autoComplete="off"
-                      className={cn('flex-1 rounded-md border px-2 py-1 text-xs bg-transparent', colors.panelBorder, colors.textMain)}
-                    />
-                    <button
-                      onClick={async () => { await saveToken(); setReplacingToken(false); }}
-                      disabled={!tokenInput.trim() || busy === 'token'}
-                      className={cn('rounded-md border px-3 py-1 text-xs disabled:opacity-40', colors.panelBorder, colors.textMain)}
-                    >
-                      {busy === 'token' ? <Loader2 size={12} className="animate-spin" /> : 'Save'}
-                    </button>
-                    <button
-                      onClick={() => { setReplacingToken(false); setTokenInput(''); }}
-                      className={cn('rounded-md border px-3 py-1 text-xs', colors.panelBorder, colors.textMuted)}
-                    >
-                      Cancel
-                    </button>
-                  </div>
-                ) : (
-                  <button
-                    onClick={() => setReplacingToken(true)}
-                    className={cn('self-start text-[11px] underline underline-offset-2', colors.textMuted)}
-                  >
-                    Replace bot token
-                  </button>
-                )}
-              </div>
-            )}
+          {/* The bot token, the same key card as every other key in the
+              house, with its link and a Test. */}
+          <div className="mb-3">
+            <SecretsManager
+              themeConfig={themeConfig}
+              themeMode={themeMode}
+              only={['discord_bot_token']}
+              heading="Bot token"
+              below={owner ? { discord_bot_token: ownerLine(owner) } : undefined}
+            />
           </div>
+
+          {/* Gateway toggle, once there is a token to connect with. */}
+          {status?.hasToken && (
+            <div className={card}>
+              <div className={sectionTitle}>Discord Gateway</div>
+              <div className="flex items-center justify-between">
+                <div>
+                  <div className={cn('text-sm', colors.textMain)}>{enabled ? 'Gateway active' : 'Gateway off'}</div>
+                  <div className={cn('text-[11px]', colors.textMuted)}>Connect to Discord and receive messages</div>
+                </div>
+                {toggle(enabled, toggleGateway, busy === 'toggle')}
+              </div>
+            </div>
+          )}
 
           {/* Connection */}
           {enabled && status && (
@@ -365,7 +426,7 @@ export function DiscordApp({ onClose, themeConfig, themeMode, embedded }: Discor
                 </span>
               </div>
               {status.connected && (
-                <div className="grid grid-cols-3 gap-2">
+                <div className="flex flex-wrap justify-center gap-2">
                   {[
                     ['Guilds', status.guilds],
                     ['Received', status.messagesReceived],
@@ -375,12 +436,12 @@ export function DiscordApp({ onClose, themeConfig, themeMode, embedded }: Discor
                   ].map(([label, val]) => (
                     <div
                       key={label as string}
-                      className={cn('rounded-lg border p-2 text-center', colors.panelBorder)}
+                      className={cn('w-[calc((100%-1rem)/3)] rounded-lg border p-2 text-center', colors.panelBorder)}
                     >
                       <div className={cn('text-[10px] uppercase', colors.textMuted)}>{label}</div>
                       <div
                         className="text-sm font-mono"
-                        style={{ color: label === 'Errors' && (val as number) > 0 ? colors.accent : undefined }}
+                        style={{ color: label === 'Errors' && (val as number) > 0 ? colors.accentInk : undefined }}
                       >
                         {val as number}
                       </div>
@@ -432,7 +493,7 @@ export function DiscordApp({ onClose, themeConfig, themeMode, embedded }: Discor
                     onClick={() => revoke(p.userId)}
                     disabled={busy === `revoke-${p.userId}`}
                     className="rounded-lg border px-2.5 py-1 text-[11px] font-semibold shrink-0 disabled:opacity-50"
-                    style={{ color: colors.accent, borderColor: colors.accent }}
+                    style={{ color: colors.accentInk, borderColor: colors.accent }}
                   >
                     Revoke
                   </button>
@@ -471,7 +532,7 @@ export function DiscordApp({ onClose, themeConfig, themeMode, embedded }: Discor
                     {LANDINGS.find((l) => l.id === (settings.landing ?? 'rooms'))?.hint} Direct messages always keep their own threads.
                   </span>
                 </label>
-                {listField('Rooms that keep their own thread (channel IDs)', settings.ownThreadChannels ?? [], (v) => patchSettings({ ownThreadChannels: v }))}
+                {listField('Rooms that keep their own thread', settings.ownThreadChannels ?? [], (v) => patchSettings({ ownThreadChannels: v }), picks.channels, 'Add a room')}
                 {numField('Debounce window (ms)', settings.debounceMs, (n) => patchSettings({ debounceMs: n }))}
                 <div className="flex items-center justify-between">
                   <span className={cn('text-[11px]', colors.textMuted)}>Require @mention in guilds</span>
@@ -492,9 +553,6 @@ export function DiscordApp({ onClose, themeConfig, themeMode, embedded }: Discor
                 {numField('Defer max age (min)', settings.deferMaxAgeMs / 60_000, (n) =>
                   patchSettings({ deferMaxAgeMs: n * 60_000 }),
                 )}
-                {listField('Allowed guilds (IDs)', settings.allowedGuilds, (v) => patchSettings({ allowedGuilds: v }))}
-                {listField('Active channels', settings.activeChannels, (v) => patchSettings({ activeChannels: v }))}
-                {listField('Allowed users (IDs)', settings.allowedUsers, (v) => patchSettings({ allowedUsers: v }))}
                 {settingsDirty && (
                   <button
                     onClick={saveSettings}
@@ -509,11 +567,16 @@ export function DiscordApp({ onClose, themeConfig, themeMode, embedded }: Discor
             )}
           </div>
 
-          {/* Server / channel / user rules */}
-          <DiscordRules themeConfig={themeConfig} themeMode={themeMode} />
+          {/* Server / channel / user rules. Whether we answer everyone in a
+              server is switched on that server's own row. */}
+          <DiscordRules
+            themeConfig={themeConfig}
+            themeMode={themeMode}
+            answering={settings ? { servers: settings.allowedGuilds, onChange: (v) => void saveAllowedServers(v) } : undefined}
+          />
 
-          {message && <p className="text-xs mt-1" style={{ color: colors.accent }}>{message}</p>}
-          {error && <p className="text-xs mt-1" style={{ color: colors.accent, opacity: 0.8 }}>{error}</p>}
+          {message && <p className="text-xs mt-1" style={{ color: colors.accentInk }}>{message}</p>}
+          {error && <p className="text-xs mt-1" style={{ color: colors.accentInk, opacity: 0.8 }}>{error}</p>}
         </>
       )}
     </AppShell>

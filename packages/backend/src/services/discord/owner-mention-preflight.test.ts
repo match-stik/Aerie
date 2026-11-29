@@ -28,7 +28,7 @@ const SELF = '200000000000000002'; // our own bot
 const GUEST = '300000000000000003';
 const BOT = '400000000000000004'; // a companion bot we know
 const STRANGER_BOT = '500000000000000005';
-const FENCED = '600000000000000006'; // a person with a rule that fences them elsewhere
+const FENCED = '600000000000000006'; // a person with a rule that blocks them in this server
 const IGNORED = '700000000000000007';
 const GUILD = '800000000000000008';
 const OTHER_GUILD = '900000000000000009';
@@ -51,7 +51,7 @@ saveRules({
   channels: { [IGNORED_CHANNEL]: { id: IGNORED_CHANNEL, name: 'quiet', serverId: GUILD, ignore: true } },
   users: {
     [BOT]: { id: BOT, name: 'Companion A', trustLevel: 'standard' },
-    [FENCED]: { id: FENCED, name: 'Guest B', trustLevel: 'standard', allowedServers: [OTHER_GUILD] },
+    [FENCED]: { id: FENCED, name: 'Guest B', trustLevel: 'standard', blockedServers: [GUILD] },
   },
 });
 

@@ -90,3 +90,22 @@ test('an export runs between the instants the phone sends, so "this month" keeps
   assert.deepEqual(exportBounds({ from: '2026-11-01', to: '2026-11-13' }), { from: '2026-11-01T00:00:00.000Z', to: '2026-11-14T00:00:00.000Z' });
   assert.deepEqual(exportBounds({ from: '2026-11-01', fromAt: 'nope' }), { from: '2026-11-01T00:00:00.000Z', to: undefined });
 });
+
+test('a Markdown export bolds each speaker and embeds a zipped picture where it was sent', async () => {
+  const { createThread: mk } = await import('./db/threads.js');
+  const t = mk({ id: 'md-thread', name: 'Markdown', type: 'named', createdAt: '2026-11-01T00:00:00.000Z' });
+  const id = '22222222-3333-4444-5555-666666666666';
+  createMessage({ id: 'md1', threadId: t.id, role: 'user', content: 'look', createdAt: '2026-11-29T12:00:00.000Z',
+    metadata: { attachments: [{ fileId: id, filename: 'beret.png', url: `/api/files/${id}`, contentType: 'image' }, { filename: 'notes.txt', url: '/api/files/x', contentType: 'file' }] } });
+  const files: Array<{ path: string; name: string }> = [];
+  let out = '';
+  writeThreadExport(t.id, {
+    userName: 'Sam', companionsName: 'Us', origin: 'https://house.example', markdown: true,
+    onFile: (f) => files.push(f),
+    resolveFile: (fid) => (fid === id ? { path: '/tmp/beret.png', filename: 'beret.png' } : null),
+  }, (c) => { out += c; });
+  assert.match(out, /^\*\*Sam\*\* · /);
+  assert.ok(out.includes(`![beret.png](${files[0].name})`), 'the picture embeds from inside the zip');
+  assert.ok(out.includes('[notes.txt](https://house.example/api/files/x)'), 'a file not in the zip links out');
+  assert.doesNotMatch(out, /\[Picture:/);
+});

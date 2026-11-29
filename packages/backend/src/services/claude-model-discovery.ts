@@ -1,23 +1,23 @@
 // Copyright 2026 Aerie Systems. Licensed under the Apache License 2.0. Porting code from here? Keep this line, and credit Aerie in your NOTICE file for this and anything ported before.
 /**
- * What the signed-in Claude account can run, read off Anthropic rather than
- * typed out by hand (asked for Nov 26 2026, the way Codex already reads its
- * account's list). Claude Code's own login answers GET /v1/models, and that
- * reply carries each model's name and its context window.
+ * The Claude models in the picker: the shipped list, plus whatever the house's
+ * own Anthropic key can see when one is set.
  *
- * It never refreshes the login. The lanes share that token, and a refresh from
- * here could rotate it out from under them (the usage meter learned this on
- * Nov 24 2026), so an expired or missing token means the last list read is
- * shown instead, kept in the config store so a restart has it too. When there
- * has never been a good read, the caller falls back to CLAUDE_MODELS.
+ * This used to read Claude Code's login out of ~/.claude/.credentials.json and
+ * call /v1/models with it. Anthropic's terms bar an app from using a
+ * subscription login on anybody's behalf, the CLI's own included, so that door
+ * is closed: the only credential read here is the API key they set on the
+ * Providers tab. No key, no call, and the caller shows CLAUDE_MODELS. A key
+ * that reads once is kept in the config store, so a failed read later (or a
+ * restart) still shows the last good list. Nothing is fetched on a schedule.
  */
-import { readFileSync } from 'fs';
-import { homedir } from 'os';
-import { join } from 'path';
 import { getConfig, setConfig } from './db/config.js';
 import { CLAUDE_MODELS, type ModelInfo } from './model-catalog.js';
+import { loadProviderConfig } from './router.js';
 
-const CACHE_KEY = 'models.claude_account_cache';
+// The last list the house key read. A new name, so nothing read with the old
+// borrowed login is ever shown again.
+const CACHE_KEY = 'models.claude_key_cache';
 const FRESH_MS = 60 * 60 * 1000;
 let memo: { at: number; models: ModelInfo[] } | null = null;
 
@@ -45,21 +45,6 @@ export function claudeModelsFromApi(parsed: unknown): ModelInfo[] {
   return out;
 }
 
-interface Token { accessToken: string; expiresAt: number | null }
-
-function readToken(): Token | null {
-  try {
-    const raw = JSON.parse(readFileSync(join(homedir(), '.claude', '.credentials.json'), 'utf8')) as {
-      claudeAiOauth?: { accessToken?: unknown; expiresAt?: unknown };
-    };
-    const oauth = raw.claudeAiOauth;
-    if (!oauth || typeof oauth.accessToken !== 'string' || !oauth.accessToken) return null;
-    return { accessToken: oauth.accessToken, expiresAt: typeof oauth.expiresAt === 'number' ? oauth.expiresAt : null };
-  } catch {
-    return null;
-  }
-}
-
 function lastGood(): ModelInfo[] {
   try {
     const cached = JSON.parse(getConfig(CACHE_KEY) || '[]');
@@ -69,26 +54,31 @@ function lastGood(): ModelInfo[] {
   }
 }
 
+async function houseKey(): Promise<string> {
+  try {
+    return (await loadProviderConfig()).anthropic?.api_key?.trim() || '';
+  } catch {
+    return '';
+  }
+}
+
 /**
- * The account's Claude models, or [] when they have never been read. Reads at
- * most once an hour; a failed or skipped read hands back the last good list.
+ * The house key's Claude models, or [] when there is no key or it has never
+ * read. Reads at most once an hour; a failed read hands back the last good list.
  */
 export async function discoverClaudeModels(
   fetchImpl: typeof fetch = fetch,
   now = Date.now(),
-  token: Token | null = readToken(),
+  apiKey?: string,
 ): Promise<ModelInfo[]> {
+  const key = apiKey ?? await houseKey();
+  // No key: the shipped list only, and no call goes out.
+  if (!key) return [];
   if (memo && now - memo.at < FRESH_MS) return memo.models;
   const fallback = lastGood();
-  // A token past its expiry is left alone: refreshing is the lanes' job.
-  if (!token || (token.expiresAt !== null && token.expiresAt <= now)) return fallback;
   try {
     const res = await fetchImpl('https://api.anthropic.com/v1/models?limit=100', {
-      headers: {
-        Authorization: `Bearer ${token.accessToken}`,
-        'anthropic-version': '2023-06-01',
-        'anthropic-beta': 'oauth-2025-04-20',
-      },
+      headers: { 'x-api-key': key, 'anthropic-version': '2023-06-01' },
       signal: AbortSignal.timeout(5000),
     });
     if (!res.ok) return fallback;

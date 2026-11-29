@@ -98,6 +98,19 @@ router.get('/discord/pairings', (req, res) => {
   }
 });
 
+// GET /discord/rooms — the servers the bot is in and their text channels, so
+// the phone can offer them by name. Empty (not an error) while Discord is off
+// or still connecting: the pickers fall back to typing an ID.
+router.get('/discord/rooms', (req, res) => {
+  try {
+    const discordService = req.app.locals.discordService as DiscordService | null;
+    res.json({ connected: !!discordService?.isConnected(), servers: discordService ? discordService.listRooms() : [] });
+  } catch (error) {
+    console.error('Error listing Discord rooms:', error);
+    res.status(500).json({ error: 'Failed to list Discord rooms' });
+  }
+});
+
 // POST /discord/pairings/:code/approve
 router.post('/discord/pairings/:code/approve', (req, res) => {
   try {
@@ -137,6 +150,64 @@ router.delete('/discord/pairings/:userId', (req, res) => {
 });
 
 // GET /discord/settings — all config values
+// GET /discord/people — names for everyone the house knows by Discord id:
+// the allowed people and the people with rules. Empty names while Discord
+// is off; the phone then shows the id as before.
+router.get('/discord/people', async (req, res) => {
+  try {
+    const discordService = req.app.locals.discordService as DiscordService | null;
+    const ids = new Set<string>([...getAllowedUsers()]);
+    try { for (const id of Object.keys(getRulesData().users ?? {})) ids.add(id); } catch { /* no rules yet */ }
+    res.json({ people: discordService ? await discordService.namePeople([...ids]) : [...ids].map((id) => ({ id, name: null })) });
+  } catch (error) {
+    console.error('Error naming Discord people:', error);
+    res.status(500).json({ error: 'Failed to name Discord people' });
+  }
+});
+
+// GET /discord/owner — who the bot belongs to, by name, read from Discord
+// (the application's owner), beside the owner the house has on file, and
+// anybody else on the old allow-list, so they stay visible and removable.
+router.get('/discord/owner', async (req, res) => {
+  try {
+    const discordService = req.app.locals.discordService as DiscordService | null;
+    const ownerId = getDiscordConfig().ownerUserId;
+    const app = discordService ? await discordService.appOwner() : null;
+    const others = [...getAllowedUsers()].filter((id) => id && id !== ownerId);
+    const named = discordService
+      ? await discordService.namePeople([...(ownerId ? [ownerId] : []), ...others])
+      : [...(ownerId ? [ownerId] : []), ...others].map((id) => ({ id, name: null }));
+    const owner = ownerId ? named.find((p) => p.id === ownerId) ?? { id: ownerId, name: null } : null;
+    res.json({
+      owner,
+      appOwner: app,
+      matches: !!(owner && app && owner.id === app.id),
+      others: named.filter((p) => p.id !== ownerId),
+    });
+  } catch (error) {
+    console.error('Error reading the Discord owner:', error);
+    res.status(500).json({ error: 'Failed to read the Discord owner' });
+  }
+});
+
+// POST /discord/owner/adopt — make the bot application's owner the house's
+// owner. The only way to change it from the phone, so it can only ever be
+// the person who owns the bot on Discord.
+router.post('/discord/owner/adopt', async (req, res) => {
+  try {
+    const discordService = req.app.locals.discordService as DiscordService | null;
+    const app = discordService ? await discordService.appOwner() : null;
+    if (!app) { res.status(409).json({ error: "Discord isn't connected, so the bot's owner can't be read." }); return; }
+    setConfig('discord.ownerUserId', app.id);
+    const rest = [...getAllowedUsers()].filter((id) => id !== app.id);
+    setConfig('discord.allowedUsers', [app.id, ...rest].join(','));
+    res.json({ owner: app });
+  } catch (error) {
+    console.error('Error adopting the Discord owner:', error);
+    res.status(500).json({ error: 'Failed to set the owner' });
+  }
+});
+
 router.get('/discord/settings', (req, res) => {
   try {
     const config = getDiscordConfig();

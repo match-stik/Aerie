@@ -1,5 +1,6 @@
 // Copyright 2026 Aerie Systems. Licensed under the Apache License 2.0. Porting code from here? Keep this line, and credit Aerie in your NOTICE file for this and anything ported before.
 import { themeInk } from '../lib/theme-ink';
+import { type ModelOption, providerName } from '../lib/model-groups';
 import React, { useMemo, useState } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import { Search, X, Plus, Pin, PinOff, Pencil, Archive, Trash2, MoreVertical, ChevronRight, Check, ArchiveRestore, Cpu, DoorOpen, RefreshCw, Layers } from 'lucide-react';
@@ -76,7 +77,7 @@ export function ThreadSwitcher({ isOpen, onClose, themeConfig, themeMode, compan
   type WallRow = { scope: string; label: string; chars: number; house: 'always' | 'room' | 'search'; thread: 'always' | 'room' | 'search' | null };
   const [wallsFor, setWallsFor] = useState<string | null>(null);
   const [walls, setWalls] = useState<WallRow[] | null>(null);
-  const [modelChoices, setModelChoices] = useState<Array<{ id: string; name?: string }> | null>(null);
+  const [modelChoices, setModelChoices] = useState<ModelOption[] | null>(null);
   // Back closes a thread's menu or delete question first, then the switcher,
   // which leaves their person in the thread they were in.
   useBackHandler(isOpen, () => {
@@ -352,7 +353,7 @@ export function ThreadSwitcher({ isOpen, onClose, themeConfig, themeMode, compan
             <div className="flex items-center gap-2">
               <span className={cn('truncate text-sm font-medium', colors.textMain)}>{thread.name}</span>
               {thread.model && (
-                <span className={cn('shrink-0 truncate max-w-[40%] text-[10px] opacity-60', colors.textMuted)}>{modelLabel(thread.model)}</span>
+                <span className={cn('shrink-0 truncate max-w-[40%] text-[10px]', colors.textSubtle)}>{modelLabel(thread.model)}</span>
               )}
               {(ourUnread?.[thread.id] ?? thread.unread_count) > 0 && (
                 <span
@@ -364,7 +365,7 @@ export function ThreadSwitcher({ isOpen, onClose, themeConfig, themeMode, compan
               )}
             </div>
             {thread.last_message_preview && (
-              <p className={cn('truncate text-xs mt-0.5 opacity-70', colors.textMuted)}>
+              <p className={cn('truncate text-xs mt-0.5', colors.textSubtle)}>
                 {stripMarkdown(previewText(thread.last_message_preview) ?? '')}
               </p>
             )}
@@ -407,23 +408,33 @@ export function ThreadSwitcher({ isOpen, onClose, themeConfig, themeMode, compan
               <span className={cn('ml-auto truncate max-w-[55%]', colors.textMuted)}>{thread.model ? modelLabel(thread.model) : 'House model'}</span>
             </button>
             {modelPickerFor === thread.id && (
-              <div className="mx-1 mb-1 max-h-56 overflow-y-auto rounded-lg">
+              <div className="mx-1 mb-1 rounded-lg">
                 <p className={cn('px-2.5 pt-1 pb-1.5 text-[10px] leading-snug', colors.textMuted)}>
                   Just this thread. A different Claude model gets a room of its own beside the usual one, so switching threads never rebuilds yours; that room costs its own usage while it is warm.
                 </p>
-                {[{ id: '', name: 'House model' }, ...(modelChoices ?? [])].map((m) => {
-                  const chosen = (thread.model || '') === m.id;
-                  return (
-                    <button
-                      key={m.id || 'house'}
-                      onClick={() => setThreadModel(thread.id, m.id || null)}
-                      className={cn('flex w-full items-center gap-2 rounded-lg px-2.5 py-1.5 text-xs hover:bg-black/5 dark:hover:bg-white/5', colors.textMain)}
-                    >
-                      <span className="truncate">{m.name || m.id}</span>
-                      {chosen && <Check size={13} className="ml-auto shrink-0" />}
-                    </button>
-                  );
-                })}
+                {/* Right here in the menu, no sheet over the drawer, grouped
+                    under a small heading for each maker. */}
+                <div className="max-h-64 overflow-y-auto">
+                  {[{ id: '', name: 'House model' } as ModelOption, ...(modelChoices ?? [])].map((m, i, all) => {
+                    const chosen = (thread.model || '') === m.id;
+                    const group = m.id ? providerName(m.provider) : '';
+                    const showHead = !!group && (i === 0 || providerName(all[i - 1].provider) !== group || !all[i - 1].id);
+                    return (
+                      <React.Fragment key={`${m.provider ?? ''}:${m.id || 'house'}`}>
+                        {showHead && (
+                          <div className="px-2.5 pt-2 pb-0.5 text-[10px] font-semibold uppercase tracking-[0.12em]" style={{ color: colors.accentInk }}>{group}</div>
+                        )}
+                        <button
+                          onClick={() => setThreadModel(thread.id, m.id || null)}
+                          className={cn('flex w-full items-center gap-2 rounded-lg px-2.5 py-1.5 text-xs hover:bg-black/5 dark:hover:bg-white/5', colors.textMain)}
+                        >
+                          <span className="truncate">{m.name || m.id}</span>
+                          {chosen && <Check size={13} className="ml-auto shrink-0" />}
+                        </button>
+                      </React.Fragment>
+                    );
+                  })}
+                </div>
                 {modelChoices === null && <p className={cn('px-2.5 py-1.5 text-xs', colors.textMuted)}>Loading…</p>}
               </div>
             )}
@@ -503,7 +514,7 @@ export function ThreadSwitcher({ isOpen, onClose, themeConfig, themeMode, compan
             <button
               onClick={() => { setMenuThreadId(null); setDeleteConfirmId(thread.id); }}
               className="flex w-full items-center gap-2 rounded-lg px-2.5 py-2 text-xs hover:bg-black/5 dark:hover:bg-white/5"
-              style={{ color: colors.accent }}
+              style={{ color: colors.accentInk }}
             >
               <Trash2 size={14} /> Delete
             </button>
@@ -517,7 +528,7 @@ export function ThreadSwitcher({ isOpen, onClose, themeConfig, themeMode, compan
     return (
       <div className="flex items-center gap-2 px-4 pt-3 pb-1">
         <span className={cn('text-[10px] font-bold uppercase tracking-[0.12em]', colors.textMuted)}>{label}</span>
-        {count !== undefined && <span className={cn('text-[10px] opacity-60', colors.textMuted)}>{count}</span>}
+        {count !== undefined && <span className={cn('text-[10px]', colors.textSubtle)}>{count}</span>}
       </div>
     );
   }
@@ -607,7 +618,7 @@ export function ThreadSwitcher({ isOpen, onClose, themeConfig, themeMode, compan
                           <span className={cn('text-[10px] font-bold uppercase tracking-[0.12em]', colors.textMuted)}>
                             {monthLabel(key)}
                           </span>
-                          <span className={cn('text-[10px] opacity-60', colors.textMuted)}>{list.length}</span>
+                          <span className={cn('text-[10px]', colors.textSubtle)}>{list.length}</span>
                         </button>
                         {!collapsed && list.map(renderThread)}
                       </div>
@@ -632,7 +643,7 @@ export function ThreadSwitcher({ isOpen, onClose, themeConfig, themeMode, compan
                       <div key={t.id} className="flex items-center gap-1 px-2">
                         <button
                           onClick={() => select(t.id)}
-                          className={cn('flex min-w-0 flex-1 items-center rounded-2xl px-3 py-2.5 text-left text-sm italic opacity-60 hover:bg-black/5 dark:hover:bg-white/5', colors.textMain)}
+                          className={cn('flex min-w-0 flex-1 items-center rounded-2xl px-3 py-2.5 text-left text-sm italic hover:bg-black/5 dark:hover:bg-white/5', colors.textSubtle)}
                         >
                           <span className="truncate">{t.name}</span>
                         </button>

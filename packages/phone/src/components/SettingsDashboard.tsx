@@ -115,7 +115,7 @@ export const SettingsDashboard: React.FC<SettingsDashboardProps> = (props) => {
                 <div className="flex justify-end gap-2 items-center">
                   <button
                     onClick={() => setCropImageSrc(null)}
-                    className={cn("px-4 py-2 text-[10px] font-bold uppercase tracking-widest transition-colors opacity-60 hover:opacity-100", colors.textMuted)}
+                    className={cn("px-4 py-2 text-[10px] font-bold uppercase tracking-widest transition-colors hover:opacity-100", colors.textSubtle)}
                   >
                     Cancel
                   </button>

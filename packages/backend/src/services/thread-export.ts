@@ -51,6 +51,10 @@ export function writeThreadExport(
     /** For a zip: called with each attachment found on disk; the text then
      *  names its place in the zip instead of a link. */
     onFile?: (file: ExportedFile) => void;
+    /** Markdown instead of plain text:
+     *  each speaker bold with the time, and in a zip every picture embedded
+     *  where it was sent, the way Obsidian shows it. */
+    markdown?: boolean;
     /** Where an attachment lives on disk; the house's file store unless a test says otherwise. */
     resolveFile?: (fileId: string) => { path: string; filename: string } | null;
   },
@@ -94,6 +98,7 @@ export function writeThreadExport(
       const when = new Date(r.created_at).toLocaleString('en-US', { dateStyle: 'medium', timeStyle: 'short' });
       const lines = attachmentsOf(r.metadata).map((a) => {
         const kind = a.contentType === 'image' ? 'Picture' : 'File';
+        const md = opts.markdown === true;
         const label = a.filename ?? 'attachment';
         if (opts.onFile && a.fileId) {
           const disk = (opts.resolveFile ?? getFile)(a.fileId);
@@ -105,14 +110,16 @@ export function writeThreadExport(
               placed.set(a.fileId, name);
               opts.onFile({ path: disk.path, name });
             }
+            if (md) return kind === 'Picture' ? `![${label.replace(/[\[\]]/g, '')}](${name})` : `[${label.replace(/[\[\]]/g, '')}](${name})`;
             return `[${kind}: ${name}]`;
           }
         }
         const url = a.url ? (a.url.startsWith('/') ? opts.origin + a.url : a.url) : '';
+        if (md && url) return kind === 'Picture' ? `![${label.replace(/[\[\]]/g, '')}](${url})` : `[${label.replace(/[\[\]]/g, '')}](${url})`;
         return `[${kind}: ${label}]${url ? ` ${url}` : ''}`;
       });
-      const body = [r.content.trim(), ...lines].filter(Boolean).join('\n');
-      write(`[${when}] ${who}:\n${body}\n\n`);
+      const body = [r.content.trim(), ...lines].filter(Boolean).join(opts.markdown ? '\n\n' : '\n');
+      write(opts.markdown ? `**${who}** · ${when}\n\n${body}\n\n` : `[${when}] ${who}:\n${body}\n\n`);
       count++;
     }
     after = rows[rows.length - 1].sequence;

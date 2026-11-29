@@ -3,6 +3,7 @@
 import { Router } from 'express';
 import * as cc from '../services/cc.js';
 import { getAerieConfig } from '../config.js';
+import { CURRENCIES, currencySymbol, setCurrencySymbol } from '../services/cc-currency.js';
 
 const router = Router();
 
@@ -12,7 +13,16 @@ const router = Router();
 
 router.get('/config', (_req, res) => {
   const cfg = getAerieConfig().command_center;
-  res.json({ ok: true, default_person: cfg.default_person, currency_symbol: cfg.currency_symbol, care_categories: cfg.care_categories });
+  res.json({ ok: true, default_person: cfg.default_person, currency_symbol: currencySymbol(), currencies: CURRENCIES, care_categories: cfg.care_categories });
+});
+
+// The money sign, picked in the app.
+router.put('/config/currency', (req, res) => {
+  if (!setCurrencySymbol(req.body?.symbol)) {
+    res.status(400).json({ ok: false, error: 'Pick one of the listed signs' });
+    return;
+  }
+  res.json({ ok: true, currency_symbol: currencySymbol() });
 });
 
 // ---------------------------------------------------------------------------

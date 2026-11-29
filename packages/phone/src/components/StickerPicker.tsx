@@ -80,7 +80,7 @@ export function StickerPicker({ onSelect, onClose, themeConfig, themeMode, color
       >
       <div className="flex items-center justify-between mb-3 px-1">
         <div className="flex items-center gap-2">
-          <StickerIcon size={16} style={{ color: colors.accent }} />
+          <StickerIcon size={16} style={{ color: colors.accentInk }} />
           <h3 className={cn('text-xs font-bold uppercase tracking-widest', colors.accentText)}>Stickers</h3>
         </div>
         <button
@@ -134,7 +134,7 @@ export function StickerPicker({ onSelect, onClose, themeConfig, themeMode, color
             <p className="text-[10px] mt-1 italic">Add them in the Packs app</p>
           </div>
         ) : !activePack || !activePack.stickers || activePack.stickers.length === 0 ? (
-          <div className={cn('text-[11px] text-center py-10 opacity-60', colors.textMuted)}>
+          <div className={cn('text-[11px] text-center py-10', colors.textSubtle)}>
             This pack is empty.
           </div>
         ) : (

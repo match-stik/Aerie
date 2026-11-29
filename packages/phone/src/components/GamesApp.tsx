@@ -1,7 +1,7 @@
 // Copyright 2026 Aerie Systems. Licensed under the Apache License 2.0. Porting code from here? Keep this line, and credit Aerie in your NOTICE file for this and anything ported before.
-import React, { useState, useEffect, useRef } from 'react';
+import { useRef, useState, type ReactNode } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
-import { ChevronLeft, Gamepad2, RotateCcw, BrainCircuit, Zap, Cpu, Wifi, Battery, Bluetooth, Cloud, Radio, Terminal, Grid3X3, KeyRound, CircleDot, ActivitySquare, ArrowDownToLine, ShieldAlert, Layers, Anchor, Spade } from 'lucide-react';
+import { Gamepad2, BrainCircuit, Zap, Grid3X3, KeyRound, CircleDot, ActivitySquare, ArrowDownToLine, ShieldAlert, Layers, Anchor, Spade, Settings, type LucideIcon } from 'lucide-react';
 import { AppShell } from './AppShell';
 import { ThemeConfig, contrastTextColor } from '../lib/theme';
 import { cn } from '../lib/utils';
@@ -16,293 +16,105 @@ import { FirewallBreachGame } from './games/FirewallBreachGame';
 import { BattleshipGame } from './games/BattleshipGame';
 import { BingoGame } from './games/Bingo';
 import { CardRoom } from './games/CardRoom';
+import { BingoSetup } from './games/BingoSetup';
+import { MemoryMatch } from './games/MemoryMatch';
+import { ReactionTest } from './games/ReactionTest';
+import { ACCENT_INK, PANEL } from './games/game-look';
+import { readNumber, readText } from './games/arcade-kit';
+import { parseStats, STATS_KEY } from './games/passcode-logic';
+import { DEFAULT_DRAWER_LOOK, drawerTileStyle, type DrawerLook } from '../lib/drawer-look';
 
 interface GamesAppProps {
   onClose: () => void;
+  /** Them app drawer tile choices, so a game's icon wears the same tile (lib/drawer-look.ts). */
+  tileLook?: DrawerLook;
   themeConfig: ThemeConfig;
   themeMode: 'light' | 'dark';
 }
 
-// --- MEMORY MATCH ---
-const CARD_PAIRS = [Cpu, Wifi, Battery, Bluetooth, Cloud, Zap, Radio, Terminal];
+// --- THE MENU ---
+// Every game wears the same card: the house
+// panel, a small heading, the title in the fitted accent ink, a tinted icon
+// box, a line about the game and, where one is kept, the best so far.
+type GameId = 'battleship' | 'cards' | 'bingo' | 'memory' | 'reaction' | 'sweeper' | 'passcode' | 'ping' | 'glide' | 'landing' | 'core' | 'breach';
 
-interface Card {
-  id: number;
-  Icon: any;
-  isFlipped: boolean;
-  isMatched: boolean;
+interface MenuGame {
+  id: GameId;
+  title: string;
+  eyebrow: string;
+  blurb: string;
+  icon: LucideIcon;
+  best?: () => string | null;
 }
 
-function MemoryGame({ colors, rawColors, onExit }: { colors: any, rawColors: any, onExit: () => void }) {
-  const [cards, setCards] = useState<Card[]>([]);
-  const [flippedIndices, setFlippedIndices] = useState<number[]>([]);
-  const [moves, setMoves] = useState(0);
-  const [matches, setMatches] = useState(0);
-  const [isLocked, setIsLocked] = useState(false);
+// The rooms we play together first, then the rest A to Z by name (theirs, Nov
+// 29 2026). Names and lines are plain enough for anybody's house, since the
+// kit carries them too; the ids and saved bests are unchanged.
+const MENU: MenuGame[] = [
+  { id: 'bingo', title: 'Bingo Night', eyebrow: 'Together', icon: Grid3X3, blurb: 'Cards for everyone, numbers called out loud, and a free square in the middle.' },
+  { id: 'cards', title: 'The Card Room', eyebrow: 'Together', icon: Spade, blurb: 'One deck, four seats, and a table of card games to deal.' },
+  { id: 'battleship', title: 'The Fleet Room', eyebrow: 'Together', icon: Anchor, blurb: 'Sealed boards, saved battles, and plenty of trash talk.' },
+  { id: 'breach', title: 'Firewall Breach', eyebrow: 'Arcade', icon: Layers, blurb: "Break the wall a block at a time: a server's firewall, or a cathedral's glass." },
+  { id: 'glide', title: 'Glide', eyebrow: 'Arcade', icon: ActivitySquare, blurb: 'Tap to lift and thread the gaps, over the rooftops or through the deep.' },
+  { id: 'core', title: 'Hold the Center', eyebrow: 'Arcade', icon: ShieldAlert, blurb: 'Things come for the middle. Keep the fire lit, or the core online.', best: () => { const b = readNumber('core_defense_best'); return b ? `Best ${b}` : null; } },
+  { id: 'memory', title: 'Pairs', eyebrow: 'Puzzle', icon: BrainCircuit, blurb: 'Turn two cards over and remember where they were. Three decks.' },
+  { id: 'passcode', title: 'Passcode', eyebrow: 'Words', icon: KeyRound, blurb: 'Guess the five-letter word in six tries. A new one every day, or free play.', best: () => { const s = parseStats(readText(STATS_KEY)); return s.bestStreak ? `Streak ${s.bestStreak}` : null; } },
+  { id: 'reaction', title: 'Quick Draw', eyebrow: 'Reflex', icon: Zap, blurb: 'Wait for it, then tap. Five rounds, or a tricky mode with decoys.', best: () => { const b = readNumber('radar_reaction_best'); return b ? `${b} ms` : null; } },
+  { id: 'ping', title: 'Rally', eyebrow: 'Arcade', icon: CircleDot, blurb: 'Keep the ball in play and aim for the lit tiles. Four courts.' },
+  { id: 'sweeper', title: 'Sweeper', eyebrow: 'Puzzle', icon: Grid3X3, blurb: 'Open every safe square and flag the mines. Three board sizes.' },
+  { id: 'landing', title: 'Touchdown', eyebrow: 'Arcade', icon: ArrowDownToLine, blurb: 'Bring the lander down gently on the pad. Four places to land.' },
+];
 
-  const initializeGame = () => {
-    const shuffled = [...CARD_PAIRS, ...CARD_PAIRS]
-      .sort(() => Math.random() - 0.5)
-      .map((Icon, index) => ({
-        id: index,
-        Icon,
-        isFlipped: false,
-        isMatched: false,
-      }));
-    setCards(shuffled);
-    setFlippedIndices([]);
-    setMoves(0);
-    setMatches(0);
-    setIsLocked(false);
-  };
-
-  useEffect(() => {
-    initializeGame();
-  }, []);
-
-  const handleCardClick = (index: number) => {
-    if (isLocked || cards[index].isFlipped || cards[index].isMatched) return;
-
-    const newFlipped = [...flippedIndices, index];
-    setFlippedIndices(newFlipped);
-    
-    const newCards = [...cards];
-    newCards[index].isFlipped = true;
-    setCards(newCards);
-
-    if (newFlipped.length === 2) {
-      setIsLocked(true);
-      setMoves(m => m + 1);
-      
-      const [firstIndex, secondIndex] = newFlipped;
-      if (cards[firstIndex].Icon === cards[secondIndex].Icon) {
-        setTimeout(() => {
-          const matchedCards = [...newCards];
-          matchedCards[firstIndex].isMatched = true;
-          matchedCards[secondIndex].isMatched = true;
-          setCards(matchedCards);
-          setFlippedIndices([]);
-          setMatches(m => m + 1);
-          setIsLocked(false);
-        }, 500);
-      } else {
-        setTimeout(() => {
-          const resetCards = [...newCards];
-          resetCards[firstIndex].isFlipped = false;
-          resetCards[secondIndex].isFlipped = false;
-          setCards(resetCards);
-          setFlippedIndices([]);
-          setIsLocked(false);
-        }, 1000);
-      }
-    }
-  };
-
-  const isWon = matches === CARD_PAIRS.length;
-
+function GameCard({ game, index, border, onOpen, tileLook }: { game: MenuGame; index: number; border: string; onOpen: () => void; tileLook: DrawerLook }): ReactNode {
+  const Icon = game.icon;
+  // Only the drawer's paint (icon colour, fill or none), not its size or shape.
+  const { color, background, borderColor, boxShadow } = drawerTileStyle(tileLook);
+  const tilePaint = { color, background, borderColor, boxShadow };
+  const best = game.best?.() ?? null;
   return (
-    <div className="flex flex-col h-full items-center justify-center p-4">
-      <div className="w-full max-w-[320px] flex justify-between items-end mb-4 rounded-[var(--shape-control)] border px-4 py-3 backdrop-blur-md" style={{ backgroundColor: rawColors.panelBg, borderColor: rawColors.panelBorder }}>
-        <div className="flex-1">
-          <div className="text-[10px] uppercase tracking-widest opacity-60">Moves</div>
-          <div className="text-xl font-light leading-none mt-1">{moves}</div>
+    <motion.button
+      type="button"
+      onClick={onOpen}
+      initial={{ opacity: 0, y: 6 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ delay: Math.min(index, 8) * 0.025 }}
+      className={cn('relative rounded-[var(--shape-surface)] px-5 py-3.5 text-left transition-transform hover:scale-[1.02] active:scale-95', PANEL, border)}
+    >
+      <div className="flex items-center gap-4">
+        {/* The same tile as the app drawer, fill and icon colour both, so a
+            game's icon matches its icon everywhere else in the house (theirs,
+            Nov 29 2026: the game screen's icons were lighter than the rest). */}
+        <div className="aerie-app-tile flex h-12 w-12 shrink-0 items-center justify-center rounded-[var(--shape-control)]" style={tilePaint}>
+          <Icon size={24} />
         </div>
-        <div className="flex-1 text-right">
-          <div className="text-[10px] uppercase tracking-widest opacity-60">Matches</div>
-          <div className="text-xl font-light leading-none mt-1 opacity-80">{matches} / {CARD_PAIRS.length}</div>
-        </div>
-      </div>
-
-      <div className="grid grid-cols-4 gap-2 w-full max-w-[320px] aspect-square mb-6 rounded-[var(--shape-control)] border p-2 backdrop-blur-md" style={{ backgroundColor: rawColors.panelBg, borderColor: rawColors.panelBorder }}>
-        {cards.map((card, i) => (
-          <button
-            key={card.id}
-            onClick={() => handleCardClick(i)}
-            className={cn(
-              "relative w-full h-full rounded-[var(--shape-chip)] transition-all duration-300 preserve-3d",
-              (card.isFlipped || card.isMatched) ? "rotate-y-180" : "hover:scale-105 active:scale-95"
+        <div className="min-w-0 flex-1">
+          <div className="flex items-center gap-2">
+            <div className="text-[9px] font-semibold uppercase tracking-[.24em] opacity-60">{game.eyebrow}</div>
+            {best && (
+              <div className="ml-auto text-[10px] tabular-nums rounded-full px-2 py-0.5 border" style={{ borderColor: `color-mix(in srgb, ${ACCENT_INK} 30%, transparent)`, color: ACCENT_INK }}>
+                {best}
+              </div>
             )}
-            style={{ perspective: '1000px' }}
-          >
-            <div 
-              className={cn(
-                "absolute inset-0 w-full h-full rounded-[var(--shape-chip)] backface-hidden flex items-center justify-center border"
-              )}
-              style={{
-                backgroundColor: rawColors.panelBg,
-                backgroundImage: `linear-gradient(0deg, ${rawColors.accent}26, ${rawColors.accent}26)`,
-                borderColor: `${rawColors.accent}50`
-              }}
-            >
-              <BrainCircuit className="opacity-20" size={24} />
-            </div>
-            <div 
-              className={cn(
-                "absolute inset-0 w-full h-full rounded-[var(--shape-chip)] backface-hidden flex items-center justify-center border rotate-y-180",
-                card.isMatched ? "opacity-50" : ""
-              )}
-              style={{
-                backgroundColor: card.isMatched ? 'transparent' : rawColors.panelBg,
-                backgroundImage: card.isMatched ? undefined : `linear-gradient(0deg, ${rawColors.accent}26, ${rawColors.accent}26)`,
-                borderColor: card.isMatched ? rawColors.panelBorder : rawColors.accent,
-                color: card.isMatched ? rawColors.textMain : rawColors.accent
-              }}
-            >
-              <card.Icon size={28} strokeWidth={1.5} />
-            </div>
-          </button>
-        ))}
-      </div>
-
-      <div className="h-12">
-        {isWon && (
-          <motion.button 
-            initial={{ opacity: 0, y: 10 }}
-            animate={{ opacity: 1, y: 0 }}
-            onClick={initializeGame}
-            className={cn("px-6 py-3 rounded-[var(--shape-control)] font-medium text-sm flex items-center gap-2 hover:scale-105 transition-transform", "text-white")}
-            style={{ backgroundColor: rawColors.accent, color: rawColors.accentText }}
-          >
-            <RotateCcw size={16} /> Play Again
-          </motion.button>
-        )}
-      </div>
-    </div>
-  );
-}
-
-// --- REACTION TEST ---
-type ReactionState = 'idle' | 'waiting' | 'ready' | 'result' | 'early';
-
-function ReactionGame({ colors, rawColors, themeMode, themeConfig, onExit }: { colors: any, rawColors: any, themeMode: string, themeConfig: any, onExit: () => void }) {
-  const [gameState, setGameState] = useState<ReactionState>('idle');
-  const [reactionTime, setReactionTime] = useState<number | null>(null);
-  const [bestTime, setBestTime] = useState<number | null>(() => {
-    const saved = localStorage.getItem('radar_reaction_best');
-    return saved ? parseInt(saved) : null;
-  });
-  
-  const timeoutRef = useRef<NodeJS.Timeout | null>(null);
-  const startTimeRef = useRef<number>(0);
-
-  const startGame = () => {
-    setGameState('waiting');
-    setReactionTime(null);
-    
-    const delay = Math.random() * 3000 + 2000; // 2 to 5 seconds
-    timeoutRef.current = setTimeout(() => {
-      setGameState('ready');
-      startTimeRef.current = Date.now();
-    }, delay);
-  };
-
-  const handleClick = () => {
-    if (gameState === 'idle' || gameState === 'result' || gameState === 'early') {
-      startGame();
-    } else if (gameState === 'waiting') {
-      if (timeoutRef.current) clearTimeout(timeoutRef.current);
-      setGameState('early');
-    } else if (gameState === 'ready') {
-      const time = Date.now() - startTimeRef.current;
-      setReactionTime(time);
-      setGameState('result');
-      if (!bestTime || time < bestTime) {
-        setBestTime(time);
-        localStorage.setItem('radar_reaction_best', time.toString());
-      }
-    }
-  };
-
-  useEffect(() => {
-    return () => {
-      if (timeoutRef.current) clearTimeout(timeoutRef.current);
-    };
-  }, []);
-
-  const getBgColor = () => {
-    if (gameState === 'waiting') return `${rawColors.accent}cc`; // waiting state
-    if (gameState === 'ready') return rawColors.accent; // ready state
-    return `${rawColors.accent}10`;
-  };
-
-  const getTextColor = () => {
-    // WAIT / TAP! sit on the accent itself — use the readable text colour the
-    // house already derives for that accent instead of assuming white.
-    if (gameState === 'waiting' || gameState === 'ready') return rawColors.accentText;
-    return rawColors.textMain;
-  };
-
-  return (
-    <div className="flex flex-col h-full items-center justify-center p-6">
-      <div className="w-full max-w-[320px] flex justify-between items-end mb-4 rounded-[var(--shape-control)] border px-4 py-3 backdrop-blur-md" style={{ backgroundColor: rawColors.panelBg, borderColor: rawColors.panelBorder }}>
-        <div className="flex-1">
-          <div className="text-[10px] uppercase tracking-widest opacity-60">Status</div>
-          <div className="text-xl font-light leading-none mt-1 capitalize">{gameState === 'idle' ? 'Ready' : gameState}</div>
-        </div>
-        <div className="flex-1 text-right">
-          <div className="text-[10px] uppercase tracking-widest opacity-60">Best Time</div>
-          <div className="text-xl font-light leading-none mt-1 opacity-80">{bestTime ? `${bestTime}ms` : '---'}</div>
+          </div>
+          <h3 className="mt-0.5 font-serif text-lg" style={{ color: ACCENT_INK }}>{game.title}</h3>
+          <p className="mt-1 text-xs" style={{ color: 'var(--aerie-text)' }}>{game.blurb}</p>
         </div>
       </div>
-
-      <button
-        onClick={handleClick}
-        className={cn(
-          "w-full max-w-[320px] aspect-square rounded-[var(--shape-surface)] border-2 transition-all duration-200 flex flex-col items-center justify-center gap-4",
-          gameState === 'idle' || gameState === 'result' || gameState === 'early' ? "hover:scale-[1.02] active:scale-95" : ""
-        )}
-        style={{
-          backgroundColor: gameState === 'waiting' || gameState === 'ready' ? getBgColor() : rawColors.panelBg,
-          backgroundImage: gameState === 'waiting' || gameState === 'ready' ? undefined : `linear-gradient(0deg, ${rawColors.accent}1a, ${rawColors.accent}1a)`,
-          borderColor: gameState === 'idle' || gameState === 'result' || gameState === 'early' ? `${rawColors.accent}30` : getBgColor(),
-          color: getTextColor()
-        }}
-      >
-        {gameState === 'idle' && (
-          <>
-            <Zap size={48} className="opacity-50" />
-            <div className="text-xl font-light">Tap to Start</div>
-            <div className="text-xs opacity-60">Wait for green, then tap quickly</div>
-          </>
-        )}
-        
-        {gameState === 'waiting' && (
-          <>
-            <div className="text-3xl font-bold tracking-widest">WAIT</div>
-          </>
-        )}
-
-        {gameState === 'ready' && (
-          <>
-            <div className="text-4xl font-bold tracking-widest">TAP!</div>
-          </>
-        )}
-
-        {gameState === 'early' && (
-          <>
-            <div className="text-2xl font-light">Too Early!</div>
-            <div className="text-sm opacity-80 mt-2">Tap to try again</div>
-          </>
-        )}
-
-        {gameState === 'result' && (
-          <>
-            <div className="text-5xl font-light">{reactionTime}</div>
-            <div className="text-sm opacity-60 tracking-widest uppercase">Milliseconds</div>
-            <div className="text-sm opacity-80 mt-6">Tap to try again</div>
-          </>
-        )}
-      </button>
-    </div>
+    </motion.button>
   );
 }
 
 // --- MAIN APP COMPONENT ---
-export function GamesApp({ onClose, themeConfig, themeMode }: GamesAppProps) {
+export function GamesApp({ onClose, themeConfig, themeMode, tileLook = DEFAULT_DRAWER_LOOK }: GamesAppProps) {
   // Every card in the games is solid: the theme's panel is a little
-  // see-through on purpose elsewhere, so the games take the solid one.
-  const colors = { ...themeConfig[themeMode], panelBg: 'bg-[var(--aerie-panel-solid)]' };
-  const [activeGame, setActiveGame] = useState<'menu' | 'battleship' | 'cards' | 'bingo' | 'memory' | 'reaction' | 'sweeper' | 'passcode' | 'ping' | 'glide' | 'landing' | 'core' | 'breach'>('menu');
+  // see-through on purpose elsewhere, so the games take the solid one. It
+  // keeps the house panel's class too: the solid fill, the faint accent wash and the
+  // palette's shadow all come from .aerie-theme-panel, which the bare
+  // background used to drop.
+  const colors = { ...themeConfig[themeMode], panelBg: 'bg-[var(--aerie-panel-solid)] aerie-theme-panel' };
+  const [activeGame, setActiveGame] = useState<'menu' | GameId>('menu');
+  // Bingo's setup page, behind the gear in its header.
+  const [bingoSetup, setBingoSetup] = useState(false);
 
   const extractColor = (twClass: string) => {
     if (twClass.startsWith('#')) return twClass;
@@ -413,7 +225,18 @@ export function GamesApp({ onClose, themeConfig, themeMode }: GamesAppProps) {
     const cb = [0, 2, 4].map((i) => parseInt(pb[1].slice(i, i + 2), 16));
     return '#' + ca.map((v, i) => Math.round(v + (cb[i] - v) * t).toString(16).padStart(2, '0')).join('');
   };
-  const gameAccent = mixHex(fleetAccent, toPastel(fleetAccent), 0.5);
+  // The same readable accent the rest of the house writes words in (the fitted
+  // --aerie-accent-ink), so the Games list wears their theme like every other
+  // room. The old halfway-to-pastel pushed a soft accent to full saturation:
+  // them sage Everforest came out a loud green beside a sage drawer (theirs,
+  // Nov 28 2026). The old mix stays as the fallback for a house with no ink.
+  const houseInk = (() => {
+    try {
+      const v = getComputedStyle(document.documentElement).getPropertyValue('--aerie-accent-ink').trim();
+      return /^#[0-9a-f]{6}$/i.test(v) ? v : null;
+    } catch { return null; }
+  })();
+  const gameAccent = houseInk ?? mixHex(fleetAccent, toPastel(fleetAccent), 0.5);
   const rawColors = {
     pageBg: extractColor(colors.pageBg),
     panelBg: 'var(--aerie-panel-solid)',
@@ -437,15 +260,15 @@ export function GamesApp({ onClose, themeConfig, themeMode }: GamesAppProps) {
     switch (activeGame) {
       case 'battleship': return 'The Fleet Room';
       case 'cards': return 'The Card Room';
-      case 'bingo': return 'Bingo Night';
-      case 'memory': return 'Memory Match';
-      case 'reaction': return 'Reaction Test';
-      case 'sweeper': return 'System Sweeper';
+      case 'bingo': return bingoSetup ? 'Bingo Setup' : 'Bingo Night';
+      case 'memory': return 'Pairs';
+      case 'reaction': return 'Quick Draw';
+      case 'sweeper': return 'Sweeper';
       case 'passcode': return 'Passcode';
-      case 'ping': return 'Ping';
-      case 'glide': return 'Signal Glide';
-      case 'landing': return 'Signal Landing';
-      case 'core': return 'Core Defense';
+      case 'ping': return 'Rally';
+      case 'glide': return 'Glide';
+      case 'landing': return 'Touchdown';
+      case 'core': return 'Hold the Center';
       case 'breach': return 'Firewall Breach';
       default: return 'Games';
     }
@@ -469,10 +292,16 @@ export function GamesApp({ onClose, themeConfig, themeMode }: GamesAppProps) {
     if (body) body.scrollTop = 0;
   };
 
-  const handleBack = () => (activeGame === 'menu' ? onClose() : setActiveGame('menu'));
+  const handleBack = () => {
+    if (activeGame === 'bingo' && bingoSetup) { setBingoSetup(false); return; }
+    if (activeGame === 'menu') onClose(); else setActiveGame('menu');
+  };
   // The phone's back gesture goes to this menu from inside a game, the same
-  // place the header's arrow goes, rather than out to the app drawer.
-  useBackHandler(activeGame !== 'menu', () => setActiveGame('menu'));
+  // place the header's arrow goes.
+  useBackHandler(activeGame !== 'menu', () => {
+    if (activeGame === 'bingo' && bingoSetup) setBingoSetup(false);
+    else setActiveGame('menu');
+  });
 
   return (
     <AppShell
@@ -484,9 +313,27 @@ export function GamesApp({ onClose, themeConfig, themeMode }: GamesAppProps) {
       // Bingo scrolls inside itself so its cage can stay pinned to the top.
       // A flex body gives its h-full a real height.
       bodyClassName={activeGame === 'bingo' ? 'flex flex-col' : activeGame === 'battleship' ? 'aerie-wide-room' : undefined}
+      headerRight={activeGame === 'bingo' ? (
+        <button
+          onClick={() => setBingoSetup((v) => !v)}
+          className={cn('rounded-full p-2 transition-colors hover:bg-black/10 dark:hover:bg-white/10', colors.textMuted)}
+          title={bingoSetup ? 'Back to the table' : 'Bingo setup'}
+          aria-label={bingoSetup ? 'Back to the table' : 'Bingo setup'}
+          style={bingoSetup ? { color: colors.accent } : undefined}
+        >
+          <Settings size={16} />
+        </button>
+      ) : undefined}
     >
       {/* Content */}
-      <div className="flex-1 overflow-hidden relative -mx-4 -my-4">
+      {/* The whole room, to the bottom of the screen: the body's padding is
+          cancelled by the negative margins, so the height has to add it back,
+          or the game ends short and a tap below it lands on nothing (theirs,
+          Nov 29 2026: tapping under Glide's field did nothing). Only the
+          arcade games; the rooms keep the layout they were built in. */}
+      <div className={cn('relative -mx-4 -my-4', ['glide', 'landing', 'ping', 'core', 'breach'].includes(activeGame)
+        ? 'overflow-x-hidden overflow-y-auto scrollbar-hide h-[calc(100%+2rem)]'
+        : 'flex-1 overflow-hidden')}>
         <AnimatePresence mode="wait">
           {activeGame === 'menu' && (
             <motion.div
@@ -494,230 +341,14 @@ export function GamesApp({ onClose, themeConfig, themeMode }: GamesAppProps) {
               initial={{ opacity: 0, x: -20 }}
               animate={{ opacity: 1, x: 0 }}
               exit={{ opacity: 0, x: -20 }}
-              className="h-full p-4 flex flex-col gap-4"
+              // The list goes two across once the room is wide enough for it,
+              // measured on the room itself, not the window.
+              className="@container h-full p-4 flex flex-col gap-4"
             >
-              <div ref={setMenuScroll} className="grid grid-cols-1 auto-rows-fr gap-3 overflow-y-auto -mx-2 px-2 pt-1 pb-20 scrollbar-hide">
-                <button
-                  onClick={() => setActiveGame('battleship')}
-                  className={cn(
-                    "relative overflow-hidden rounded-[var(--shape-surface)] border px-5 py-3.5 text-left shadow-[0_16px_40px_rgba(0,0,0,.22)] transition-all hover:scale-[1.02] active:scale-95",
-                    colors.panelBg, colors.panelBorder
-                  )}
-                >
-                  <div className="relative flex items-center gap-4">
-                    <div
-                      className="flex h-12 w-12 shrink-0 items-center justify-center rounded-[var(--shape-control)] border"
-                      style={{
-                        backgroundColor: `color-mix(in srgb, ${gameAccent} 16%, var(--aerie-surface))`,
-                        borderColor: `color-mix(in srgb, ${gameAccent} 30%, var(--custom-panelBorder, var(--aerie-border)))`,
-                        color: gameAccent,
-                      }}
-                    >
-                      <Anchor size={24} />
-                    </div>
-                    <div>
-                      <div className="text-[9px] font-semibold uppercase tracking-[.24em] opacity-60">House waters</div>
-                      <h3 className="mt-0.5 font-serif text-lg" style={{ color: gameAccent }}>The Fleet Room</h3>
-                      <p className="mt-1 text-xs" style={{ color: 'var(--aerie-text)' }}>Sealed boards, saved battles, permanent trash talk.</p>
-                    </div>
-                  </div>
-                </button>
-
-                <button
-                  onClick={() => setActiveGame('cards')}
-                  className={cn(
-                    "relative overflow-hidden rounded-[var(--shape-surface)] border px-5 py-3.5 text-left shadow-[0_16px_40px_rgba(0,0,0,.22)] transition-all hover:scale-[1.02] active:scale-95",
-                    colors.panelBg, colors.panelBorder
-                  )}
-                >
-                  <div className="relative flex items-center gap-4">
-                    <div
-                      className="flex h-12 w-12 shrink-0 items-center justify-center rounded-[var(--shape-control)] border"
-                      style={{
-                        backgroundColor: `color-mix(in srgb, ${gameAccent} 16%, var(--aerie-surface))`,
-                        borderColor: `color-mix(in srgb, ${gameAccent} 30%, var(--custom-panelBorder, var(--aerie-border)))`,
-                        color: gameAccent,
-                      }}
-                    >
-                      <Spade size={24} />
-                    </div>
-                    <div>
-                      <div className="text-[9px] font-semibold uppercase tracking-[.24em] opacity-60">House deck</div>
-                      <h3 className="mt-0.5 font-serif text-lg" style={{ color: gameAccent }}>The Card Room</h3>
-                      <p className="mt-1 text-xs" style={{ color: 'var(--aerie-text)' }}>Fifty-two cards. Four seats. One table.</p>
-                    </div>
-                  </div>
-                </button>
-
-                <button
-                  onClick={() => setActiveGame('bingo')}
-                  className={cn(
-                    "relative overflow-hidden rounded-[var(--shape-surface)] border px-5 py-3.5 text-left shadow-[0_16px_40px_rgba(0,0,0,.22)] transition-all hover:scale-[1.02] active:scale-95",
-                    colors.panelBg, colors.panelBorder
-                  )}
-                >
-                  <div className="relative flex items-center gap-4">
-                    <div
-                      className="flex h-12 w-12 shrink-0 items-center justify-center rounded-[var(--shape-control)] border"
-                      style={{
-                        backgroundColor: `color-mix(in srgb, ${gameAccent} 16%, var(--aerie-surface))`,
-                        borderColor: `color-mix(in srgb, ${gameAccent} 30%, var(--custom-panelBorder, var(--aerie-border)))`,
-                        color: gameAccent,
-                      }}
-                    >
-                      <Grid3X3 size={24} />
-                    </div>
-                    <div>
-                      <div className="text-[9px] font-semibold uppercase tracking-[.24em] opacity-60">House numbers</div>
-                      <h3 className="mt-0.5 font-serif text-lg" style={{ color: gameAccent }}>Bingo Night</h3>
-                      <p className="mt-1 text-xs" style={{ color: 'var(--aerie-text)' }}>Numbers called in their voices. You're the free square.</p>
-                    </div>
-                  </div>
-                </button>
-
-                <button
-                  onClick={() => setActiveGame('memory')}
-                  className={cn(
-                    "px-5 py-3.5 rounded-[var(--shape-surface)] border flex items-center gap-4 transition-all hover:scale-[1.02] active:scale-95 text-left",
-                    colors.panelBg, colors.panelBorder
-                  )}
-                >
-                  <div className="h-12 w-12 rounded-[var(--shape-control)] flex items-center justify-center shrink-0" style={{ backgroundColor: `${rawColors.accent}20` }}>
-                    <BrainCircuit size={24} style={{ color: rawColors.accent }} />
-                  </div>
-                  <div>
-                    <h3 className="font-medium text-lg" style={{ color: rawColors.accent }}>Memory Match</h3>
-                    <p className="text-xs opacity-60 mt-1">Test your recall with system icons.</p>
-                  </div>
-                </button>
-
-                <button
-                  onClick={() => setActiveGame('reaction')}
-                  className={cn(
-                    "px-5 py-3.5 rounded-[var(--shape-surface)] border flex items-center gap-4 transition-all hover:scale-[1.02] active:scale-95 text-left",
-                    colors.panelBg, colors.panelBorder
-                  )}
-                >
-                  <div className="h-12 w-12 rounded-[var(--shape-control)] flex items-center justify-center shrink-0" style={{ backgroundColor: `${rawColors.accent}20` }}>
-                    <Zap size={24} style={{ color: rawColors.accent }} />
-                  </div>
-                  <div>
-                    <h3 className="font-medium text-lg" style={{ color: rawColors.accent }}>Reaction Test</h3>
-                    <p className="text-xs opacity-60 mt-1">How fast are your reflexes?</p>
-                  </div>
-                </button>
-
-                <button
-                  onClick={() => setActiveGame('sweeper')}
-                  className={cn(
-                    "px-5 py-3.5 rounded-[var(--shape-surface)] border flex items-center gap-4 transition-all hover:scale-[1.02] active:scale-95 text-left",
-                    colors.panelBg, colors.panelBorder
-                  )}
-                >
-                  <div className="h-12 w-12 rounded-[var(--shape-control)] flex items-center justify-center shrink-0" style={{ backgroundColor: `${rawColors.accent}20` }}>
-                    <Grid3X3 size={24} style={{ color: rawColors.accent }} />
-                  </div>
-                  <div>
-                    <h3 className="font-medium text-lg" style={{ color: rawColors.accent }}>System Sweeper</h3>
-                    <p className="text-xs opacity-60 mt-1">Clear the corrupted sectors.</p>
-                  </div>
-                </button>
-
-                <button
-                  onClick={() => setActiveGame('passcode')}
-                  className={cn(
-                    "px-5 py-3.5 rounded-[var(--shape-surface)] border flex items-center gap-4 transition-all hover:scale-[1.02] active:scale-95 text-left",
-                    colors.panelBg, colors.panelBorder
-                  )}
-                >
-                  <div className="h-12 w-12 rounded-[var(--shape-control)] flex items-center justify-center shrink-0" style={{ backgroundColor: `${rawColors.accent}20` }}>
-                    <KeyRound size={24} style={{ color: rawColors.accent }} />
-                  </div>
-                  <div>
-                    <h3 className="font-medium text-lg" style={{ color: rawColors.accent }}>Passcode</h3>
-                    <p className="text-xs opacity-60 mt-1">Decrypt the 5-letter system key.</p>
-                  </div>
-                </button>
-
-                <button
-                  onClick={() => setActiveGame('ping')}
-                  className={cn(
-                    "px-5 py-3.5 rounded-[var(--shape-surface)] border flex items-center gap-4 transition-all hover:scale-[1.02] active:scale-95 text-left",
-                    colors.panelBg, colors.panelBorder
-                  )}
-                >
-                  <div className="h-12 w-12 rounded-[var(--shape-control)] flex items-center justify-center shrink-0" style={{ backgroundColor: `${rawColors.accent}20` }}>
-                    <CircleDot size={24} style={{ color: rawColors.accent }} />
-                  </div>
-                  <div>
-                    <h3 className="font-medium text-lg" style={{ color: rawColors.accent }}>Ping</h3>
-                    <p className="text-xs opacity-60 mt-1">Bounce packets off the firewall.</p>
-                  </div>
-                </button>
-
-                <button
-                  onClick={() => setActiveGame('glide')}
-                  className={cn(
-                    "px-5 py-3.5 rounded-[var(--shape-surface)] border flex items-center gap-4 transition-all hover:scale-[1.02] active:scale-95 text-left",
-                    colors.panelBg, colors.panelBorder
-                  )}
-                >
-                  <div className="h-12 w-12 rounded-[var(--shape-control)] flex items-center justify-center shrink-0" style={{ backgroundColor: `${rawColors.accent}20` }}>
-                    <ActivitySquare size={24} style={{ color: rawColors.accent }} />
-                  </div>
-                  <div>
-                    <h3 className="font-medium text-lg" style={{ color: rawColors.accent }}>Signal Glide</h3>
-                    <p className="text-xs opacity-60 mt-1">Over the rooftops, or down through the deep blue sea.</p>
-                  </div>
-                </button>
-
-                <button
-                  onClick={() => setActiveGame('landing')}
-                  className={cn(
-                    "px-5 py-3.5 rounded-[var(--shape-surface)] border flex items-center gap-4 transition-all hover:scale-[1.02] active:scale-95 text-left",
-                    colors.panelBg, colors.panelBorder
-                  )}
-                >
-                  <div className="h-12 w-12 rounded-[var(--shape-control)] flex items-center justify-center shrink-0" style={{ backgroundColor: `${rawColors.accent}20` }}>
-                    <ArrowDownToLine size={24} style={{ color: rawColors.accent }} />
-                  </div>
-                  <div>
-                    <h3 className="font-medium text-lg" style={{ color: rawColors.accent }}>Signal Landing</h3>
-                    <p className="text-xs opacity-60 mt-1">Acquire signal on the landing pad.</p>
-                  </div>
-                </button>
-
-                <button
-                  onClick={() => setActiveGame('core')}
-                  className={cn(
-                    "px-5 py-3.5 rounded-[var(--shape-surface)] border flex items-center gap-4 transition-all hover:scale-[1.02] active:scale-95 text-left",
-                    colors.panelBg, colors.panelBorder
-                  )}
-                >
-                  <div className="h-12 w-12 rounded-[var(--shape-control)] flex items-center justify-center shrink-0" style={{ backgroundColor: `${rawColors.accent}20` }}>
-                    <ShieldAlert size={24} style={{ color: rawColors.accent }} />
-                  </div>
-                  <div>
-                    <h3 className="font-medium text-lg" style={{ color: rawColors.accent }}>Core Defense</h3>
-                    <p className="text-xs opacity-60 mt-1">Keep the fire through the night.</p>
-                  </div>
-                </button>
-
-                <button
-                  onClick={() => setActiveGame('breach')}
-                  className={cn(
-                    "px-5 py-3.5 rounded-[var(--shape-surface)] border flex items-center gap-4 transition-all hover:scale-[1.02] active:scale-95 text-left",
-                    colors.panelBg, colors.panelBorder
-                  )}
-                >
-                  <div className="h-12 w-12 rounded-[var(--shape-control)] flex items-center justify-center shrink-0" style={{ backgroundColor: `${rawColors.accent}20` }}>
-                    <Layers size={24} style={{ color: rawColors.accent }} />
-                  </div>
-                  <div>
-                    <h3 className="font-medium text-lg" style={{ color: rawColors.accent }}>Firewall Breach</h3>
-                    <p className="text-xs opacity-60 mt-1">Break through the security layers.</p>
-                  </div>
-                </button>
+              <div ref={setMenuScroll} className="grid grid-cols-1 @xl:grid-cols-2 gap-3 overflow-y-auto -mx-2 px-2 pt-1 pb-20 scrollbar-hide">
+                {MENU.map((g, i) => (
+                  <GameCard key={g.id} game={g} index={i} border={colors.panelBorder} onOpen={() => { setBingoSetup(false); setActiveGame(g.id); }} tileLook={tileLook} />
+                ))}
               </div>
             </motion.div>
           )}
@@ -754,7 +385,13 @@ export function GamesApp({ onClose, themeConfig, themeMode }: GamesAppProps) {
               exit={{ opacity: 0, x: 20 }}
               className="h-full"
             >
-              <BingoGame colors={colors} />
+              {bingoSetup ? (
+                <div className="h-full overflow-y-auto scrollbar-hide p-4">
+                  <BingoSetup colors={colors} />
+                </div>
+              ) : (
+                <BingoGame colors={colors} />
+              )}
             </motion.div>
           )}
 
@@ -766,7 +403,7 @@ export function GamesApp({ onClose, themeConfig, themeMode }: GamesAppProps) {
               exit={{ opacity: 0, x: 20 }}
               className="h-full"
             >
-              <MemoryGame colors={colors} rawColors={rawColors} onExit={() => setActiveGame('menu')} />
+              <MemoryMatch rawColors={rawColors} />
             </motion.div>
           )}
 
@@ -778,7 +415,7 @@ export function GamesApp({ onClose, themeConfig, themeMode }: GamesAppProps) {
               exit={{ opacity: 0, x: 20 }}
               className="h-full"
             >
-              <ReactionGame colors={colors} rawColors={rawColors} themeMode={themeMode} themeConfig={themeConfig} onExit={() => setActiveGame('menu')} />
+              <ReactionTest rawColors={rawColors} />
             </motion.div>
           )}
 

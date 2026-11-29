@@ -19,9 +19,16 @@ interface TypingIndicatorProps {
   /** A multi-color palette's own colors, used for the Theme dots in place of
    *  the accent's neighbors. */
   themeColors?: string[];
+  /** The faces of whoever is in the room, stacked beside the dots as at the
+   *  tables. Empty draws no faces. */
+  faces?: { slug: string; color?: string | null; avatar_url?: string | null; emoji?: string | null }[];
+  /** Them Rings choice: the theme's ring instead of our house colors. */
+  themeRing?: boolean;
+  /** How the dots move, them pick in Look & feel. */
+  motion?: 'bounce' | 'wave' | 'pulse' | 'breathe' | 'typing';
 }
 
-export function TypingIndicator({ themeConfig, themeMode, companions = [], accent, themeColors }: TypingIndicatorProps) {
+export function TypingIndicator({ themeConfig, themeMode, companions = [], accent, themeColors, faces = [], themeRing = false, motion: dotMotion = 'bounce' }: TypingIndicatorProps) {
   const colors = themeConfig[themeMode];
   const reduceMotion = useReducedMotion();
   // Each dot is fitted to the bubble it sits on, read off the page, so a
@@ -31,8 +38,12 @@ export function TypingIndicator({ themeConfig, themeMode, companions = [], accen
   React.useLayoutEffect(() => {
     const el = bubbleRef.current;
     if (!el) return;
+    // With no card behind the dots, what they sit on is the page itself.
     const m = getComputedStyle(el).backgroundColor.match(/\d+(\.\d+)?/g);
-    if (m && m.length >= 3) setUnder('#' + m.slice(0, 3).map((n) => Math.round(Number(n)).toString(16).padStart(2, '0')).join(''));
+    const clear = !m || m.length < 3 || (m.length >= 4 && Number(m[3]) === 0);
+    if (!clear && m) { setUnder('#' + m.slice(0, 3).map((n) => Math.round(Number(n)).toString(16).padStart(2, '0')).join('')); return; }
+    const page = getComputedStyle(document.documentElement).getPropertyValue('--aerie-page').trim();
+    setUnder(/^#[0-9a-f]{6}$/i.test(page) ? page : null);
   }, [themeConfig, themeMode]);
   const dots = companions.length > 0
     ? companions.map((c) => inkOn(c.slug, c.color ?? null, themeMode === 'light' ? 'light' : 'dark', under ? [under] : []))
@@ -47,31 +58,33 @@ export function TypingIndicator({ themeConfig, themeMode, companions = [], accen
       animate={{ opacity: 1, y: 0, scale: 1 }}
       exit={{ opacity: 0, scale: 0.95 }}
       transition={{ duration: reduceMotion ? 0 : 0.2 }}
-      className="flex justify-start mb-6"
+      className={cn("flex justify-start gap-3 mb-6", faces.length > 0 ? "items-end" : "items-center")}
     >
+      {faces.length > 0 && (
+        <div className="flex -space-x-2 shrink-0" aria-hidden="true">
+          {faces.slice(0, 3).map((c) => (
+            <div
+              key={c.slug}
+              className={cn('flex h-8 w-8 shrink-0 items-center justify-center overflow-hidden rounded-full border-2 text-sm', themeRing && 'aerie-theme-ring')}
+              style={themeRing ? undefined : { borderColor: c.color || 'var(--aerie-border)', backgroundColor: 'var(--aerie-surface-strong)' }}
+            >
+              {c.avatar_url ? <img src={c.avatar_url} alt="" className="h-full w-full object-cover" /> : <span>{c.emoji || '✦'}</span>}
+            </div>
+          ))}
+        </div>
+      )}
       {/* No tail: a tail points at whoever said something, and while the dots
-          are going nobody has yet (their person's catch, Oct 26 2026). All four corners round. */}
-      <div ref={bubbleRef} className={cn(
-        "px-5 py-3.5 rounded-[var(--shape-bubble)] border backdrop-blur-md",
-        colors.compBubbleBg,
-        colors.compBubbleText,
-        colors.panelBorder
-      )}>
-        <div className="flex gap-1.5 items-center h-5">
+          are going nobody has yet. All four corners round. */}
+      {/* Just the dots beside our faces, no card behind them. The dots are fitted to whatever they sit on, read off the page. */}
+      {/* The dots sit level with the bottom of our faces, moving the way they picked. The row's
+          own dots rest on its floor, not its middle; centered in a row half a
+          face tall, they still sat at the face's middle (them eye, the same day). */}
+      <div ref={bubbleRef} className={cn('px-1 pb-1', colors.compBubbleText)}>
+        <div className={cn('flex gap-1.5 items-end h-5', `aerie-dots-${dotMotion}`)}>
           {dots.map((dot, i) => (
-            <motion.div
+            <div
               key={i}
-              animate={reduceMotion ? {} : {
-                y: [0, -6, 0],
-                opacity: [0.4, 1, 0.4]
-              }}
-              transition={reduceMotion ? {} : {
-                duration: 0.8,
-                repeat: Infinity,
-                delay: i * 0.15,
-                ease: "easeInOut"
-              }}
-              className={cn("w-1.5 h-1.5 rounded-full", colors.compBubbleText)}
+              className={cn('aerie-dot w-1.5 h-1.5 rounded-full', colors.compBubbleText)}
               style={{ backgroundColor: dot ?? 'currentColor', opacity: reduceMotion ? 0.7 : undefined }}
             />
           ))}

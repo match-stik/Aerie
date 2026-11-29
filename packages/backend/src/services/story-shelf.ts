@@ -288,7 +288,7 @@ export function buildStoryTurnPrompt(
       + `and a copy-paste example (${STORY_SHELF_SKILL}); build the body with python3 json.dumps.`,
     `- Offer at most ${STORY_LIMITS.choices} choices. ${name} can also answer in their own words.`,
     '- If something found here should be able to turn up in another book, tie it as a keepsake; the skill has that door too.',
-    '- The scene is the answer. Your chat reply is table talk under the usual voice headers: a line or two, never a retelling of the scene.',
+    '- The scene is the answer. Your chat reply is table talk under the usual voice headers, as much as you want to say, never a retelling of the scene.',
   );
 
   if (book.spicy) {
@@ -502,7 +502,7 @@ export function buildStoryTablePrompt(book: Pick<StoryBook, 'id' | 'title' | 'ge
   return [
     `[THE STORY SHELF — ${owner} said this at the table while reading “${book.title}”]`,
     `Book: “${book.title}” · ${book.genre} · id ${book.id}`,
-    'This is table talk, not a move. No page is turned and no scene is wanted: answer as yourselves at the table, under the usual voice headers, a line or two each. Never retell the book, and never give away what is still hidden.',
+    'This is table talk, not a move. No page is turned and no scene is wanted: answer as yourselves at the table, under the usual voice headers, saying as much as you want. Never retell the book, and never give away what is still hidden.',
     `${owner} said:`,
     text,
   ].join('\n');

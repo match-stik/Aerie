@@ -134,7 +134,7 @@ export function SessionsApp({ onClose, themeConfig, themeMode, embedded }: Sessi
       {loading ? (
         <div className={cn(card, 'text-xs py-6 text-center', colors.textMuted)}>Loading sessions…</div>
       ) : error ? (
-        <div className={cn(card, 'text-xs py-6 text-center')} style={{ color: colors.accent }}>{error}</div>
+        <div className={cn(card, 'text-xs py-6 text-center')} style={{ color: colors.accentInk }}>{error}</div>
       ) : sessions.length === 0 ? (
         <div className={cn(card, 'text-xs py-6 text-center', colors.textMuted)}>No sessions found.</div>
       ) : (

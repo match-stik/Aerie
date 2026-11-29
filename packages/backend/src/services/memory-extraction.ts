@@ -399,57 +399,6 @@ async function extractViaRouter(
   return raw;
 }
 
-/**
- * The Codex lane. The generic router throws on codex models by design, so they
- * have to be constructed through createRuntime, which hands back a stateless
- * CodexRuntime (pi-ai Responses API). Stateless is what the Archivist wants:
- * each sweep is one shot, and it must never push turns into the warm Codex
- * daemon session the companions live in. Imported lazily so the codex module
- * graph stays out of the default extraction path.
- */
-async function extractViaCodex(
-  systemPrompt: string,
-  prompt: string,
-  model: string,
-  effort: AerieConfig['agent']['archivist_effort'],
-  thinking: AerieConfig['agent']['archivist_thinking'],
-): Promise<string> {
-  const { createRuntime } = await import('./runtimes/index.js');
-  const runtime = await createRuntime('api', model, undefined, { provider: 'codex' });
-  // createRuntime falls through to the API router when Codex has no
-  // credentials, and that router would then throw its own codex guard. Say
-  // what actually went wrong instead.
-  if (runtime.name !== 'codex') {
-    throw new Error(
-      `archivist provider is codex but the Codex lane is unavailable (got ${runtime.name}) — check \`codex login\``,
-    );
-  }
-  let raw = '';
-  try {
-    for await (const event of runtime.runTurn({
-      prompt,
-      model,
-      provider: 'codex',
-      systemPrompt,
-      cwd: process.cwd(),
-      // Owner-configurable. Reasoning effort is what decides whether the
-      // extracted memory carries the companion's voice or flattens into a
-      // form, and it is also what a sweep costs — so it is a setting, not a
-      // constant. Defaults stay cheap and quiet.
-      thinking,
-      effort: effort === 'adaptive' ? undefined : effort,
-      maxTurns: 1,
-      isAutonomous: true,
-    })) {
-      if (event.type === 'text_delta') raw += event.text;
-      else if (event.type === 'error') throw new Error(`codex extraction failed: ${event.message}`);
-    }
-  } finally {
-    await runtime.dispose?.();
-  }
-  return raw;
-}
-
 async function extractFromThread(activity: ThreadActivity, manual: boolean): Promise<number> {
   const config = getAerieConfig();
   const threadId = activity.thread_id;
@@ -528,9 +477,8 @@ Output the JSON array of memory edit operations now.`;
   // the Agent SDK, which spawns the claude binary in print mode and bills
   // outside the subscription. Provider/model live in config so they can be
   // changed from the DB (agent.archivist_provider / agent.archivist_model).
-  // Codex is the exception: the generic router rejects those models outright,
-  // so they go through CodexRuntime instead. That lane rides the ChatGPT
-  // subscription, so it stays clear of metered Anthropic billing too.
+  // Codex is no longer a choice here (Nov 29 2026): it rode the house's own
+  // ChatGPT login, which came out with the old Codex road.
   const choice = archivistChoice(config.agent);
   if (!choice) throw new Error('no Archivist model chosen yet; pick one in the Memory app');
   const { provider, model } = choice;
@@ -550,13 +498,9 @@ Output the JSON array of memory edit operations now.`;
       (sdk.usage ? ` — usage ${JSON.stringify(sdk.usage)}` : ''),
     );
   } else if (provider === 'codex') {
-    raw = await extractViaCodex(
-      systemPrompt,
-      prompt,
-      model,
-      config.agent.archivist_effort || 'adaptive',
-      config.agent.archivist_thinking || 'disabled',
-    );
+    // Codex ran the Archivist on the house's own ChatGPT login, which came out
+    // on Nov 29 2026 (side-door fix 3). Said plainly, so their card says why.
+    throw new Error('Codex is no longer an Archivist choice; pick a provider with a key on the Archivist page');
   } else {
     raw = await extractViaRouter(systemPrompt, prompt, model, provider);
   }

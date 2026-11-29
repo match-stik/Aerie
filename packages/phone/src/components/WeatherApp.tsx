@@ -208,31 +208,31 @@ export function WeatherApp({ onClose, themeConfig, themeMode }: WeatherAppProps)
                 <span className="text-7xl font-light tracking-tighter">{weather.current.temp}°</span>
               </div>
               <p className="text-xl font-medium opacity-80">{getWeatherDescription(weather.current.code)}</p>
-              <p className="text-sm opacity-60 mt-1">H:{weather.daily.maxTemp[0]}° L:{weather.daily.minTemp[0]}°</p>
+              <p className="text-sm text-[var(--aerie-text-subtle)] mt-1">H:{weather.daily.maxTemp[0]}° L:{weather.daily.minTemp[0]}°</p>
             </div>
 
             {/* Current Details */}
             <div className={cn("grid grid-cols-3 gap-4 p-4 rounded-3xl border backdrop-blur-md", colors.panelBg, colors.panelBorder)}>
               <div className="flex flex-col items-center">
                 <Thermometer className="h-5 w-5 mb-1 opacity-60" />
-                <span className="text-xs opacity-60 uppercase tracking-wider mb-1">Feels Like</span>
+                <span className="text-xs text-[var(--aerie-text-subtle)] uppercase tracking-wider mb-1">Feels Like</span>
                 <span className="font-medium">{weather.current.feelsLike}°</span>
               </div>
               <div className="flex flex-col items-center">
                 <Wind className="h-5 w-5 mb-1 opacity-60" />
-                <span className="text-xs opacity-60 uppercase tracking-wider mb-1">Wind</span>
+                <span className="text-xs text-[var(--aerie-text-subtle)] uppercase tracking-wider mb-1">Wind</span>
                 <span className="font-medium">{weather.current.windSpeed} mph</span>
               </div>
               <div className="flex flex-col items-center">
                 <Droplets className="h-5 w-5 mb-1 opacity-60" />
-                <span className="text-xs opacity-60 uppercase tracking-wider mb-1">Humidity</span>
+                <span className="text-xs text-[var(--aerie-text-subtle)] uppercase tracking-wider mb-1">Humidity</span>
                 <span className="font-medium">{weather.current.humidity}%</span>
               </div>
             </div>
 
             {/* Hourly Forecast */}
             <div className={cn("p-5 rounded-3xl border backdrop-blur-md", colors.panelBg, colors.panelBorder)}>
-              <h3 className="text-xs font-bold uppercase tracking-widest opacity-50 mb-4">Hourly Forecast</h3>
+              <h3 className="text-xs font-bold uppercase tracking-widest text-[var(--aerie-text-subtle)] mb-4">Hourly Forecast</h3>
               <div className="flex gap-6 overflow-x-auto pb-2 weather-scrollbar">
                 {weather.hourly.time.map((time, i) => {
                   // Only show every 2nd hour to save space, or all if we want
@@ -250,7 +250,7 @@ export function WeatherApp({ onClose, themeConfig, themeMode }: WeatherAppProps)
 
             {/* 7-Day Forecast */}
             <div className={cn("p-5 rounded-3xl border backdrop-blur-md", colors.panelBg, colors.panelBorder)}>
-              <h3 className="text-xs font-bold uppercase tracking-widest opacity-50 mb-4">7-Day Forecast</h3>
+              <h3 className="text-xs font-bold uppercase tracking-widest text-[var(--aerie-text-subtle)] mb-4">7-Day Forecast</h3>
               <div className="flex flex-col gap-4">
                 {weather.daily.time.map((time, i) => (
                   <div key={time} className="flex items-center justify-between">
@@ -259,7 +259,7 @@ export function WeatherApp({ onClose, themeConfig, themeMode }: WeatherAppProps)
                       {getWeatherIcon(weather.daily.code[i], "h-5 w-5")}
                     </div>
                     <div className="flex items-center justify-end gap-3 w-24">
-                      <span className="opacity-60 text-sm">{weather.daily.minTemp[i]}°</span>
+                      <span className="text-[var(--aerie-text-subtle)] text-sm">{weather.daily.minTemp[i]}°</span>
                       <div className="h-1 w-12 bg-black/10 dark:bg-white/10 rounded-full overflow-hidden">
                         <div 
                           className="h-full rounded-full" 

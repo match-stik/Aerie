@@ -62,7 +62,7 @@ identify your project — you cannot borrow anyone else's.
 
 5. Back in Firebase: **Project settings → Service accounts → Generate new private
    key.** That downloads a JSON file.
-6. In the phone: **Integrations → Secrets → Platforms**, paste the whole contents
+6. In the phone: **Integrations → Extras → Platforms**, paste the whole contents
    of that file into **Firebase service account**. It is one long line of JSON;
    paste all of it.
 

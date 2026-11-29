@@ -68,7 +68,7 @@ export function oklchToHex(L: number, C: number, H: number): string {
 
 /** Largest chroma at this lightness and hue that sRGB can actually show. Asking
  *  for more just clips, and clipping is what makes a generated set look dirty. */
-function fitChroma(L: number, C: number, H: number): number {
+export function fitChroma(L: number, C: number, H: number): number {
   const fits = (c: number) => oklchToLinear(L, c, H).every(v => v >= -0.0005 && v <= 1.0005);
   if (fits(C)) return C;
   let lo = 0;

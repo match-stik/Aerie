@@ -42,10 +42,12 @@ const PANEL_SURFACE = 'var(--custom-panelBg, var(--aerie-surface-strong))';
 const PANEL_BORDER = 'var(--custom-panelBorder, var(--aerie-border))';
 const PANEL_TEXT = 'var(--aerie-text)';
 
-export function CardRail({ tableId, colors, base = '/api/games/cards', label = 'the Card Room', extraBody }: {
+export function CardRail({ tableId, colors, base = '/api/games/cards', label = 'the Card Room', extraBody, visible = true }: {
   tableId: string | null;
   /** Anything a room sends along with their line (the Videos tab: which video, and where their player is). */
   extraBody?: () => Record<string, unknown>;
+  /** False while the laptop shows the chat over the table; true lands the talk on its newest line. */
+  visible?: boolean;
   colors: ThemeConfig['light'];
   /** Which room's rail and chat this is; Bingo Night sits on the same rail (Nov 4 2026). */
   base?: string;
@@ -282,6 +284,7 @@ export function CardRail({ tableId, colors, base = '/api/games/cards', label = '
       companions={companions}
       typing={pending}
       typingLabel="At the table…"
+      visible={visible}
       empty={(
         <div
           className="flex min-h-40 items-center justify-center rounded-[calc(22px*var(--shape-scale,1))] border border-dashed px-6 text-center text-[14px] leading-6"
@@ -291,7 +294,7 @@ export function CardRail({ tableId, colors, base = '/api/games/cards', label = '
         </div>
       )}
     />
-  ), [messages, companions, pending]);
+  ), [messages, companions, pending, visible]);
 
   return (
     // No surface of its own. The room it sits in already paints one, and two

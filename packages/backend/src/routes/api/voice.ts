@@ -34,8 +34,24 @@ router.get('/voice/usage', async (req, res) => {
   }
 });
 
-// Claude subscription usage — the same OAuth endpoint the CLI polls for
-// its own /usage screen, read with the token already on disk. Cached 60s.
+// The ElevenLabs account's voices, for picking a companion's voice by name.
+router.get('/voice/voices', async (req, res) => {
+  const voiceService = req.app.locals.voiceService as VoiceService | undefined;
+  if (!voiceService) {
+    res.status(500).json({ error: 'VoiceService not initialized' });
+    return;
+  }
+  try {
+    res.json({ voices: await voiceService.listElevenLabsVoices() });
+  } catch (error) {
+    res.status(502).json({
+      error: error instanceof Error ? error.message : 'ElevenLabs voices unavailable',
+    });
+  }
+});
+
+// Claude subscription usage: the last numbers a lane's status line wrote down
+// (services/subscription-usage.ts). No login is read and nothing is called.
 router.get('/usage/claude', async (req, res) => {
   try {
     const { getClaudeUsage } = await import('../../services/subscription-usage.js');

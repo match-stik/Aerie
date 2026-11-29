@@ -3,12 +3,12 @@ import React, { useState, useEffect, useCallback } from 'react';
 import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
 import remarkBreaks from 'remark-breaks';
-import { Layers, Plus, Edit3, Trash2, Check, X, RefreshCw, ChevronRight, RotateCcw } from 'lucide-react';
+import { Layers, Plus, Edit3, Trash2, Check, X, RefreshCw, ChevronRight } from 'lucide-react';
 import { AppShell } from './AppShell';
 import { ArchivistSettings } from './ArchivistSettings';
 import { ThemeConfig } from '../lib/theme';
 import { Paginator, usePaged } from './Paginator';
-import { cn } from '../lib/utils';
+import { cn, withAlpha } from '../lib/utils';
 import { useBackHandler } from '../lib/use-back-handler';
 import { HouseSelect } from './HouseSelect';
 import { askConfirm } from '../lib/ask-confirm';
@@ -87,10 +87,14 @@ export function MemoryBlocksApp({ onClose, themeConfig, themeMode, embedded }: M
   const [appendText, setAppendText] = useState('');
   const [replaceOld, setReplaceOld] = useState('');
   const [replaceNew, setReplaceNew] = useState('');
-  const [rethinkContent, setRethinkContent] = useState('');
   const [opResult, setOpResult] = useState<string | null>(null);
 
   const opTarget = opIndex !== '' ? blocks[Number(opIndex)] : undefined;
+  // The chosen block's lines, so Replace starts from a tap instead of
+  // copying text over from the Blocks tab by hand.
+  const opLines = opTarget
+    ? Array.from(new Set(opTarget.content.split('\n').map((l) => l.trim()).filter(Boolean)))
+    : [];
 
   const fetchBlocks = useCallback(async () => {
     setIsLoading(true);
@@ -272,19 +276,26 @@ export function MemoryBlocksApp({ onClose, themeConfig, themeMode, embedded }: M
     }
   };
 
-  const handleRethink = async () => {
-    if (!opTarget || !rethinkContent.trim()) return;
+  // Take one tapped line out of the wall, the rest untouched. Asks first.
+  const handleRemoveLine = async () => {
+    if (!opTarget || !replaceOld) return;
+    if (!(await askConfirm('Take this line out of the wall?', { yes: 'Remove' }))) return;
+    const lines = opTarget.content.split('\n');
+    const at = lines.findIndex((l) => l.trim() === replaceOld);
+    if (at < 0) { setOpResult('That line has changed since you tapped it. Pick it again.'); return; }
+    lines.splice(at, 1);
     try {
       const res = await fetch(`${blockUrl(opTarget.scope, opTarget.label)}/rethink`, {
         method: 'POST',
         credentials: 'include',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ content: rethinkContent }),
+        body: JSON.stringify({ content: lines.join('\n') }),
       });
       const data = await res.json();
       if (data.success) {
-        setOpResult(`Rewrote "${blockKey(opTarget)}"`);
-        setRethinkContent('');
+        setOpResult(`Removed a line from "${blockKey(opTarget)}"`);
+        setReplaceOld('');
+        setReplaceNew('');
         fetchBlocks();
       } else {
         setOpResult(`Error: ${data.error}`);
@@ -400,7 +411,7 @@ export function MemoryBlocksApp({ onClose, themeConfig, themeMode, embedded }: M
           ) : selectedBlock ? (
             <div className={cn('p-4 rounded-lg border', colors.panelBorder, colors.panelBg)}>
               <div className="flex items-center justify-between mb-3">
-                <button onClick={() => { setSelectedBlock(null); setRenameTo(null); setRenameError(null); }} className="text-xs opacity-60 hover:opacity-100">
+                <button onClick={() => { setSelectedBlock(null); setRenameTo(null); setRenameError(null); }} className="text-xs text-[var(--aerie-text-subtle)] hover:opacity-100">
                   &larr; Back
                 </button>
                 <div className="flex gap-1">
@@ -419,7 +430,7 @@ export function MemoryBlocksApp({ onClose, themeConfig, themeMode, embedded }: M
                       Rename
                     </button>
                   )}
-                  <button onClick={() => handleDelete(selectedBlock)} className="p-1 rounded hover:bg-white/10" style={{ color: colors.accent }}>
+                  <button onClick={() => handleDelete(selectedBlock)} className="p-1 rounded hover:bg-white/10" style={{ color: colors.accentInk }}>
                     <Trash2 size={14} />
                   </button>
                 </div>
@@ -442,10 +453,10 @@ export function MemoryBlocksApp({ onClose, themeConfig, themeMode, embedded }: M
                 )}
                 {scopeBadge(selectedBlock.scope)}
               </div>
-              {renameError && <p className="text-xs mb-2" style={{ color: colors.accent }}>{renameError}</p>}
-              {selectedBlock.description && <p className="text-xs opacity-60 mb-3">{selectedBlock.description}</p>}
+              {renameError && <p className="text-xs mb-2" style={{ color: colors.accentInk }}>{renameError}</p>}
+              {selectedBlock.description && <p className="text-xs text-[var(--aerie-text-subtle)] mb-3">{selectedBlock.description}</p>}
               <div className="mb-3">
-                <div className="text-xs opacity-60 mb-1">When a new room opens</div>
+                <div className="text-xs text-[var(--aerie-text-subtle)] mb-1">When a new room opens</div>
                 <div className="flex flex-wrap gap-1.5">
                   {(Object.keys(LOAD_LABELS) as WallLoad[]).map((mode) => {
                     const on = (loadModes[blockKey(selectedBlock)] ?? 'always') === mode;
@@ -491,14 +502,14 @@ export function MemoryBlocksApp({ onClose, themeConfig, themeMode, embedded }: M
                   ) : '(empty)'}
                 </div>
               )}
-              <div className="mt-3 pt-2 border-t border-white/10 text-xs opacity-50">
+              <div className="mt-3 pt-2 border-t border-white/10 text-xs text-[var(--aerie-text-subtle)]">
                 Updated: {new Date(selectedBlock.updated_at).toLocaleString()}
               </div>
             </div>
           ) : (
                 <>
                 <div className={cn('w-full p-3 rounded-lg border text-sm', colors.panelBorder, colors.panelBg)}>
-                  <div className="text-xs opacity-60 mb-1">Room size for If there's room walls, in characters (empty means no limit)</div>
+                  <div className="text-xs text-[var(--aerie-text-subtle)] mb-1">Room size for If there's room walls, in characters (empty means no limit)</div>
                   <div className="flex gap-2">
                     <input
                       value={loadBudget}
@@ -523,7 +534,7 @@ export function MemoryBlocksApp({ onClose, themeConfig, themeMode, embedded }: M
                     <span className="font-medium truncate">{block.label}</span>
                     {scopeBadge(block.scope)}
                   </div>
-                  {block.description && <div className="text-xs opacity-50 truncate">{block.description}</div>}
+                  {block.description && <div className="text-xs text-[var(--aerie-text-subtle)] truncate">{block.description}</div>}
                   <div className="text-xs opacity-40 mt-1">{block.content.length.toLocaleString('en-US')} chars · {LOAD_LABELS[loadModes[blockKey(block)] ?? 'always']}</div>
                 </div>
                 <ChevronRight size={16} className="opacity-40 ml-2 shrink-0" />
@@ -607,7 +618,7 @@ export function MemoryBlocksApp({ onClose, themeConfig, themeMode, embedded }: M
           </div>
 
           {opResult && (
-            <div className="p-2 rounded text-xs" style={{ backgroundColor: `${colors.accent}20`, color: colors.accent }}>
+            <div className="p-2 rounded text-xs" style={{ backgroundColor: withAlpha(colors.accent, 0.13), color: colors.accentInk }}>
               {opResult}
             </div>
           )}
@@ -633,18 +644,55 @@ export function MemoryBlocksApp({ onClose, themeConfig, themeMode, embedded }: M
 
           <div className={cn('p-3 rounded-lg border space-y-2', colors.panelBorder, colors.panelBg)}>
             <div className="text-xs font-medium opacity-70">Replace</div>
-            <input
-              value={replaceOld}
-              onChange={(e) => setReplaceOld(e.target.value)}
-              placeholder="Text to find..."
-              className="w-full p-2 rounded border bg-transparent text-sm"
-            />
-            <input
-              value={replaceNew}
-              onChange={(e) => setReplaceNew(e.target.value)}
-              placeholder="Replace with..."
-              className="w-full p-2 rounded border bg-transparent text-sm"
-            />
+            {opLines.length > 0 && (
+              <>
+                <div className={cn('text-[11px]', colors.textMuted)}>Tap a line to change it</div>
+                {/* Each line at its full height, wrapped, so a long one reads whole
+                   . */}
+                <div className={cn('max-h-72 overflow-y-auto rounded-lg border divide-y', colors.panelBorder)}>
+                  {opLines.map((line) => (
+                    <button
+                      key={line}
+                      type="button"
+                      onClick={() => { setReplaceOld(line); setReplaceNew(line); }}
+                      className={cn(
+                        'block w-full shrink-0 text-left px-3 py-2.5 text-xs leading-relaxed whitespace-normal break-words transition-colors',
+                        replaceOld === line ? 'font-semibold' : 'opacity-85 hover:opacity-100',
+                      )}
+                      style={replaceOld === line ? { background: withAlpha(colors.accent, 0.13), color: colors.accentInk } : undefined}
+                    >
+                      {line}
+                    </button>
+                  ))}
+                </div>
+              </>
+            )}
+            {/* A tapped line is the Now (it stays lit in the list), so only the
+                Change to box shows, wrapping, big enough to edit on a phone
+               . With no line tapped, both boxes show,
+                labeled, for finding text by hand. */}
+            {!(replaceOld && opLines.includes(replaceOld)) && (
+              <label className="block">
+                <span className={cn('text-[11px] mb-1 block', colors.textMuted)}>Find</span>
+                <textarea
+                  value={replaceOld}
+                  onChange={(e) => setReplaceOld(e.target.value)}
+                  placeholder="The words to change"
+                  rows={2}
+                  className="w-full p-2 rounded border bg-transparent text-sm leading-relaxed"
+                />
+              </label>
+            )}
+            <label className="block">
+              <span className={cn('text-[11px] mb-1 block', colors.textMuted)}>Change to</span>
+              <textarea
+                value={replaceNew}
+                onChange={(e) => setReplaceNew(e.target.value)}
+                placeholder="What it should say"
+                rows={replaceOld && opLines.includes(replaceOld) ? 6 : 2}
+                className="w-full p-2 rounded border bg-transparent text-sm leading-relaxed"
+              />
+            </label>
             <button
               onClick={handleReplace}
               disabled={!opTarget || !replaceOld.trim()}
@@ -653,28 +701,29 @@ export function MemoryBlocksApp({ onClose, themeConfig, themeMode, embedded }: M
             >
               Replace
             </button>
+            {replaceOld && opLines.includes(replaceOld) && (
+              <button
+                type="button"
+                onClick={() => { setReplaceOld(''); setReplaceNew(''); }}
+                className={cn('ml-2 px-3 py-1.5 rounded text-xs border', colors.panelBorder, colors.textMain)}
+              >
+                Cancel
+              </button>
+            )}
+            {replaceOld && opLines.includes(replaceOld) && (
+              <button
+                type="button"
+                onClick={() => void handleRemoveLine()}
+                className={cn('ml-2 px-3 py-1.5 rounded text-xs border', colors.panelBorder)}
+                style={{ color: colors.accentInk }}
+              >
+                <Trash2 size={12} className="inline -mt-0.5 mr-1" />Remove this line
+              </button>
+            )}
           </div>
 
-          <div className={cn('p-3 rounded-lg border space-y-2', colors.panelBorder, colors.panelBg)}>
-            <div className="text-xs font-medium opacity-70 flex items-center gap-1">
-              <RotateCcw size={12} /> Rethink (Full Rewrite)
-            </div>
-            <textarea
-              value={rethinkContent}
-              onChange={(e) => setRethinkContent(e.target.value)}
-              placeholder="Complete new content..."
-              className="w-full p-2 rounded border bg-transparent text-sm"
-              rows={4}
-            />
-            <button
-              onClick={handleRethink}
-              disabled={!opTarget || !rethinkContent.trim()}
-              className="px-3 py-1.5 rounded text-xs font-medium aerie-on-accent disabled:opacity-50"
-              style={{ background: colors.accent }}
-            >
-              Rethink
-            </button>
-          </div>
+          {/* No whole-wall rewrite box here. The
+              house keeps rethink for thinning; the companions do that. */}
         </div>
       )}
 

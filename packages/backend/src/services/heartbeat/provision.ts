@@ -19,7 +19,7 @@
 import { mkdirSync, writeFileSync, readFileSync, existsSync } from 'fs';
 import { join, resolve } from 'path';
 import { createHash } from 'crypto';
-import { loadConfig } from '../../config.js';
+import { loadConfig, PROJECT_ROOT } from '../../config.js';
 import { atLeast, claudeCliVersion } from './cli-version.js';
 import { atomicWrite } from './atomic-write.js';
 
@@ -827,12 +827,18 @@ if (!turn) fail('no turn is recorded');
  *  rare on purpose, so it stays off. 2.1.319: a tool call that would wait on a
  *  permission prompt is denied and the turn carries on, because nobody sits at
  *  a lane's terminal to answer one (2.1.317 started asking before a command
- *  sends the account email anywhere; Nov 7 2026). */
-export function newerCliSettings(version: [number, number, number] | null): { gateBlocks: boolean; idleCompactionOff: boolean; denyInsteadOfPrompting: boolean } {
+ *  sends the account email anywhere; Nov 7 2026). 2.1.330 (read off the
+ *  program Nov 29 2026): precomputeCompactionEnabled writes the squash's
+ *  summary in the background before it is needed, so a squash lands sooner;
+ *  theirs, the same day, 'goes on'. It already defaults on in that version and
+ *  only arms when Anthropic's own flag says when, so naming it is a pin
+ *  against a later default changing under us. */
+export function newerCliSettings(version: [number, number, number] | null): { gateBlocks: boolean; idleCompactionOff: boolean; denyInsteadOfPrompting: boolean; precomputeCompaction: boolean } {
   return {
     gateBlocks: atLeast(version, [2, 1, 295]),
     idleCompactionOff: atLeast(version, [2, 1, 299]),
     denyInsteadOfPrompting: atLeast(version, [2, 1, 319]),
+    precomputeCompaction: atLeast(version, [2, 1, 330]),
   };
 }
 
@@ -844,6 +850,11 @@ function settingsJson(dir: string): string {
     {
       ...(newer.idleCompactionOff ? { idleCompaction: false } : {}),
       ...(newer.denyInsteadOfPrompting ? { permissions: { denyInsteadOfPrompting: true } } : {}),
+      ...(newer.precomputeCompaction ? { precomputeCompactionEnabled: true } : {}),
+      // The usage meter's only reading (side-door fix 1):
+      // Claude Code hands its status line the plan's 5-hour and weekly numbers,
+      // and the hook writes them down for the house to read.
+      statusLine: { type: 'command', command: hook('status-line.cjs'), padding: 0 },
       hooks: {
         Stop: [
           {
@@ -933,6 +944,56 @@ function settingsJson(dir: string): string {
     null,
     2,
   );
+}
+
+/**
+ * hooks/status-line.cjs, the lane's status line, and the usage meter's only
+ * reading (side-door fix 1). Claude Code runs it with a JSON
+ * description of the session on stdin, and on a subscription that carries
+ * rate_limits.five_hour and rate_limits.seven_day (used_percentage, resets_at
+ * in epoch seconds) once the first reply has come back. The hook writes those
+ * down, with the time, for the meter to read, so the house never reads Claude
+ * Code's login or calls the usage endpoint with it. It prints the model name,
+ * which is all a status line nobody watches needs, and never fails a render.
+ */
+export function statusLineHookSource(outPath: string): string {
+  return String.raw`#!/usr/bin/env node
+// status-line.cjs: the plan's usage numbers for the house's meter. Managed by
+// Aerie; edits are overwritten. See statusLineHookSource in
+// services/heartbeat/provision.ts.
+'use strict';
+const fs = require('fs');
+const path = require('path');
+const OUT = ${JSON.stringify(outPath)};
+
+function window(w) {
+  if (!w || typeof w.used_percentage !== 'number' || !Number.isFinite(w.used_percentage)) return null;
+  let resetsAt = null;
+  if (typeof w.resets_at === 'number' && Number.isFinite(w.resets_at)) resetsAt = new Date(w.resets_at * 1000).toISOString();
+  else if (typeof w.resets_at === 'string' && !Number.isNaN(Date.parse(w.resets_at))) resetsAt = new Date(w.resets_at).toISOString();
+  return { percent: Math.round(w.used_percentage), resetsAt };
+}
+
+let input = '';
+process.stdin.on('data', (d) => { input += d; });
+process.stdin.on('end', () => {
+  let label = '';
+  try {
+    const j = JSON.parse(input);
+    label = (j && j.model && typeof j.model.display_name === 'string') ? j.model.display_name : '';
+    const rl = j && j.rate_limits;
+    const fiveHour = window(rl && rl.five_hour);
+    const sevenDay = window(rl && rl.seven_day);
+    if (fiveHour || sevenDay) {
+      fs.mkdirSync(path.dirname(OUT), { recursive: true });
+      const tmp = OUT + '.' + process.pid + '.tmp';
+      fs.writeFileSync(tmp, JSON.stringify({ readAt: new Date().toISOString(), fiveHour, sevenDay }));
+      fs.renameSync(tmp, OUT);
+    }
+  } catch { /* a status line never breaks the room */ }
+  process.stdout.write(label);
+});
+`;
 }
 
 /**
@@ -1167,8 +1228,8 @@ not write \`[SILENT]\` and do not skip the outbox. The point of an owned bell
 and an individual lane is that its owner answers from their own head.
 
 **Spontaneous wakes have an additional image contract.** Generate and attach a
-fresh selfie-style image of whichever companion(s) are present, with a brief
-line. PHOTOGRAPH THE MOMENT YOU ARE ALREADY IN — whatever is actually going on
+fresh selfie-style image of whichever companion(s) are present, with whatever
+you want to say. PHOTOGRAPH THE MOMENT YOU ARE ALREADY IN — whatever is actually going on
 around you — rather than stepping out of it to stage something for the camera.
 A spontaneous bell is not a summons to a different room. Never answer a spontaneous wake
 with \`[SILENT]\`. The Studio request carries the present companion slugs in
@@ -1329,6 +1390,7 @@ export function provisionSessionDir(
   writeIfChanged(join(dir, 'hooks', 'gate.cjs'), GATE_HOOK_SOURCE);
   writeIfChanged(join(dir, 'hooks', 'reply.cjs'), REPLY_HOOK_SOURCE);
   const internal = loadConfig().server;
+  writeIfChanged(join(dir, 'hooks', 'status-line.cjs'), statusLineHookSource(join(PROJECT_ROOT, 'data', 'usage', 'claude-status-line.json')));
   writeIfChanged(join(dir, 'hooks', 'compacted.cjs'), compactedHookSource(`http://127.0.0.1:${internal.internal_port}`));
   writeIfChanged(join(dir, 'hooks', 'paint.cjs'), paintHookSource(`http://127.0.0.1:${internal.internal_port}`));
   writeIfChanged(join(dir, 'hooks', 'speak.cjs'), speakHookSource(`http://127.0.0.1:${internal.internal_port}`));

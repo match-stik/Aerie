@@ -262,7 +262,7 @@ export function CcPlanner({ themeConfig, themeMode }: CcSubPageProps) {
                   <span className={cn('text-[9px] uppercase', colors.textMuted)}>{dl.name}</span>
                   <span
                     className="text-sm"
-                    style={{ color: date === todayStr() ? colors.accent : colors.textMain, fontWeight: date === todayStr() ? 700 : 500 }}
+                    style={{ color: date === todayStr() ? colors.accentInk : colors.textMain, fontWeight: date === todayStr() ? 700 : 500 }}
                   >
                     {dl.num}
                   </span>
@@ -383,7 +383,7 @@ export function CcPlanner({ themeConfig, themeMode }: CcSubPageProps) {
                               </button>
                             )}
                             {task.due_date && (
-                              <div className="text-[10px]" style={{ color: task.due_date < todayStr() ? colors.accent : colors.textMuted, opacity: task.due_date < todayStr() ? 0.9 : 1 }}>
+                              <div className="text-[10px]" style={{ color: task.due_date < todayStr() ? colors.accentInk : colors.textMuted, opacity: task.due_date < todayStr() ? 0.9 : 1 }}>
                                 due {task.due_date}
                               </div>
                             )}

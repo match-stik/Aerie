@@ -340,7 +340,7 @@ function checkInPrompt(row: ScreeningRow, sinceMs: number): string {
   const frames = framesForTurn(row, sinceMs);
   return [
     '[THE SCREENING ROOM — a check-in]',
-    'Nobody has said anything for a while and something is playing. One of you leans over on his own, the way you would on the couch. Keep it short: a line or two, one of you or two at most, about what just happened or how it is landing. Do not summarize the plot back to them, and do not ask them to pause.',
+    'Nobody has said anything for a while and something is playing. One of you leans over on his own, the way you would on the couch. One of you, or two, about what just happened or how it is landing, saying as much as you would on the couch. Do not summarize the plot back to them, and do not ask them to pause.',
     'This is a watching turn, not a software task. Do not inspect or edit code.',
     s ? `On screen: ${s.title}, the clock at ${clockText(s.positionMs)}.` : '',
     since.cues.length ? `What has been said since the last time one of you spoke up:\n${since.cues.map((c) => c.text).join('\n')}` : '',

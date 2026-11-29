@@ -275,8 +275,9 @@ export class AgentService {
     // A turn already running on the warm CLI session can be reached directly.
     // Without this the message parks in the queue behind the very turn it is
     // trying to answer — so a question asked mid-turn cannot be answered until
-    // that turn gives up. Images and non-owner platforms keep the normal path:
-    // a side note is text only, and carries no thread of its own.
+    // that turn gives up. Non-owner platforms keep the normal path: a side
+    // note carries no thread of its own. A picture rides into a busy Claude
+    // lane as a note with its paths; a Codex lane's notes are text only, so there it still queues.
     // The exactly-one rule is asked ACROSS both lane kinds, not once per kind.
     // Asked per kind, a Claude turn and a Codex turn running at the same moment
     // each look unambiguous from inside their own lane, and whichever is
@@ -285,9 +286,12 @@ export class AgentService {
     // nobody takes it and the message goes the normal queued way. Nor does a
     // turn that answers in a Discord channel: their person's note from the phone would be
     // answered there too, so it queues and gets a turn of its own at home.
-    if (platform === 'web' && !opts?.imageBlocks?.length) {
+    if (platform === 'web') {
+      const pictures = opts?.imageBlocks?.length ? opts.imageBlocks : undefined;
       const busyLanes = busyHeartbeatSessionCount() + agentState.activeCodexLanes.size;
-      if (busyLanes === 1) {
+      if (busyLanes === 1 && pictures) {
+        if (deliverSideNoteToBusySession(content, opts?.messageId, threadId, pictures)) return '';
+      } else if (busyLanes === 1) {
         // A side note on a warm Claude lane stays at one check until the lane
         // reads it: it says so in io/.side-notes-read, or the next turn hands
         // it over. A Codex lane has no such mark, so its note counts as read

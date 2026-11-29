@@ -101,6 +101,8 @@ import type {
 import { PRESS_WORKSPACE_COLOR, parsePressScene } from './types';
 import { fileToDataURL, hydrateFiles } from './scene-files';
 import { askConfirm } from '../../lib/ask-confirm';
+import { saveToDevice } from '../../lib/download';
+import { ColorSwatch } from '../ColorSwatch';
 
 declare global {
   interface Window {
@@ -413,6 +415,10 @@ export default function PressEditor({
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const packInputRef = useRef<HTMLInputElement | null>(null);
   const apiRef = useRef<ExcalidrawImperativeAPI | null>(null);
+  // The menu's height is the room actually left between the top tools and the
+  // bottom bar. A share of the screen height overflowed on a shorter phone or a
+  // larger text size, and the top items slid under the tools.
+  const editorRootRef = useRef<HTMLDivElement | null>(null);
   const sceneRef = useRef(parsePressScene(spread.scene_json, issue.page_width, issue.page_height));
   const fileRefsRef = useRef<Record<string, PressFileRef>>(sceneRef.current.files);
   const latestRef = useRef<SceneSnapshot | null>(null);
@@ -2041,15 +2047,20 @@ export default function PressEditor({
         mimeType: 'image/png',
         exportPadding: 0,
       });
-      const url = URL.createObjectURL(blob);
-      const link = document.createElement('a');
-      link.href = url;
-      link.download = `${safeFilename(issue.title)}-${safeFilename(spread.title)}.png`;
-      document.body.appendChild(link);
-      link.click();
-      link.remove();
-      setTimeout(() => URL.revokeObjectURL(url), 1000);
-      setNotice('Spread exported as PNG.');
+      // The phone app cannot save a picture made inside the page (a blob:
+      // link only got a toast, and what they then found in Files were the
+      // shelf thumbnails). So the full-size page goes to
+      // the house first, kept so Clear unused leaves it alone, and comes back
+      // down as a real download, the way every other save in the app does.
+      const name = `${safeFilename(issue.title)}-${safeFilename(spread.title)}.png`;
+      const body = new FormData();
+      body.append('keep', '1');
+      body.append('file', blob, name);
+      const response = await apiFetch('/api/files', { method: 'POST', body });
+      if (!response.ok) throw new Error('Could not save the page to the house');
+      const uploaded = await response.json() as UploadedFile;
+      saveToDevice(`/api/files/${uploaded.fileId}`, name);
+      setNotice('Page saved as a PNG: it is in your downloads, and in Files.');
     } catch (error) {
       setNotice(error instanceof Error ? error.message : 'Could not export spread');
     } finally {
@@ -2202,10 +2213,10 @@ export default function PressEditor({
     return (
       <div className="space-y-3">
         <div className="flex items-center gap-3">
-          <label className={cn('flex min-h-11 flex-1 items-center gap-2 rounded-xl border px-3 text-[11px] font-semibold', colors.panelBorder, colors.textMain)}>
-            <input type="color" value={tapeColor} onChange={(event) => setTapeColor(event.target.value)} className="h-7 w-8 rounded border-0 bg-transparent" />
+          <div className={cn('flex min-h-11 flex-1 items-center gap-2 rounded-xl border px-3 text-[11px] font-semibold', colors.panelBorder, colors.textMain)}>
+            <ColorSwatch value={tapeColor} onChange={setTapeColor} label="Tape color" colors={colors} className="h-7 w-8 rounded" />
             Tape color
-          </label>
+          </div>
           {selectedTape && (
             <button
               onClick={() => updateSelectedTape({ color: tapeColor })}
@@ -2262,12 +2273,36 @@ export default function PressEditor({
     ? `${activePhotoValue >= 0 ? '+' : ''}${(activePhotoValue / 100).toFixed(2)} EV`
     : `${activePhotoValue >= 0 ? '+' : ''}${activePhotoValue}`;
 
+  useEffect(() => {
+    const root = editorRootRef.current;
+    if (!root) return;
+    let frame = 0;
+    const measure = () => {
+      frame = 0;
+      const top = root.querySelector<HTMLElement>('.App-top-bar .App-toolbar');
+      const bottom = root.querySelector<HTMLElement>('.App-bottom-bar .App-toolbar');
+      if (!top || !bottom) { root.style.removeProperty('--press-menu-room'); return; }
+      // The gap between them, less the menu's own padding and a little air.
+      const room = bottom.getBoundingClientRect().top - top.getBoundingClientRect().bottom - 28;
+      if (room > 120) root.style.setProperty('--press-menu-room', `${Math.floor(room)}px`);
+    };
+    const soon = () => { if (!frame) frame = requestAnimationFrame(measure); };
+    const resize = new ResizeObserver(soon);
+    resize.observe(root);
+    const mutate = new MutationObserver(soon);
+    mutate.observe(root, { childList: true, subtree: true });
+    soon();
+    return () => { resize.disconnect(); mutate.disconnect(); if (frame) cancelAnimationFrame(frame); };
+  }, [initialData]);
+
   if (!initialData) {
     return <div className={cn('flex h-full items-center justify-center gap-2 text-sm', colors.textMuted)}><Loader2 size={18} className="animate-spin" />Opening paper and ink…</div>;
   }
 
+
   return (
     <div
+      ref={editorRootRef}
       className="press-editor relative h-full w-full overflow-hidden"
       onContextMenuCapture={(event) => {
         event.preventDefault();

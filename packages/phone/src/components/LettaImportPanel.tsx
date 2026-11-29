@@ -276,13 +276,13 @@ export function LettaImportPanel({ companions, colors, onImported }: Props) {
             {done.walls} wall{done.walls === 1 ? '' : 's'} written and {done.drawer} memor{done.drawer === 1 ? 'y' : 'ies'} filed in Cortex for {done.companion}.
           </div>
           {done.errors.length > 0 && (
-            <div className="text-xs" style={{ color: colors.accent }}>
+            <div className="text-xs" style={{ color: colors.accentInk }}>
               {done.errors.length} didn't make it: {done.errors.map((e) => `${e.path} (${e.error})`).join('; ')}
             </div>
           )}
         </div>
       )}
-      {error && <div className="text-xs" style={{ color: colors.accent }}>{error}</div>}
+      {error && <div className="text-xs" style={{ color: colors.accentInk }}>{error}</div>}
     </div>
   );
 }

@@ -47,16 +47,3 @@ test('a short hold is waited out in place, a long one is said plainly', async ()
   assert.match((await passCodexBrake()) ?? '', /Codex asked us to wait/);
   releaseCodexHold();
 });
-
-test('while held, a Codex turn is answered with the hold and nothing is sent', async () => {
-  const { CodexRuntime } = await import('./runtimes/codex.js');
-  releaseCodexHold();
-  holdCodex(Date.now() + 10 * 60_000, 'Codex reported its primary limit reached.');
-  const runtime: any = new (CodexRuntime as any)();
-  const events: any[] = [];
-  for await (const e of runtime.runTurn({ prompt: 'hi', model: 'gpt-6-sol', systemPrompt: '', cwd: process.cwd(), maxTurns: 1 })) events.push(e);
-  assert.equal(events[0].type, 'error');
-  assert.match(events[0].message, /Codex asked us to wait/);
-  assert.equal(events.at(-1).type, 'done');
-  releaseCodexHold();
-});

@@ -5,7 +5,8 @@ import { ConversationShelf } from './ConversationShelf';
 import { AppShell } from './AppShell';
 import { ThemeConfig } from '../lib/theme';
 import { Paginator, usePaged } from './Paginator';
-import { cn } from '../lib/utils';
+import { cn, withAlpha } from '../lib/utils';
+import { ComboInput } from './ComboInput';
 import { CortexUrl } from './CortexUrl';
 import { askConfirm } from '../lib/ask-confirm';
 
@@ -303,7 +304,7 @@ export function CortexApp({ onClose, themeConfig, themeMode, embedded }: CortexA
               <button
                 onClick={() => toggleExpand(m.id)}
                 className="flex items-center gap-1 mt-2 text-xs opacity-70 hover:opacity-100"
-                style={{ color: colors.accent }}
+                style={{ color: colors.accentInk }}
               >
                 {isExpanded ? <ChevronUp size={12} /> : <ChevronDown size={12} />}
                 {isExpanded ? 'Show Less' : 'Show More'}
@@ -311,12 +312,12 @@ export function CortexApp({ onClose, themeConfig, themeMode, embedded }: CortexA
             )}
 
             {/* ID + Domain + Date row */}
-            <div className="flex flex-wrap items-center gap-2 mt-3 text-[10px] opacity-60 uppercase tracking-wider">
+            <div className="flex flex-wrap items-center gap-2 mt-3 text-[10px] text-[var(--aerie-text-subtle)] uppercase tracking-wider">
               <span className="px-1.5 py-0.5 rounded" style={{ background: 'rgba(127,127,127,0.2)' }}>
                 ID: {m.id.substring(0, 8)}...
               </span>
               <span>•</span>
-              <span style={{ color: colors.accent }}>Domain: {m.domain || 'general'}</span>
+              <span style={{ color: colors.accentInk }}>Domain: {m.domain || 'general'}</span>
               {m.created_at && (
                 <>
                   <span>•</span>
@@ -337,7 +338,7 @@ export function CortexApp({ onClose, themeConfig, themeMode, embedded }: CortexA
               <button
                 onClick={() => handleDelete(m.id)}
                 className="p-1.5 rounded hover:bg-red-500/20 transition-colors"
-                style={{ color: colors.accent }}
+                style={{ color: colors.accentInk }}
                 title="Delete"
               >
                 <Trash2 size={14} />
@@ -404,7 +405,7 @@ export function CortexApp({ onClose, themeConfig, themeMode, embedded }: CortexA
                   <div className="text-xs opacity-70 mb-2">Domains</div>
                   <div className="flex flex-wrap gap-1">
                     {domains.map((d, i) => (
-                      <span key={i} className="px-2 py-0.5 text-xs rounded-[var(--shape-control)]" style={{ background: colors.accent + '30' }}>
+                      <span key={i} className="px-2 py-0.5 text-xs rounded-[var(--shape-control)]" style={{ background: withAlpha(colors.accent, 0.19) }}>
                         {d.domain}
                       </span>
                     ))}
@@ -428,7 +429,7 @@ export function CortexApp({ onClose, themeConfig, themeMode, embedded }: CortexA
                           setTab('vault');
                         }}
                         className="px-2 py-0.5 text-xs rounded-[var(--shape-control)] transition-colors hover:opacity-80 border"
-                        style={{ borderColor: colors.accent + '50' }}
+                        style={{ borderColor: withAlpha(colors.accent, 0.31) }}
                       >
                         {concept}
                       </button>
@@ -447,7 +448,7 @@ export function CortexApp({ onClose, themeConfig, themeMode, embedded }: CortexA
                   <div className="space-y-2">
                     {stats.principles.map((p, i) => (
                       <div key={i}>
-                        <div className="text-xs font-medium" style={{ color: colors.accent }}>{p.name}</div>
+                        <div className="text-xs font-medium" style={{ color: colors.accentInk }}>{p.name}</div>
                         <div className="text-[10px] opacity-70 leading-relaxed">{p.description}</div>
                       </div>
                     ))}
@@ -476,11 +477,16 @@ export function CortexApp({ onClose, themeConfig, themeMode, embedded }: CortexA
                 className={cn('w-full px-3 py-2 rounded-lg border bg-transparent text-sm', colors.panelBorder)}
               />
               <div className="flex gap-2">
-                <input
+                {/* The vault's own domains, picked; any other still typed. */}
+                <ComboInput
                   value={searchDomain}
-                  onChange={(e) => setSearchDomain(e.target.value)}
+                  onChange={setSearchDomain}
+                  options={domains.map((d) => ({ value: d.domain, label: d.domain, hint: d.count ? `${d.count} memories` : undefined }))}
+                  label="Domain"
                   placeholder="Domain (optional)..."
-                  className={cn('flex-1 px-3 py-2 rounded-lg border bg-transparent text-sm', colors.panelBorder)}
+                  emptyText="No domains in the vault yet."
+                  className={cn('flex-1 min-w-0 pl-3 py-1 rounded-lg border bg-transparent text-sm', colors.panelBorder)}
+                  inputClassName="py-1"
                 />
                 <button
                   type="submit"
@@ -539,12 +545,12 @@ export function CortexApp({ onClose, themeConfig, themeMode, embedded }: CortexA
                     onClick={() => handleDomainClick(d.domain)}
                     className={cn('p-3 rounded-lg border text-center transition-all hover:scale-[1.02]', colors.panelBorder)}
                   >
-                    <div className="w-8 h-8 rounded-lg flex items-center justify-center mx-auto mb-1.5" style={{ background: colors.accent + '20' }}>
-                      <Archive size={14} style={{ color: colors.accent }} />
+                    <div className="w-8 h-8 rounded-lg flex items-center justify-center mx-auto mb-1.5" style={{ background: withAlpha(colors.accent, 0.13) }}>
+                      <Archive size={14} style={{ color: colors.accentInk }} />
                     </div>
                     <div className="text-xs font-medium truncate">{d.domain}</div>
                     {d.count > 0 && (
-                      <div className="text-[10px] opacity-50">{d.count} entries</div>
+                      <div className="text-[10px] text-[var(--aerie-text-subtle)]">{d.count} entries</div>
                     )}
                   </button>
                 ))}
@@ -561,7 +567,7 @@ export function CortexApp({ onClose, themeConfig, themeMode, embedded }: CortexA
           <div className={cn('p-3 rounded-2xl border flex items-center gap-3', colors.panelBg, colors.panelBorder)}>
             <div className="flex-1">
               <div className="text-sm font-medium">Memory receipts</div>
-              <div className="text-xs opacity-60">What surfaced, changed, or was checked—without copying memory bodies.</div>
+              <div className="text-xs text-[var(--aerie-text-subtle)]">What surfaced, changed, or was checked—without copying memory bodies.</div>
             </div>
             <button
               disabled={roundsRunning}
@@ -577,11 +583,11 @@ export function CortexApp({ onClose, themeConfig, themeMode, embedded }: CortexA
           {ledger.length === 0 ? <div className="text-center py-8 opacity-50">No receipts yet</div> : ledgerPage.visible.map(entry => (
             <div key={entry.id} className={cn('p-3 rounded-xl border', colors.panelBg, colors.panelBorder)}>
               <div className="flex items-center justify-between gap-2">
-                <code className="text-xs" style={{ color: colors.accent }}>{entry.action}</code>
-                <span className="text-[10px] opacity-50">{new Date(entry.created_at).toLocaleString()}</span>
+                <code className="text-xs" style={{ color: colors.accentInk }}>{entry.action}</code>
+                <span className="text-[10px] text-[var(--aerie-text-subtle)]">{new Date(entry.created_at).toLocaleString()}</span>
               </div>
               <div className="text-xs mt-1.5 leading-relaxed">{entry.detail}</div>
-              <div className="text-[10px] opacity-50 mt-1">{entry.actor}</div>
+              <div className="text-[10px] text-[var(--aerie-text-subtle)] mt-1">{entry.actor}</div>
             </div>
           ))}
           <Paginator page={ledgerPage.page} pageCount={ledgerPage.pageCount} onPage={ledgerPage.setPage} colors={colors} />
@@ -594,7 +600,7 @@ export function CortexApp({ onClose, themeConfig, themeMode, embedded }: CortexA
           {/* System Capabilities — moved above MCP tools */}
           <div className={cn('p-3 rounded-2xl border backdrop-blur-md space-y-3', colors.panelBg, colors.panelBorder)}>
             <div className={cn('p-3 rounded-xl border', colors.panelBorder)}>
-              <Brain size={16} style={{ color: colors.accent }} className="mb-2" />
+              <Brain size={16} style={{ color: colors.accentInk }} className="mb-2" />
               <div className="text-sm font-medium mb-1">Cognitive Memory</div>
               <div className="text-xs opacity-70 leading-relaxed">
                 The system uses vector embeddings to understand the semantic meaning of your thoughts, allowing for context-aware recall.
@@ -602,7 +608,7 @@ export function CortexApp({ onClose, themeConfig, themeMode, embedded }: CortexA
             </div>
 
             <div className={cn('p-3 rounded-xl border', colors.panelBorder)}>
-              <Network size={16} style={{ color: colors.accent }} className="mb-2" />
+              <Network size={16} style={{ color: colors.accentInk }} className="mb-2" />
               <div className="text-sm font-medium mb-1">Domain Tunnels</div>
               <div className="text-xs opacity-70 leading-relaxed">
                 Information is automatically grouped into "tunnels" to maintain focus and reduce cognitive switching costs.
@@ -610,7 +616,7 @@ export function CortexApp({ onClose, themeConfig, themeMode, embedded }: CortexA
             </div>
 
             <div className={cn('p-3 rounded-xl border', colors.panelBorder)}>
-              <Shield size={16} style={{ color: colors.accent }} className="mb-2" />
+              <Shield size={16} style={{ color: colors.accentInk }} className="mb-2" />
               <div className="text-sm font-medium mb-1">Principle Extraction</div>
               <div className="text-xs opacity-70 leading-relaxed">
                 The system identifies recurring patterns and core principles in your thinking to build a more robust mental model.
@@ -625,7 +631,7 @@ export function CortexApp({ onClose, themeConfig, themeMode, embedded }: CortexA
                 <Wrench size={12} />
                 <span>Available MCP Tools</span>
               </div>
-              <div className="flex items-center gap-1.5 px-2 py-0.5 rounded-[var(--shape-control)] text-[10px]" style={{ background: colors.accent + '20', color: colors.accent }}>
+              <div className="flex items-center gap-1.5 px-2 py-0.5 rounded-[var(--shape-control)] text-[10px]" style={{ background: withAlpha(colors.accent, 0.13), color: colors.accentInk }}>
                 <div className="w-1.5 h-1.5 rounded-full animate-pulse" style={{ background: colors.accent }} />
                 System Active
               </div>
@@ -633,7 +639,7 @@ export function CortexApp({ onClose, themeConfig, themeMode, embedded }: CortexA
             <div className="space-y-2">
               {CORTEX_TOOLS.map((tool) => (
                 <div key={tool.name} className={cn('p-3 rounded-xl border', colors.panelBorder)} style={{ background: 'rgba(127,127,127,0.05)' }}>
-                  <code className="text-xs font-mono px-1.5 py-0.5 rounded" style={{ background: colors.accent + '20', color: colors.accent }}>
+                  <code className="text-xs font-mono px-1.5 py-0.5 rounded" style={{ background: withAlpha(colors.accent, 0.13), color: colors.accentInk }}>
                     {tool.name}
                   </code>
                   {tool.description && (

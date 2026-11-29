@@ -5,6 +5,9 @@ import multer from 'multer';
 import { basename } from 'path';
 import { getDb } from '../../services/db.js';
 import { saveFile, deleteFile, listFiles } from '../../services/files.js';
+import { fileThumbnail } from '../../services/image-gen.js';
+import { keepFiles } from '../../services/file-keep.js';
+import { shelveFile, restoreFile, dropShelved, listShelf, shelvedPath, SHELF_DAYS } from '../../services/file-shelf.js';
 import rateLimit from 'express-rate-limit';
 
 const router = Router();
@@ -39,6 +42,8 @@ router.post('/files', uploadRateLimiter, upload.single('file'), (req, res) => {
     // The same bytes sent twice (a picture re-picked after a refresh) come back
     // as the copy already stored, so the first pick is not left an orphan.
     const fileMeta = saveFile(req.file.buffer, safeName, req.file.mimetype, undefined, { reuseIdentical: true });
+    // An Inbox drop is something they handed us on purpose: kept, whatever names it.
+    if ((req.body as { keep?: string } | undefined)?.keep === '1') keepFiles([fileMeta.fileId]);
     res.json(fileMeta);
   } catch (error) {
     const msg = error instanceof Error ? error.message : 'Upload failed';
@@ -48,26 +53,73 @@ router.post('/files', uploadRateLimiter, upload.single('file'), (req, res) => {
 });
 
 
-// Bulk delete: drop every file not referenced by any message's metadata or content.
-// Anything fileIdsInUse() does not name gets deleted, the same list the
-// Files app's in-use badges read.
+// Clear unused: every file fileIdsInUse() does not name goes onto the holding
+// shelf rather than being deleted.
+// It is out of the house at once, stays on the shelf to look at and put back,
+// and goes for good after SHELF_DAYS.
 router.post('/files/clean-orphans', (req, res) => {
   try {
     const files = listFiles();
     const db = getDb();
     const usedFileIds = fileIdsInUse(db);
+    const now = new Date();
 
-    let deleted = 0;
+    let shelved = 0;
     for (const f of files) {
       if (!usedFileIds.has(f.fileId)) {
-        if (deleteFile(f.fileId)) deleted++;
+        if (shelveFile(f.fileId, now)) shelved++;
       }
     }
-    res.json({ success: true, deleted });
+    res.json({ success: true, shelved, deleted: 0, days: SHELF_DAYS });
   } catch (err) {
-    console.error('Error cleaning orphan files:', err);
-    res.status(500).json({ error: 'Failed to clean orphans' });
+    console.error('Error shelving unused files:', err);
+    res.status(500).json({ error: 'Failed to clear unused files' });
   }
+});
+
+// The holding shelf: what is on it, a look at one, put one back, let one go now.
+router.get('/files/shelf', (_req, res) => {
+  try {
+    const items = listShelf();
+    res.json({ items, days: SHELF_DAYS, totalSize: items.reduce((n, i) => n + i.size, 0) });
+  } catch (err) {
+    console.error('Error listing the shelf:', err);
+    res.status(500).json({ error: 'Failed to list the shelf' });
+  }
+});
+
+router.get('/files/shelf/:id/raw', async (req, res) => {
+  try {
+    const found = shelvedPath(req.params.id);
+    if (!found) { res.status(404).json({ error: 'Not on the shelf' }); return; }
+    res.setHeader('Cache-Control', 'private, max-age=300');
+    // ?w= gives a small copy for the shelf's rows, the same as /api/files.
+    const thumbnail = await fileThumbnail({ path: found.path, filename: found.path }, req.query?.w);
+    if (thumbnail) { res.setHeader('Content-Type', 'image/webp'); res.sendFile(thumbnail); return; }
+    res.sendFile(found.path);
+  } catch (err) {
+    console.error('Error serving a shelved file:', err);
+    res.status(500).json({ error: 'Failed to serve that file' });
+  }
+});
+
+router.post('/files/shelf/restore', (req, res) => {
+  const ids = (req.body as { ids?: unknown }).ids;
+  if (!Array.isArray(ids) || ids.length === 0) { res.status(400).json({ error: 'ids[] required' }); return; }
+  let restored = 0;
+  const back: string[] = [];
+  for (const id of ids) if (typeof id === 'string' && restoreFile(id)) { restored++; back.push(id); }
+  // Putting one back is saying they want it, so the next Clear unused leaves it.
+  keepFiles(back);
+  res.json({ success: true, restored });
+});
+
+router.post('/files/shelf/drop', (req, res) => {
+  const ids = (req.body as { ids?: unknown }).ids;
+  if (!Array.isArray(ids) || ids.length === 0) { res.status(400).json({ error: 'ids[] required' }); return; }
+  let dropped = 0;
+  for (const id of ids) if (typeof id === 'string' && dropShelved(id)) dropped++;
+  res.json({ success: true, dropped });
 });
 
 // Bulk delete a list of file ids in one request.

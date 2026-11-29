@@ -3,7 +3,7 @@ import { useState } from 'react';
 import type { CSSProperties } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import { Sparkles, Loader2, Plus, X, User, Palette, Wand2, Compass } from 'lucide-react';
-import { cn } from '../../lib/utils';
+import { cn, withAlpha } from '../../lib/utils';
 import type { Backend, GenerationControlsProps } from './types';
 import { ACCENT_TEXT_COLOR_BY_THEME, CODEX_MODELS, OPENART_MODELS, PROMPT_STYLES, PROMPT_DIRECTIVES, SIZE_PRESETS, MIN_DIMENSION, MAX_DIMENSION, clampDimension } from './constants';
 import { HouseSelect } from '../HouseSelect';
@@ -105,7 +105,7 @@ export function GenerationControls({
           <div className={cn("mt-2 rounded-lg border px-2.5 py-2 text-[11px] leading-snug", colors.panelBg, colors.panelBorder, colors.textMuted)}>
             <div className={colors.textMain}>{selectedStatus.reason}</div>
             {selectedStatus.fix && (
-              <div className="mt-1 font-mono text-[10px] break-all" style={{ color: colors.accent }}>
+              <div className="mt-1 font-mono text-[10px] break-all" style={{ color: colors.accentInk }}>
                 {selectedStatus.fix}
               </div>
             )}
@@ -232,7 +232,7 @@ export function GenerationControls({
                     key={slug}
                     onClick={() => toggleSubject(slug)}
                     className="px-2 py-0.5 rounded-[var(--shape-control)] text-xs flex items-center gap-1"
-                    style={{ background: colors.accent + '20', color: colors.accent }}
+                    style={{ background: withAlpha(colors.accent, 0.13), color: colors.accentInk }}
                     title={`Remove ${d.label} reference`}
                   >
                     {d.label}

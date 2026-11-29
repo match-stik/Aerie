@@ -7,7 +7,7 @@ import { useEffect, useMemo } from 'react';
 import { paintSystemBars } from '../aerie/system-chrome';
 import { barColorsFor } from './system-bar-colors';
 import { guardTheme } from './theme-guard';
-import { THEMES, liveTheme, resolveThemeColors, setLivePalette } from './theme';
+import { THEMES, liveTheme, resolveThemeColors, setLivePalette, themeInks } from './theme';
 import type { AppTheme } from '../types';
 
 export const KNOWN_THEME_IDS: ReadonlySet<string> = new Set(Object.keys(THEMES));
@@ -51,6 +51,18 @@ export function useThemeFrame(theme: AppTheme, osState: string, showSettings: bo
     const colors = activeTheme[theme.mode];
     setLivePalette(activeTheme.palette, theme.mode);
     const resolved = resolveThemeColors(colors);
+    // Accent words and quiet words, fitted to read on this theme's panel
+    // (lib/theme.ts themeInks). Set for every theme, the one-color ones too,
+    // which get no --pal-* variables; index.css falls back until this runs.
+    const inks = themeInks(activeTheme, theme.mode);
+    const rootStyle = document.documentElement.style;
+    if (inks) {
+      rootStyle.setProperty('--aerie-accent-ink', inks.accent);
+      rootStyle.setProperty('--aerie-text-subtle', inks.subtle);
+    } else {
+      rootStyle.removeProperty('--aerie-accent-ink');
+      rootStyle.removeProperty('--aerie-text-subtle');
+    }
     const pageBgColor = theme.id === 'custom'
       ? (theme.customColors?.[theme.mode]?.pageBg || (theme.mode === 'light' ? '#FFFFFF' : '#000000'))
       : resolved.pageBg;

@@ -53,7 +53,7 @@ export function EmojiPicker({ onSelect, onClose, themeConfig, themeMode, customE
           opened with no name on it. */}
       <div className="flex items-center justify-between mb-3 px-1">
         <div className="flex items-center gap-2">
-          <Smile size={16} style={{ color: colors.accent }} />
+          <Smile size={16} style={{ color: colors.accentInk }} />
           <h3 className={cn('text-xs font-bold uppercase tracking-widest', colors.accentText)}>Emojis</h3>
         </div>
         <button

@@ -15,6 +15,7 @@ import {
 import { ownerDisplayName } from '../services/db/owner-name.js';
 import type { AgentService } from '../services/agent.js';
 import { registry } from '../services/ws.js';
+import { tableSideNote } from '../services/table-side-note.js';
 
 const router = Router();
 
@@ -41,6 +42,14 @@ function dispatchFleetRoomResponse(
   }
 
   try {
+    // Said while the table's own turn runs: it rides into that turn as a side
+    // note and the answer lands on this rail (services/table-side-note.ts).
+    const pending = getBattleshipView(gameId);
+    if (pending?.companionPending && tableSideNote(pending.threadId, ownerContent, { battleshipGameId: pending.id, room: 'fleet' })) {
+      registry.broadcast({ type: 'battleship_update', gameId });
+      res.status(202).json({ game: getBattleshipView(gameId), sideNote: true });
+      return;
+    }
     const queued = beginBattleshipCompanionResponse(gameId, ownerContent, eventSummary);
     registry.broadcast({ type: 'battleship_update', gameId });
     res.status(202).json({ game: queued.view });

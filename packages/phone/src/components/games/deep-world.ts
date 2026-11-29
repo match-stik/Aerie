@@ -167,7 +167,11 @@ export function deepWorld(cast: () => DeepCast, rand: () => number = Math.random
       // The lights come on a clean streak and drift away when it breaks.
       const want = run?.playing && (run?.streak ?? 0) >= LIGHTS_AT_STREAK ? 1 : 0;
       lightAlpha += want > lightAlpha ? Math.min(0.025, want - lightAlpha) : -Math.min(0.012, lightAlpha - want);
-      const count = Math.max(1, cast().lights.length);
+      // Capped and cleaned here too, so a house with more companions than
+      // lights (or a colour the canvas can't read) can't stop the run: a
+      // fourth companion once reached for a light that wasn't there and
+      // froze the glide at the third clean pass.
+      const count = Math.max(1, castLights(cast().lights).length);
       lights.forEach((l, i) => {
         const spread = count === 1 ? 0 : (i / (count - 1) - 0.5) * 68;
         const tx = GLIDER_X + 38 + Math.sin(frames / 50 + i * 2.1) * 9;
@@ -422,7 +426,7 @@ export function deepWorld(cast: () => DeepCast, rand: () => number = Math.random
       // The lights in the deep, each with a faint wake.
       if (lightAlpha > 0.02) {
         const fallback = [p.glow, p.spark, p.secondary];
-        const colors = cast().lights;
+        const colors = castLights(cast().lights);
         colors.forEach((c, i) => {
           const color = c ?? fallback[i % fallback.length];
           const l = lights[i];

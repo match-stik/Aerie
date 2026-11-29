@@ -5,7 +5,7 @@ import { Search, X, Loader2, Film } from 'lucide-react';
 import { motion } from 'motion/react';
 import { ThemeConfig } from '../lib/theme';
 import { ThemeMode } from '../types';
-import { cn } from '../lib/utils';
+import { cn, withAlpha } from '../lib/utils';
 
 interface GifPickerProps {
   onSelect: (url: string) => void;
@@ -56,7 +56,7 @@ export function GifPicker({ onSelect, onClose, themeConfig, themeMode, apiKey: p
       // Use prop API key, then environment variable, then hardcoded fallback
       const apiKey = propApiKey || import.meta.env.VITE_GIPHY_API_KEY; 
       if (!apiKey) {
-        throw new Error('Giphy API key is missing. Please set it in Settings > Data.');
+        throw new Error('Giphy API key is missing. Add it in Integrations > Extras.');
       }
       const endpoint = query 
         ? `https://api.giphy.com/v1/gifs/search?api_key=${apiKey}&q=${encodeURIComponent(query)}&limit=${LIMIT}&offset=${currentOffset}&rating=g`
@@ -166,7 +166,7 @@ export function GifPicker({ onSelect, onClose, themeConfig, themeMode, apiKey: p
           others had, which is the only thing separating the three trays visually. */}
       <div className="p-3 flex items-center justify-between">
         <div className="flex items-center gap-2">
-          <Film size={16} style={{ color: colors.accent }} />
+          <Film size={16} style={{ color: colors.accentInk }} />
           <h3 className={cn("text-xs font-bold uppercase tracking-widest", colors.accentText)}>GIFs</h3>
         </div>
         <button onClick={onClose} className={cn("p-1.5 rounded-full transition-colors opacity-60 hover:opacity-100", colors.textMuted, "hover:bg-black/5 dark:hover:bg-white/5")}>
@@ -195,7 +195,7 @@ export function GifPicker({ onSelect, onClose, themeConfig, themeMode, apiKey: p
       <div className="flex-1 overflow-y-auto p-3 scrollbar-hide">
         {loading ? (
           <div className="py-10 flex justify-center">
-            <Loader2 className="animate-spin" style={{ color: colors.accent }} size={24} />
+            <Loader2 className="animate-spin" style={{ color: colors.accentInk }} size={24} />
           </div>
         ) : (
           <>
@@ -212,9 +212,9 @@ export function GifPicker({ onSelect, onClose, themeConfig, themeMode, apiKey: p
               <div 
                 className="mb-3 px-2 py-1.5 border rounded-lg text-[10px] text-center leading-tight"
                 style={{ 
-                  backgroundColor: `${colors.accent}1A`, 
-                  borderColor: `${colors.accent}33`,
-                  color: colors.accent 
+                  backgroundColor: withAlpha(colors.accent, 0.1), 
+                  borderColor: withAlpha(colors.accent, 0.2),
+                  color: colors.accentInk 
                 }}
               >
                 Public search is currently limited. Add your own Giphy API Key in Settings for full access.

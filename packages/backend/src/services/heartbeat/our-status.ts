@@ -18,8 +18,11 @@ export const DEFAULT_NUDGE_MINUTES = 180;
 
 export interface StatusCompanion { slug: string; name: string }
 
-function nudgeMinutes(): number {
-  const n = Number(getConfig('status.nudge_minutes'));
+/** Minutes before a status counts as stale and we are reminded; Infinity when
+ *  they have set the reminder to never (the Statuses card, Nov 29 2026). */
+export function nudgeMinutes(raw: string | null = getConfig('status.nudge_minutes')): number {
+  if (raw === 'never') return Infinity;
+  const n = Number(raw);
   return Number.isFinite(n) && n > 0 ? n : DEFAULT_NUDGE_MINUTES;
 }
 
@@ -53,5 +56,7 @@ export function ourStatusBlock(roomVoices?: RoomVoices | null, now = Date.now())
   const companions = listCompanions()
     .filter((c) => !present || present.has(c.display_name.toLowerCase()) || present.has(c.slug.toLowerCase()))
     .map((c) => ({ slug: c.slug, name: c.display_name }));
-  return formatStatusNudge(companions, readStatuses(now).companions, now, nudgeMinutes());
+  const minutes = nudgeMinutes();
+  if (!Number.isFinite(minutes)) return '';
+  return formatStatusNudge(companions, readStatuses(now).companions, now, minutes);
 }

@@ -155,7 +155,7 @@ export function RoomTyping({ companions, label }: { companions: VoiceCompanion[]
     return (palette ?? accentTriad(accent)).map((c) => inkOn('', c, mode, []));
   })();
   return (
-    <div className="flex items-center gap-3 py-2 pl-1" role="status" aria-label={label || 'Somebody at the table is writing'}>
+    <div className="flex items-end gap-3 py-2 pl-1" role="status" aria-label={label || 'Somebody at the table is writing'}>
       <div className="flex -space-x-2">
         {companions.slice(0, 3).map((c) => (
           <div
@@ -168,16 +168,14 @@ export function RoomTyping({ companions, label }: { companions: VoiceCompanion[]
           </div>
         ))}
       </div>
-      <div
-        className="flex items-center gap-2 rounded-[var(--shape-bubble,var(--shape-control))] border px-3.5 py-2.5 text-[13px]"
-        style={{ backgroundColor: 'var(--custom-panelBg, var(--aerie-surface-strong))', borderColor: 'var(--custom-panelBorder, var(--aerie-border))', color: 'var(--aerie-text-muted)' }}
-      >
-        <span className="inline-flex gap-1" aria-hidden="true">
+      {/* Just the dots, no card behind them, like the chat's. */}
+      <div className="flex items-center gap-2 px-1 pb-1 text-[13px]" style={{ color: 'var(--aerie-text-muted)' }}>
+        <span className={`inline-flex gap-1 aerie-dots-${settings.look.dotMotion}`} aria-hidden="true">
           {dots.map((dot, i) => (
-            <span key={i} className="h-1.5 w-1.5 rounded-full bg-current motion-safe:animate-bounce" style={{ animationDelay: `${i * 150}ms`, backgroundColor: dot ?? undefined, opacity: dot ? 0.9 : 0.6 }} />
+            <span key={i} className="aerie-dot h-1.5 w-1.5 rounded-full bg-current" style={{ backgroundColor: dot ?? undefined }} />
           ))}
         </span>
-        {label && <span>{label}</span>}
+        {/* The faces and the dots say it; the words were noise. The label stays for a screen reader. */}
       </div>
     </div>
   );
@@ -194,6 +192,9 @@ export interface RoomTalkProps extends RoomLinesProps {
   onScroll?: React.UIEventHandler<HTMLDivElement>;
   /** Anything a room needs after the last line (a scroll anchor). */
   children?: React.ReactNode;
+  /** False while the table is hidden behind the chat on the laptop; turning
+   *  true lands the talk on its newest line. */
+  visible?: boolean;
 }
 
 /** How close to the bottom still counts as reading the newest line. */
@@ -207,7 +208,7 @@ const PIN_SLACK_PX = 48;
  *  after that grew the box and left them a screen short. So the box watches its
  *  own contents grow and follows them down, unless they have scrolled up to read
  *  something older, in which case it leaves them there. */
-export function RoomTalk({ lines, companions, sides, empty, typing = false, typingLabel, className, scrollRef, onScroll, children }: RoomTalkProps) {
+export function RoomTalk({ lines, companions, sides, empty, typing = false, typingLabel, className, scrollRef, onScroll, children, visible = true }: RoomTalkProps) {
   const box = useRef<HTMLDivElement | null>(null);
   const inner = useRef<HTMLDivElement | null>(null);
   const pinned = useRef(true);
@@ -225,6 +226,15 @@ export function RoomTalk({ lines, companions, sides, empty, typing = false, typi
     return () => watch.disconnect();
   }, []);
   useEffect(() => { if (pinned.current) toBottom(); }, [lines.length, typing]);
+  // Back to the table from the chat: land on the newest line, whatever was
+  // said while it was out of sight.
+  useEffect(() => {
+    if (!visible) return;
+    pinned.current = true;
+    toBottom();
+    const later = window.setTimeout(toBottom, 120);
+    return () => window.clearTimeout(later);
+  }, [visible]);
   return (
     <div
       ref={setBox}

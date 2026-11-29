@@ -296,11 +296,10 @@ have access to works. Aerie ships with none chosen, so the Archivist simply wait
 
 Open the **Memory** app and expand **Archivist settings**, just under the status banner:
 
-- **Provider** — `Anthropic (Claude)`, `Codex (ChatGPT)`, `Groq`, `OpenAI`, `OpenRouter` or
-  `Ollama Cloud`. Codex reuses the account you signed into with the Codex CLI; every
-  other provider needs its own key in the Providers tab.
-- **Model** — e.g. `claude-haiku-5-5` for Anthropic, `gpt-6-luna` for Codex. A small,
-  cheap model does this job well.
+- **Provider** — `Anthropic`, `Groq`, `OpenAI`, `OpenRouter` or `Ollama Cloud`. Each
+  needs its own key in the Providers tab.
+- **Model** — e.g. `claude-haiku-5-5` for Anthropic. A small, cheap model does this
+  job well.
 - **Effort** and **Thinking** — how hard it reasons about each sweep.
 
 Effort is the setting worth understanding. Higher effort keeps more of your
@@ -313,37 +312,14 @@ If the Memory app shows the Archivist as *needs attention* with a 401, it has no
 usable credentials for the provider it is set to: add that provider's key in the
 Providers tab, or pick a provider you already have access to.
 
-Note what each provider costs. **Codex is the one option that reuses a
-subscription you already pay for** — it spends the ChatGPT account you signed
-into with `codex login`, and carries no API key of its own. Every other provider
-in the list is a metered API key, billed per token and separate from any
-subscription. An Archivist sweep is not a small request, and draining a
+Note what each provider costs. Every provider in the list is a metered API key,
+billed per token and separate from any subscription you sign the companions'
+own lanes into. An Archivist sweep is not a small request, and draining a
 long backlog is many of them, so pick deliberately.
 
 The Archivist is off until you pick a provider and a model; there is no default.
-The picker offers Codex on a ChatGPT subscription and API-key providers
-(Anthropic, Groq, OpenAI, OpenRouter, Ollama Cloud). There is no option that
-spends your Claude subscription. For an install that has Claude and nothing
-else, the Anthropic API key with a small model such as `claude-haiku-5-5` is the
-cheapest choice, and it is a metered bill of its own.
-
-### Using Codex as the Archivist
-
-Aerie does not manage the ChatGPT sign-in itself — it reads the credentials the
-Codex CLI writes to `~/.codex/auth.json`. So:
-
-1. Install the Codex CLI and run its login command, following
-   [OpenAI's Codex CLI documentation](https://developers.openai.com/codex/cli) for
-   the current install and login steps.
-2. On a headless machine (a VM you reach over SSH), the login prints a URL to open
-   in a browser on another device. Complete it there; the credentials still land in
-   `~/.codex/auth.json` on the machine you ran it from. Run it as the **same user**
-   that runs Aerie, or Aerie will be looking in a different home directory.
-3. In the Memory app, set **Provider** to `Codex (ChatGPT)` and pick a model.
-
-Aerie reads that file without writing to it, so signing in for Aerie does not
-disturb your Codex CLI session. It does mean the CLI has to stay signed in — if
-you log out of Codex, the Archivist loses its credentials too.
+For an install with an Anthropic key, pick `Anthropic` with a small model such as
+`claude-haiku-5-5`; a small model keeps each sweep cheap.
 
 ## Troubleshooting
 
@@ -389,9 +365,9 @@ This only needs to be done once. After that, `npm run build` and `npm start` wor
 
 ## What's Next
 
-- **Voice:** add ElevenLabs (speaking) and Groq (hearing) keys under **Integrations → Secrets**, then switch Voice on in the **Services** section of that same app.
+- **Voice:** **Integrations → Voice.** Add ElevenLabs (speaking) and Groq (hearing) keys there, then switch **Voice on** at the top of the same tab.
 - **Discord:** **Integrations → Discord.** Paste a bot token, then approve yourself when the pairing request appears — the gateway only answers people you've approved.
-- **Telegram:** set `telegram.enabled: true` in `aerie.yaml` and restart once; the bridge is only built at startup. After that the switch in **Integrations**, in the same **Services** list as voice, turns it on and off.
+- **Telegram:** **Integrations → Telegram.** Save the bot token, then switch **Telegram on**.
 - **Spotify:** deploy the Spotify worker (`workers/spotify-mcp/README.md` has the steps) and add it under **Integrations → MCP**; the Spotify app in the drawer does the rest.
 - **Your phone:** build the Android app (`docs/ANDROID-APP.md`) for push notifications, and for waking Spotify when it is closed.
 

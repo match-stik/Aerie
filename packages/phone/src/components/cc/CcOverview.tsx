@@ -173,7 +173,7 @@ export function CcOverview({ themeConfig, themeMode }: CcSubPageProps) {
             <div key={i} className="flex items-center gap-2 py-1">
               <span className={cn('text-sm font-semibold', colors.textMain)}>{a.pet}</span>
               <span className={cn('flex-1 text-xs truncate', colors.textMuted)}>{a.name}</span>
-              <span className="text-[10px] font-semibold" style={{ color: colors.accent, opacity: 0.9 }}>
+              <span className="text-[10px] font-semibold" style={{ color: colors.accentInk, opacity: 0.9 }}>
                 {a.overdue ? 'Overdue' : 'Today'}
               </span>
             </div>

@@ -1,6 +1,6 @@
 // Copyright 2026 Aerie Systems. Licensed under the Apache License 2.0. Porting code from here? Keep this line, and credit Aerie in your NOTICE file for this and anything ported before.
 import crypto from 'crypto';
-import { existsSync, readFileSync } from 'fs';
+import { existsSync, readFileSync, renameSync, writeFileSync } from 'fs';
 import { join } from 'path';
 import { PROJECT_ROOT } from '../../config.js';
 import { getDb } from './state.js';
@@ -204,6 +204,103 @@ export function loadBingoHouse(path = join(PROJECT_ROOT, 'data/bingo.json')): Bi
     }
   } catch { /* a broken file plays with the defaults */ }
   return out;
+}
+
+const REGEX_SPECIAL = /[.*+?^${}()|[\]\\]/g;
+
+/**
+ * The pattern for a square from them plain words: each word or phrase
+ * matched whole, any of them counting. Empty words are dropped.
+ */
+export function cueFromWords(words: readonly string[]): string {
+  return words
+    .map((w) => w.trim())
+    .filter(Boolean)
+    .map((w) => {
+      const escaped = w.replace(REGEX_SPECIAL, '\\$&').replace(/\s+/g, '\\s+');
+      const start = /^\w/.test(w) ? '\\b' : '';
+      const end = /\w$/.test(w) ? '\\b' : '';
+      return `${start}${escaped}${end}`;
+    })
+    .join('|');
+}
+
+/**
+ * The plain words back out of a pattern, when it is one the house could have
+ * written from words; null for a pattern written by hand (h{7,}, say), which
+ * the setup page keeps as it is unless they gives that square words of their own.
+ */
+export function wordsFromCue(cue: string): string[] | null {
+  const out: string[] = [];
+  for (const part of cue.split('|')) {
+    let w = part.replace(/^\\b/, '').replace(/\\b$/, '').replace(/\\s\+/g, ' ');
+    const unescaped = w.replace(/\\([.*+?^${}()|[\]\\])/g, '');
+    if (/[.*+?^${}()|[\]\\]/.test(unescaped)) return null;
+    w = w.replace(/\\([.*+?^${}()|[\]\\])/g, '$1');
+    if (w.trim()) out.push(w.trim());
+  }
+  return out.length ? out : null;
+}
+
+export interface BingoSquareEdit { label: string; words?: string[]; cue?: string }
+
+/**
+ * Write the house's squares and call lines (the Bingo setup page). A square
+ * with words gets a pattern written from them; one without keeps the pattern it
+ * came with. A call line has to carry {call}, the place the number goes.
+ * Returns what was written. Throws a BingoError on a square it cannot keep.
+ */
+export function saveBingoHouse(
+  edit: { squares: BingoSquareEdit[]; lines: Record<string, string[]> },
+  path = join(PROJECT_ROOT, 'data/bingo.json'),
+): { moments: Array<BingoMoment & { words?: string[] }>; lines: Record<string, string[]> } {
+  const moments: Array<BingoMoment & { words?: string[] }> = [];
+  for (const sq of edit.squares) {
+    const label = String(sq.label ?? '').trim();
+    if (!label) continue;
+    const words = Array.isArray(sq.words) ? sq.words.map((w) => String(w).trim()).filter(Boolean) : [];
+    const cue = words.length ? cueFromWords(words) : String(sq.cue ?? '');
+    if (!cue || !isValidCue(cue)) throw new BingoError(`"${label}" needs at least one word to listen for`, 400);
+    moments.push(words.length ? { label, cue, words } : { label, cue });
+  }
+  const lines: Record<string, string[]> = {};
+  for (const [slug, list] of Object.entries(edit.lines ?? {})) {
+    if (!Array.isArray(list)) continue;
+    const kept = list.map((l) => String(l).trim()).filter((l) => l.includes('{call}'));
+    if (kept.length) lines[slug] = kept;
+  }
+  const tmp = `${path}.${process.pid}.tmp`;
+  writeFileSync(tmp, JSON.stringify({ moments, lines }, null, 1));
+  renameSync(tmp, path);
+  return { moments, lines };
+}
+
+/** The house's squares and lines as written, for the setup page: no
+ *  topping up from the defaults, which only happens when a card is dealt. */
+export function readBingoHouseForEdit(path = join(PROJECT_ROOT, 'data/bingo.json')): {
+  squares: Array<{ label: string; cue: string; words: string[] | null }>;
+  lines: Record<string, string[]>;
+} {
+  let moments: BingoMoment[] = DEFAULT_MOMENTS;
+  let lines: Record<string, string[]> = {};
+  if (existsSync(path)) {
+    const house = loadBingoHouse(path);
+    try {
+      const raw = JSON.parse(readFileSync(path, 'utf8')) as { moments?: Array<BingoMoment & { words?: unknown }> };
+      if (Array.isArray(raw.moments) && raw.moments.length) {
+        moments = raw.moments.filter((m) => m && typeof m.label === 'string' && typeof m.cue === 'string');
+      }
+    } catch { /* the defaults */ }
+    lines = house.lines;
+  }
+  return {
+    squares: moments.map((m) => {
+      const saved = (m as { words?: unknown }).words;
+      const words = Array.isArray(saved) && saved.every((w) => typeof w === 'string') ? saved as string[] : wordsFromCue(m.cue);
+      return { label: m.label, cue: m.cue, words };
+    }),
+    lines,
+  };
 }
 
 function isValidCue(cue: string): boolean {

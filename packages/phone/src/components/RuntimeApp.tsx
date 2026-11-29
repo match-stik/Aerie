@@ -82,7 +82,7 @@ export function RuntimeApp({ onClose, themeConfig, themeMode, embedded }: Runtim
       {loading && !report ? (
         <div className={cn(card, 'text-xs py-6 text-center', colors.textMuted)}>Loading…</div>
       ) : error ? (
-        <div className={cn(card, 'text-xs py-6 text-center')} style={{ color: colors.accent, opacity: 0.8 }}>{error}</div>
+        <div className={cn(card, 'text-xs py-6 text-center')} style={{ color: colors.accentInk, opacity: 0.8 }}>{error}</div>
       ) : report ? (
         <>
           <div className="space-y-2">
@@ -94,7 +94,7 @@ export function RuntimeApp({ onClose, themeConfig, themeMode, embedded }: Runtim
                 </div>
                 <div className={cn('text-xs mt-1', colors.textMuted)}>{lane.laneLabel}</div>
                 {lane.corrected && lane.reason && (
-                  <div className="mt-1.5 rounded-lg px-2 py-1 text-[10px]" style={{ background: 'rgba(127,127,127,0.15)', color: colors.accent }}>
+                  <div className="mt-1.5 rounded-lg px-2 py-1 text-[10px]" style={{ background: 'rgba(127,127,127,0.15)', color: colors.accentInk }}>
                     Auto-corrected: {lane.reason}
                   </div>
                 )}

@@ -177,13 +177,13 @@ export function ManagedMcpServers({ themeConfig, themeMode }: ManagedMcpServersP
         <button
           onClick={() => setShowAdd((v) => !v)}
           className={cn('rounded-md px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider border', colors.panelBorder)}
-          style={{ color: colors.accent }}
+          style={{ color: colors.accentInk }}
         >
           {showAdd ? 'Cancel' : '+ Add'}
         </button>
       </div>
 
-      <p className={cn('text-[10px] mb-2 opacity-70', colors.textMuted)}>
+      <p className={cn('text-[10px] mb-2', colors.textSubtle)}>
         Router providers (OpenRouter, OpenAI, etc.) use these. Claude Code servers above sync from <code className="text-[10px]">~/.claude.json</code>.
       </p>
 
@@ -210,12 +210,12 @@ export function ManagedMcpServers({ themeConfig, themeMode }: ManagedMcpServersP
             className={cn('w-full rounded-lg border px-2.5 py-1.5 text-xs bg-transparent', colors.panelBorder, colors.textMain)}
           />
           {testResult?.ok === true && (
-            <p className="text-[10px]" style={{ color: colors.accent }}>
+            <p className="text-[10px]" style={{ color: colors.accentInk }}>
               Reachable — found {testResult.toolCount} tool{testResult.toolCount === 1 ? '' : 's'}.
             </p>
           )}
           {testResult?.ok === false && (
-            <p className="text-[10px]" style={{ color: colors.accent, opacity: 0.8 }}>
+            <p className="text-[10px]" style={{ color: colors.accentInk, opacity: 0.8 }}>
               Failed: {testResult.error}
             </p>
           )}
@@ -224,7 +224,7 @@ export function ManagedMcpServers({ themeConfig, themeMode }: ManagedMcpServersP
               onClick={testConnection}
               disabled={testing || !draftUrl.trim()}
               className={cn('flex items-center gap-1 rounded-lg border px-3 py-1.5 text-xs font-semibold disabled:opacity-50', colors.panelBorder)}
-              style={{ color: colors.accent, borderColor: colors.accent }}
+              style={{ color: colors.accentInk, borderColor: colors.accent }}
             >
               {testing ? <Loader2 size={12} className="animate-spin" /> : 'Test'}
             </button>
@@ -242,7 +242,7 @@ export function ManagedMcpServers({ themeConfig, themeMode }: ManagedMcpServersP
       )}
 
       {error && (
-        <p className="text-[10px] mb-2" style={{ color: colors.accent }}>
+        <p className="text-[10px] mb-2" style={{ color: colors.accentInk }}>
           {error}
         </p>
       )}
@@ -289,7 +289,7 @@ export function ManagedMcpServers({ themeConfig, themeMode }: ManagedMcpServersP
                     onClick={() => toggle(s)}
                     disabled={busy}
                     className={cn('rounded-md p-1', colors.textMuted, 'hover:bg-black/5 dark:hover:bg-white/5 disabled:opacity-40')}
-                    style={{ color: s.enabled ? colors.accent : undefined }}
+                    style={{ color: s.enabled ? colors.accentInk : undefined }}
                     title={s.enabled ? 'Disable' : 'Enable'}
                   >
                     <Power size={12} />
@@ -298,14 +298,14 @@ export function ManagedMcpServers({ themeConfig, themeMode }: ManagedMcpServersP
                     onClick={() => remove(s)}
                     disabled={busy}
                     className={cn('rounded-md p-1', colors.textMuted, 'hover:bg-black/5 dark:hover:bg-white/5 disabled:opacity-40')}
-                    style={{ color: colors.accent }}
+                    style={{ color: colors.accentInk }}
                     title="Delete"
                   >
                     <Trash2 size={12} />
                   </button>
                 </div>
                 {s.lastDiscovered && (
-                  <p className={cn('text-[10px] mt-1 opacity-60', colors.textMuted)}>
+                  <p className={cn('text-[10px] mt-1', colors.textSubtle)}>
                     Last checked {new Date(s.lastDiscovered).toLocaleString()}
                   </p>
                 )}

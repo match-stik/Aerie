@@ -78,9 +78,8 @@ export const CLAUDE_MODELS: ModelInfo[] = [
   // lists both as retired (Oct 28 2025 and Feb 19 2026), so a request to either fails.
 ];
 
-// Codex (ChatGPT OAuth via pi-ai Responses API).
-// Model IDs must match pi-ai's openai-codex registry exactly.
-// Consumer OAuth token uses the Responses API, NOT Chat Completions.
+// Codex (the warm Codex lane, the codex program on its own sign-in).
+// Model IDs must match what the Codex program offers.
 // Per Codex docs: gpt-5.2 and gpt-5.3-codex are DEPRECATED for ChatGPT sign-in.
 export const CODEX_MODELS: ModelInfo[] = [
   // Gated by CLI version, not by account: the models endpoint returns it only to

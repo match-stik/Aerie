@@ -5,7 +5,7 @@
 // so all three hold the same emoji in the same order (their person's ask, Oct 26 2026).
 import React, { useMemo, useState } from 'react';
 import { Sparkles, Inbox } from 'lucide-react';
-import { cn } from '../lib/utils';
+import { cn, withAlpha } from '../lib/utils';
 import { ThemeColors } from '../lib/theme';
 import { CustomEmoji, EmojiPack } from '../types';
 import { EMOJI_SECTIONS } from '../lib/emoji';
@@ -113,7 +113,7 @@ export function EmojiBrowser({ onSelect, colors, customEmojis, emojiPacks, gridC
           colors.textMain,
           isActive ? '' : 'opacity-60 hover:opacity-100',
         )}
-        style={isActive ? { background: `${colors.accent}25` } : undefined}
+        style={isActive ? { background: withAlpha(colors.accent, 0.15) } : undefined}
         title={title}
       >
         {content}

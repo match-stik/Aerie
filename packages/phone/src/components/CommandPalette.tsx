@@ -88,7 +88,7 @@ export function CommandPalette({
         <div key={group.category}>
           <div
             className={cn(
-              'sticky top-0 px-3 py-1 text-[10px] font-bold uppercase tracking-wider opacity-60',
+              'sticky top-0 px-3 py-1 text-[10px] font-bold uppercase tracking-wider text-[var(--aerie-text-subtle)]',
               colors.panelBg,
               colors.textMuted,
             )}
@@ -110,7 +110,7 @@ export function CommandPalette({
                   isActive && (themeMode === 'dark' ? 'bg-white/10' : 'bg-black/5'),
                 )}
               >
-                <span className={cn('font-mono font-semibold', colors.textMain)} style={{ color: colors.accent }}>
+                <span className={cn('font-mono font-semibold', colors.textMain)} style={{ color: colors.accentInk }}>
                   /{cmd.name}
                 </span>
                 {cmd.args && (

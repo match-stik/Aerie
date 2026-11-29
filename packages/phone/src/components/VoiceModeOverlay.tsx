@@ -201,7 +201,7 @@ function friendlyVoiceError(raw: unknown, fallback: string): string {
     return 'The ElevenLabs fallback key does not have Speech to Text permission.';
   }
   if (/Groq Whisper API error 40[13]|invalid_api_key/i.test(message)) {
-    return 'Groq rejected the transcription key. Replace it in Integrations → Secrets → Voice.';
+    return 'Groq rejected the transcription key. Replace it in Integrations → Voice.';
   }
   if (/ElevenLabs Scribe API error/i.test(message)) {
     return 'ElevenLabs could not transcribe that turn. Check the voice key permissions.';
@@ -1308,7 +1308,7 @@ export function VoiceModeOverlay({
                       colors.panelBorder,
                     )}
                   >
-                    <PictureInPicture2 size={18} style={{ color: colors.accent }} className="shrink-0" />
+                    <PictureInPicture2 size={18} style={{ color: colors.accentInk }} className="shrink-0" />
                     <span className="min-w-0 flex-1">
                       <span className="block text-[13px] font-medium">Turn on the floating tray</span>
                       <span className={cn('block text-[11px] leading-relaxed', colors.textMuted)}>

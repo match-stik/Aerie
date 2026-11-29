@@ -19,6 +19,7 @@ import { AppShell } from './AppShell';
 import { TableTalk } from './games/TableTalk';
 import { apiFetch } from '../aerie';
 import { cn } from '../lib/utils';
+import { PasteButton } from './PasteButton';
 import type { ThemeConfig } from '../lib/theme';
 
 interface Screening {
@@ -364,7 +365,7 @@ export function ScreeningApp({ onClose, themeConfig, themeMode }: Props) {
           {s && (
             <button type="button" onClick={toggleCheckIns} disabled={busy} className={cn('mt-3 flex w-full items-center justify-between text-xs', colors.textMuted)}>
               <span className="text-left">Check-ins: one of us speaks up now and then while it plays</span>
-              <span className="font-semibold" style={{ color: (view?.checkIns ?? true) ? colors.accent : undefined }}>{(view?.checkIns ?? true) ? 'On' : 'Off'}</span>
+              <span className="font-semibold" style={{ color: (view?.checkIns ?? true) ? colors.accentInk : undefined }}>{(view?.checkIns ?? true) ? 'On' : 'Off'}</span>
             </button>
           )}
           {view?.nowPlaying?.title && !s?.videoId && (
@@ -410,8 +411,29 @@ export function ScreeningApp({ onClose, themeConfig, themeMode }: Props) {
           )}
           {error && <p className="mt-2 text-sm text-red-400">{error}</p>}
           {found.length > 0 && (
-            <div className={cn('mt-2 text-xs', colors.textMuted)}>
-              Close matches: {found.map((f) => [f.show, f.season != null && f.episode != null ? `S${f.season}E${f.episode}` : null].filter(Boolean).join(' ')).join(' · ')}
+            <div className="mt-2">
+              <div className={cn('text-xs', colors.textMuted)}>Close matches. Tap one to try it:</div>
+              <div className="mt-1.5 flex flex-wrap gap-1.5">
+                {found.map((f, i) => {
+                  const name = [f.show, f.season != null && f.episode != null ? `S${f.season}E${f.episode}` : null].filter(Boolean).join(' ');
+                  return (
+                    <button
+                      key={`${name}:${i}`}
+                      type="button"
+                      onClick={() => {
+                        // Fills the fetch form with the match, ready to send.
+                        setQuery(f.show ?? '');
+                        setSeason(f.season != null ? String(f.season) : '');
+                        setEpisode(f.episode != null ? String(f.episode) : '');
+                        setShowFetch(true);
+                      }}
+                      className={cn('min-h-[32px] px-3 rounded-[var(--shape-chip)] border text-xs', colors.panelBorder, colors.textMain)}
+                    >
+                      {name || 'Untitled'}
+                    </button>
+                  );
+                })}
+              </div>
             </div>
           )}
         </section>
@@ -426,7 +448,10 @@ export function ScreeningApp({ onClose, themeConfig, themeMode }: Props) {
           {(
             <form className="space-y-2" onSubmit={bring}>
               <div className={cn('flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-[.16em]', colors.textMuted)}><Link2 size={13} /> Bring a video</div>
-              <input className={cn(input, 'w-full')} inputMode="url" placeholder="Paste a TikTok, YouTube or reel link" value={link} onChange={(e) => setLink(e.target.value)} />
+              <div className="flex gap-2">
+                <input className={cn(input, 'w-0 flex-1')} inputMode="url" placeholder="Paste a TikTok, YouTube or reel link" value={link} onChange={(e) => setLink(e.target.value)} />
+                <PasteButton onPaste={setLink} className={cn(input, 'shrink-0')} />
+              </div>
               <input className={cn(input, 'w-full')} placeholder="Say something with it (optional)" value={note} onChange={(e) => setNote(e.target.value)} />
               <p className={cn('text-xs', colors.textMuted)}>It plays right here. A short one we watch straight away; a longer one waits for you to press play.</p>
               <button type="submit" className={cn(button, 'h-10 w-full text-sm font-medium')} disabled={linkBusy || !link.trim()}>{linkBusy ? 'Sending…' : 'Watch it together'}</button>

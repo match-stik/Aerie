@@ -24,6 +24,7 @@ import { Capacitor, registerPlugin, type PluginListenerHandle } from '@capacitor
 import { apiFetch } from './api';
 import { toySettings } from '../lib/toy-settings';
 import { createCloudBridge } from './lovense-cloud-bridge';
+import { lightCommandFor } from '../lib/toy-light';
 
 export interface LovenseToy {
   toyId: string;
@@ -130,6 +131,18 @@ export function hasToyBridge(): boolean {
 export async function stopAllToys(): Promise<{ stopped: number; holdMs: number } | null> {
   if (!hasToyBridge()) return null;
   return LovenseToys.stop();
+}
+
+/** Every connected toy's light off. Sent after the stop's hold has run out, because the
+ *  native side refuses commands during it; a toy with no light is skipped. */
+export async function lightsOffAll(): Promise<void> {
+  if (!hasToyBridge()) return;
+  let toys: LovenseToy[] = [];
+  try { toys = (await LovenseToys.toys()).toys.filter((t) => t.connected); } catch { return; }
+  await Promise.all(toys.map((toy) => {
+    const picked = lightCommandFor(toy, 'off');
+    return 'command' in picked ? LovenseToys.command({ toyId: toy.toyId, command: picked.command }).catch(() => {}) : Promise.resolve();
+  }));
 }
 
 /** Read the developer token from the house and hand it to the SDK. Returns

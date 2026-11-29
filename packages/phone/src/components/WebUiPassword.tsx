@@ -76,8 +76,8 @@ export function WebUiPassword({ themeConfig, themeMode }: Props) {
           )}
         />
         <div className="flex items-center justify-end gap-2">
-          {message && <span className="text-[10px]" style={{ color: colors.accent }}>{message}</span>}
-          {error && <span className="text-[10px]" style={{ color: colors.accent, opacity: 0.8 }}>{error}</span>}
+          {message && <span className="text-[10px]" style={{ color: colors.accentInk }}>{message}</span>}
+          {error && <span className="text-[10px]" style={{ color: colors.accentInk, opacity: 0.8 }}>{error}</span>}
           <button
             onClick={save}
             disabled={!value.trim() || !current || saving}

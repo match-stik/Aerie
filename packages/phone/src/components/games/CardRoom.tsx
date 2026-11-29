@@ -68,7 +68,7 @@ function CardFace({ card, className, style }: { card: CardId; className?: string
       src={artUrl(card)}
       alt={card.replace('-', ' of ')}
       draggable={false}
-      className={cn('select-none rounded-[6px] shadow-[0_6px_18px_rgba(0,0,0,.35)]', className)}
+      className={cn('select-none rounded-[6px] shadow-[var(--aerie-card-shadow)]', className)}
       style={style}
     />
   );
@@ -241,8 +241,8 @@ export function CardRoom({ colors }: CardRoomProps) {
   );
 
   // One card behind the whole room, so nothing is ever painted straight onto
-  // the wallpaper. Their person's call, and the reason the foundations were invisible.
-  const roomSurface = cn('mx-2 mb-2 min-h-0 flex-1 rounded-[var(--shape-surface)] border shadow-[0_10px_30px_rgba(0,0,0,.3)]',
+  // the wallpaper. Their ask, and the reason the foundations were invisible.
+  const roomSurface = cn('mx-2 mb-2 min-h-0 flex-1 rounded-[var(--shape-surface)] border shadow-[var(--aerie-room-shadow)]',
                          colors.panelBg, colors.panelBorder);
 
   // The rail belongs to the ROOM, not to one game in it. It only ever hung off
@@ -405,7 +405,7 @@ export function CardRoom({ colors }: CardRoomProps) {
                     src={artUrl('back')}
                     alt=""
                     draggable={false}
-                    className="absolute left-0 top-0 h-[76px] w-[50px] select-none rounded-[5px] shadow-[0_4px_12px_rgba(0,0,0,.35)]"
+                    className="absolute left-0 top-0 h-[76px] w-[50px] select-none rounded-[5px] shadow-[var(--aerie-card-shadow)]"
                     style={{ transform: `translateX(${i * 6}px) rotate(${(i - 2) * 2.5}deg)` }}
                   />
                 ))}
@@ -430,7 +430,7 @@ export function CardRoom({ colors }: CardRoomProps) {
             {table && table.deckRemaining > 0 ? (
               Array.from({ length: Math.min(3, table.deckRemaining) }).map((_, i) => (
                 <img key={i} src={artUrl('back')} alt="" draggable={false}
-                     className="absolute h-[104px] w-[70px] select-none rounded-[6px] shadow-[0_6px_18px_rgba(0,0,0,.35)]"
+                     className="absolute h-[104px] w-[70px] select-none rounded-[6px] shadow-[var(--aerie-card-shadow)]"
                      style={{ left: i * 2, top: -i * 2 }} />
               ))
             ) : (

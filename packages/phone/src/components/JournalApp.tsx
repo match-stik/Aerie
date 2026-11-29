@@ -184,7 +184,7 @@ export function JournalApp({ onClose, themeConfig, themeMode, embedded }: Journa
             components={{
               p: ({ children }) => <span className="block">{children}</span>,
               // Discord-style "-# whisper" subtext (preprocessed to h6 below)
-              h6: ({ children }) => <span className="block text-[11px] leading-snug opacity-60 italic">{children}</span>,
+              h6: ({ children }) => <span className="block text-[11px] leading-snug text-[var(--aerie-text-subtle)] italic">{children}</span>,
             }}
           >
             {whispersToHeadings(entry.content)}

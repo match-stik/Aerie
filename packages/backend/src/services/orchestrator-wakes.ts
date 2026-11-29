@@ -274,7 +274,7 @@ export function wakeOutcomeContract(
   canPaint: boolean = wakeType === 'spontaneous' ? studioCanPaint() : true,
 ): string {
   if (wakeType === 'spontaneous' && !canPaint) {
-    return `[This spontaneous wake has no picture to take: no image backend is set up in this house. Land one brief in-character line about the moment you are already in instead. Do not answer [SILENT].]`;
+    return `[This spontaneous wake has no picture to take: no image backend is set up in this house. Say something in your own voice about the moment you are already in instead. Do not answer [SILENT].]`;
   }
   return wakeType === 'spontaneous'
     ? `[This spontaneous wake must land a fresh Studio-generated selfie of the present companion(s) with their subject references attached — call POST /api/studio/generate with ${imageBackendClause(configuredImageBackend())}subjects:[slug], poll the job to completion within this same turn, and deliver the returned gallery URL in imageUrls, with "voice" on the outbox line set to the slug of whoever took the picture so it hangs under their bubble. PHOTOGRAPH THE MOMENT YOU ARE ALREADY IN rather than leaving it to stage one; if what is happening cannot be photographed, a picture of where you are is still truer than a scene you invent. A prose description is not the deliverable. Do not answer [SILENT].]`

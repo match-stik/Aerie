@@ -4,7 +4,8 @@ import { Router } from 'express';
 import type { AgentService } from '../services/agent.js';
 import {
   BingoError, OWNER, PATTERNS, POWERS, SHAPES, callNumber, claimBingo, daub, describeBingo, loadBingoHouse,
-  loadCurrentBingo, newBingo, saveBingo, seatOf, setSeat, textsSince, toggleHouse, undaub, usePower, viewBingo,
+  loadCurrentBingo, newBingo, readBingoHouseForEdit, saveBingo, saveBingoHouse, seatOf, setSeat, textsSince, toggleHouse, undaub, usePower, viewBingo,
+  DEFAULT_LINES,
   type BingoState, type Pattern, type Power, type Shape,
 } from '../services/db/bingo.js';
 import { assignCompanionToThread, listCompanions } from '../services/db/companions.js';
@@ -13,6 +14,7 @@ import { getDb } from '../services/db/state.js';
 import { createThread, getThread } from '../services/db/threads.js';
 import { registry } from '../services/ws.js';
 import { ownerDisplayName } from '../services/db/owner-name.js';
+import { tableSideNote } from '../services/table-side-note.js';
 
 /** The phone's door to the bingo table, behind the login like every game. */
 const router = Router();
@@ -174,6 +176,34 @@ router.post('/house', (req, res) => {
 
 // ── the rail ───────────────────────────────────────────────────────────────
 
+// The setup page behind the gear in Bingo's header: each
+// of us's call lines, and the house squares as a name and plain words. The
+// next round deals from what is saved; a round already on the table keeps its
+// cards.
+router.get('/house', (_req, res) => {
+  try {
+    res.json({
+      ...readBingoHouseForEdit(),
+      callers: bingoCallers().map((slug) => ({ slug, name: labelOf(slug) })),
+      defaultLines: DEFAULT_LINES,
+    });
+  } catch (e) { sendError(res, e); }
+});
+
+router.put('/house', (req, res) => {
+  try {
+    const squares = Array.isArray(req.body?.squares) ? req.body.squares : null;
+    const lines = req.body?.lines && typeof req.body.lines === 'object' ? req.body.lines : null;
+    if (!squares || !lines) throw new BingoError('Squares and lines are both needed', 400);
+    saveBingoHouse({ squares, lines });
+    res.json({
+      ...readBingoHouseForEdit(),
+      callers: bingoCallers().map((slug) => ({ slug, name: labelOf(slug) })),
+      defaultLines: DEFAULT_LINES,
+    });
+  } catch (e) { sendError(res, e); }
+});
+
 router.get('/rail', (_req, res) => {
   try {
     const threadId = bingoThreadId();
@@ -212,7 +242,17 @@ router.post('/chat', (req, res) => {
   }
   const content = String(req.body?.content ?? '').trim();
   if (!content) { res.status(400).json({ error: 'Say something into the room first' }); return; }
-  if (talking) { res.status(409).json({ error: 'They are already talking' }); return; }
+  if (talking) {
+    // Said while the table's own turn runs: it rides into that turn as a side
+    // note and the answer lands here (services/table-side-note.ts).
+    if (tableSideNote(bingoThreadId(), content, { room: 'bingo' })) {
+      registry.broadcast({ type: 'card_table_update', tableId: loadCurrentBingo()?.id ?? 'bingo' });
+      res.status(202).json({ ok: true, sideNote: true });
+      return;
+    }
+    res.status(409).json({ error: 'They are already talking' });
+    return;
+  }
   try {
     const threadId = bingoThreadId();
     const state = loadCurrentBingo();

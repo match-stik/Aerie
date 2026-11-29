@@ -531,7 +531,7 @@ export function PacksApp({ onClose, themeConfig, themeMode, onEmojisChanged }: P
             <div
               className="mb-2 flex items-start gap-2 rounded-xl border px-3 py-2 text-xs leading-snug"
               style={{
-                color: colors.accent,
+                color: colors.accentInk,
                 borderColor: colors.accent,
                 background: themeMode === 'dark' ? 'rgba(12,12,14,0.88)' : 'rgba(255,255,255,0.92)',
               }}
@@ -621,7 +621,7 @@ export function PacksApp({ onClose, themeConfig, themeMode, onEmojisChanged }: P
                           onClick={() => cropStaged(idx)}
                           disabled={uploading}
                           className={cn('rounded p-1 hover:bg-black/10 dark:hover:bg-white/10 disabled:opacity-50', colors.textMuted)}
-                          style={row.cropArea ? { color: colors.accent } : undefined}
+                          style={row.cropArea ? { color: colors.accentInk } : undefined}
                           title={row.cropArea ? 'Framed. It is cut when it uploads' : 'Crop'}
                         >
                           <CropIcon size={12} />

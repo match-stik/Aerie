@@ -101,3 +101,21 @@ export function emberHits(ex: number, ey: number, x: number, y: number, r: numbe
 export function offField(x: number, y: number, margin = 30): boolean {
   return x < -margin || y < -margin || x > FIELD_W + margin || y > FIELD_H + margin;
 }
+
+/**
+ * Turns a creature's heading a little toward the fire each step, keeping its
+ * speed. A wisp's two halves leave at an angle and, flying straight, could
+ * pass the fire and drift off the field forever, so the wave never ended and
+ * nothing more came. Steered, everything comes home.
+ */
+export function steerToFire(x: number, y: number, dx: number, dy: number, turn = 0.06): { dx: number; dy: number } {
+  const speed = Math.hypot(dx, dy);
+  if (!speed) return { dx, dy };
+  const want = Math.atan2(CY - y, CX - x);
+  const have = Math.atan2(dy, dx);
+  let diff = want - have;
+  while (diff > Math.PI) diff -= Math.PI * 2;
+  while (diff < -Math.PI) diff += Math.PI * 2;
+  const next = have + Math.max(-turn, Math.min(turn, diff));
+  return { dx: Math.cos(next) * speed, dy: Math.sin(next) * speed };
+}

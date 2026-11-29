@@ -204,7 +204,7 @@ export function AppDrawer({ onClose, onOpenApp, themeConfig, themeMode, columns 
                 'rounded-full p-1.5 transition-colors hover:bg-black/10 dark:hover:bg-white/10 border',
                 colors.panelBorder,
               )}
-              style={{ color: colors.accent, borderColor: colors.accent }}
+              style={{ color: colors.accentInk, borderColor: colors.accent }}
               title="Done moving apps"
             >
               <X size={16} />
@@ -227,7 +227,7 @@ export function AppDrawer({ onClose, onOpenApp, themeConfig, themeMode, columns 
 
       {editing && (
         <div className={cn('mx-5 mt-1 mb-2 px-3 py-2 rounded-xl border backdrop-blur-md', colors.panelBg, colors.panelBorder)}>
-          <p className="text-[11px]" style={{ color: colors.accent }}>
+          <p className="text-[11px]" style={{ color: colors.accentInk }}>
             Drag tiles to rearrange. Drop on an empty cell to leave a gap. Tap the check when you're done.
           </p>
         </div>

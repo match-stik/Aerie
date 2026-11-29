@@ -3,6 +3,7 @@ import React from "react";
 import { Upload, Smartphone, UserRound, Trash2 } from "lucide-react";
 import { cn } from "../../lib/utils";
 import { Toggle } from "../Toggle";
+import { ColorSwatch } from "../ColorSwatch";
 import type { SettingsState } from './use-settings-state';
 
 export function YouPane({ s }: { s: SettingsState }) {
@@ -54,15 +55,16 @@ export function YouPane({ s }: { s: SettingsState }) {
               </button>
             )}
           </div>
-          <label className="flex items-center gap-2 text-[11px] font-bold uppercase tracking-widest cursor-pointer">
+          <div className="flex items-center gap-2 text-[11px] font-bold uppercase tracking-widest">
             <span className={cn(colors.textMuted)}>Ring color</span>
-            <input
-              type="color"
+            <ColorSwatch
               value={appSettings.userAvatarColor || "#f97316"}
-              onChange={(e) => onSettingsChange({ userAvatarColor: e.target.value })}
-              className="h-6 w-10 cursor-pointer rounded border-0 bg-transparent p-0"
+              label="Ring color"
+              colors={colors}
+              onChange={(hex) => onSettingsChange({ userAvatarColor: hex })}
+              className="h-8 w-10 rounded-lg"
             />
-          </label>
+          </div>
           <div className="flex items-center gap-2">
             <span className={cn("text-[11px] font-bold uppercase tracking-widest", colors.textMuted)}>My status matches theirs</span>
             <Toggle

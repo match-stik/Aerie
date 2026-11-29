@@ -6,6 +6,7 @@ import { PALETTE_THEME_IDS, THEMES } from "../../lib/theme";
 import { cn } from "../../lib/utils";
 import type { SettingsState } from './use-settings-state';
 import { askConfirm } from '../../lib/ask-confirm';
+import { ColorSwatch } from "../ColorSwatch";
 
 export function ThemePane({ s }: { s: SettingsState }) {
   const { colors, shownNoteColors, handleColorSelect, isColorSelected, theme, onThemeChange, onClose } = s;
@@ -310,15 +311,16 @@ export function ThemePane({ s }: { s: SettingsState }) {
                       colors.panelBorder,
                     )}
                   />
-                  <input
-                    type="color"
+                  <ColorSwatch
                     value={colorPickerValue}
-                    onChange={(e) => {
+                    label={label}
+                    colors={colors}
+                    onChange={(hex) => {
                       const newColors = {
                         ...theme.customColors,
                         [theme.mode]: {
                           ...(theme.customColors?.[theme.mode] || {}),
-                          [key]: e.target.value,
+                          [key]: hex,
                         },
                       };
                       // Ensure both modes exist
@@ -328,7 +330,7 @@ export function ThemePane({ s }: { s: SettingsState }) {
                         customColors: newColors as any,
                       });
                     }}
-                    className="w-8 h-8 rounded cursor-pointer border-0 p-0 bg-transparent"
+                    className="w-8 h-8 rounded-lg"
                   />
                 </div>
               </div>
@@ -362,26 +364,19 @@ export function ThemePane({ s }: { s: SettingsState }) {
       <div className="flex items-center justify-center gap-3">
         {shownNoteColors.map((color, index) => (
           <div key={index} className="relative group">
-            <div
-              className={cn(
-                "w-10 h-10 rounded-lg border flex items-center justify-center overflow-hidden",
-                colors.panelBorder,
-              )}
-              style={{ backgroundColor: color }}
-            >
-              <input
-                type="color"
-                value={color}
-                onChange={(e) => {
-                  // Start from what is on screen, which is the
-                  // theme's own set until the user overrides one.
-                  const newColors = [...shownNoteColors];
-                  newColors[index] = e.target.value;
-                  onThemeChange({ stickyNoteColors: newColors });
-                }}
-                className="absolute inset-0 w-[200%] h-[200%] -top-1/2 -left-1/2 cursor-pointer opacity-0"
-              />
-            </div>
+            <ColorSwatch
+              value={color}
+              label={`Sticky note ${index + 1}`}
+              colors={colors}
+              onChange={(hex) => {
+                // Start from what is on screen, which is the
+                // theme's own set until they overrides one.
+                const newColors = [...shownNoteColors];
+                newColors[index] = hex;
+                onThemeChange({ stickyNoteColors: newColors });
+              }}
+              className="w-10 h-10 rounded-lg"
+            />
           </div>
         ))}
       </div>

@@ -4,19 +4,29 @@ import { ThemeConfig } from '../lib/theme';
 import { cn } from '../lib/utils';
 import { apiFetch } from '../aerie';
 import { HouseSelect } from './HouseSelect';
+import { ComboInput } from './ComboInput';
+import type { PickOption } from './PickerSheet';
 
-// Who writes the memory blocks. Everything here except Codex rides the BYOK
-// router and needs its own key in the Providers tab; Codex reuses the sign-in
-// the Codex CLI already holds. The hint that matters is which account each one
+// Who writes the memory blocks. Everything here rides the BYOK router and needs
+// its own key in the Providers tab. Codex left the list on Nov 29 2026: it ran
+// on the house's own ChatGPT login, which came out with the old Codex road. The hint that matters is which account each one
 // spends, so the placeholder model is listed alongside rather than buried.
 const PROVIDERS = [
-  { id: 'codex', label: 'Codex — ChatGPT subscription', model: 'gpt-5.6-sol' },
   { id: 'anthropic', label: 'Anthropic — API key, metered', model: 'claude-haiku-5-5' },
   { id: 'groq', label: 'Groq — API key, metered', model: 'llama-3.3-70b-versatile' },
   { id: 'openai', label: 'OpenAI — API key, metered', model: 'gpt-4.1-mini' },
   { id: 'openrouter', label: 'OpenRouter — API key, metered', model: 'anthropic/claude-haiku-4.5' },
   { id: 'ollama', label: 'Ollama Cloud — API key, metered', model: 'deepseek-v4-pro' },
 ];
+
+// Which of the house's model lists (GET /api/models) each provider here can
+// run. Groq has no list in the house yet, so its model is still typed.
+const MODEL_LISTS: Record<string, string[]> = {
+  anthropic: ['claude-cli'],
+  openai: ['openai'],
+  openrouter: ['openrouter'],
+  ollama: ['ollama'],
+};
 
 function placeholderModel(provider: string): string {
   return PROVIDERS.find((p) => p.id === provider)?.model || 'model id';
@@ -62,6 +72,21 @@ export function ArchivistSettings({ themeConfig, themeMode }: ArchivistSettingsP
   const [model, setModel] = useState('');
   const [effort, setEffort] = useState('adaptive');
   const [thinking, setThinking] = useState('disabled');
+  const [models, setModels] = useState<Array<{ id: string; name?: string; provider?: string }>>([]);
+
+  useEffect(() => {
+    if (!open || models.length > 0) return;
+    apiFetch('/api/models')
+      .then((res) => (res.ok ? res.json() : []))
+      .then((list) => { if (Array.isArray(list)) setModels(list); })
+      .catch(() => { /* the field still takes a typed model */ });
+  }, [open, models.length]);
+
+  const lists = MODEL_LISTS[provider] ?? [];
+  const seen = new Set<string>();
+  const modelOptions: PickOption[] = models
+    .filter((m) => lists.includes(m.provider ?? '') && !seen.has(m.id) && !!seen.add(m.id))
+    .map((m) => ({ value: m.id, label: m.name || m.id, hint: m.name && m.name !== m.id ? m.id : undefined }));
 
   useEffect(() => {
     if (!open || loaded) return;
@@ -142,9 +167,8 @@ export function ArchivistSettings({ themeConfig, themeMode }: ArchivistSettingsP
         <div className="px-3 pb-3">
           <p className={cn('text-[10px] mb-3', colors.textMuted)}>
             The Archivist reads new conversation and writes these blocks, on any model you
-            have access to; it waits until you pick one. Codex reuses the
-            ChatGPT account you signed into with <code>codex login</code> — no extra billing.
-            Every other option here is a metered API key you supply in the Providers tab.
+            have access to; it waits until you pick one. Every option here is a metered API
+            key you supply in the Providers tab.
             Higher effort keeps more of your companion's voice in what gets written, and
             costs more per sweep.
           </p>
@@ -163,10 +187,12 @@ export function ArchivistSettings({ themeConfig, themeMode }: ArchivistSettingsP
             </label>
             <label className="flex flex-col gap-1">
               <span className={label}>Model</span>
-              <input
+              <ComboInput
                 className={input}
                 value={model}
-                onChange={(e) => setModel(e.target.value)}
+                onChange={setModel}
+                options={modelOptions}
+                label="Model"
                 placeholder={placeholderModel(provider)}
               />
             </label>
@@ -176,7 +202,7 @@ export function ArchivistSettings({ themeConfig, themeMode }: ArchivistSettingsP
           <div className={cn(title, 'mt-3')}>Thinking</div>
           {chips(THINKING_MODES, thinking, setThinking)}
 
-          {message && <p className="text-xs mt-3" style={{ color: colors.accent }}>{message}</p>}
+          {message && <p className="text-xs mt-3" style={{ color: colors.accentInk }}>{message}</p>}
 
           <button
             onClick={save}

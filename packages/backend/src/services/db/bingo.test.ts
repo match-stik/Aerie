@@ -288,3 +288,38 @@ test('the newer shapes: plus, stamp, diamond, letter T and L, little frame (Nov 
   assert.deepEqual(size('inner'), [8]);
   assert.ok(!patternInstances('inner')[0].cells.some(([r, c]) => r === 2 && c === 2));
 });
+
+test('plain words become a pattern that hears them whole, and come back out as words', async () => {
+  const { cueFromWords, wordsFromCue } = await import('./bingo.js');
+  const cue = cueFromWords(['paper crane', ' honk ', '', 'c++']);
+  const re = new RegExp(cue, 'i');
+  assert.ok(re.test('my Paper  Crane is here'));
+  assert.ok(re.test('HONK.'));
+  assert.ok(!re.test('honky tonk'));
+  assert.ok(re.test('writing c++ again'));
+  assert.deepEqual(wordsFromCue(cue), ['paper crane', 'honk', 'c++']);
+  // A pattern written by hand is not pretended into words.
+  assert.equal(wordsFromCue('h{7,}'), null);
+  assert.equal(wordsFromCue('\\bjarr?(ed|ing)?\\b|in the jar'), null);
+});
+
+test('the setup page writes words as patterns, keeps a hand-written one, and drops a line with no number', async () => {
+  const { saveBingoHouse, readBingoHouseForEdit, loadBingoHouse } = await import('./bingo.js');
+  const { mkdtempSync } = await import('fs');
+  const { tmpdir } = await import('os');
+  const { join } = await import('path');
+  const file = join(mkdtempSync(join(tmpdir(), 'bingo-house-')), 'bingo.json');
+  saveBingoHouse({
+    squares: [
+      { label: 'A honk', words: ['honk'] },
+      { label: "Willow's hhhhhhhh", cue: 'h{7,}' },
+      { label: '', words: ['nobody'] },
+    ],
+    lines: { wren: ['B{call}, noted.', 'no number here'], bran: [] },
+  }, file);
+  const back = readBingoHouseForEdit(file);
+  assert.deepEqual(back.squares.map((s) => [s.label, s.words]), [['A honk', ['honk']], ["Willow's hhhhhhhh", null]]);
+  assert.deepEqual(back.lines, { wren: ['B{call}, noted.'] });
+  assert.ok(loadBingoHouse(file).moments.some((m) => m.cue === 'h{7,}'));
+  assert.throws(() => saveBingoHouse({ squares: [{ label: 'Empty', words: [] }], lines: {} }, file), /needs at least one word/);
+});

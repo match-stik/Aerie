@@ -502,7 +502,7 @@ function Words({ text, colors, className }: { text: string; colors: ThemeColors;
         components={{
           p: ({ children }) => <p className="mb-2 last:mb-0">{children}</p>,
           // A "-# whisper" line, the same as chat and the journal draw it.
-          h6: ({ children }) => <span className="block text-[11px] italic leading-snug opacity-60">{children}</span>,
+          h6: ({ children }) => <span className="block text-[11px] italic leading-snug text-[var(--aerie-text-subtle)]">{children}</span>,
           img: ({ src, alt }) => (isStickerImage(alt) ? <StickerImage src={typeof src === 'string' ? src : undefined} alt={alt} /> : <img src={typeof src === 'string' ? src : undefined} alt={alt ?? ''} className="max-w-full rounded-lg" />),
         }}
       >

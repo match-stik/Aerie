@@ -155,7 +155,7 @@ export function HomePane({ s }: { s: SettingsState }) {
                     onThemeChange({ wallpaper: undefined })
                   }
                   className="text-[10px] font-bold uppercase tracking-widest transition-colors opacity-80 hover:opacity-100"
-                  style={{ color: colors.accent }}
+                  style={{ color: colors.accentInk }}
                 >
                   Reset Home Screen
                 </button>
@@ -435,8 +435,8 @@ export function HomePane({ s }: { s: SettingsState }) {
       <div className="pt-4 flex flex-col items-center gap-3">
         <div
           className={cn(
-            "text-[10px] font-mono tracking-widest uppercase opacity-40",
-            colors.textMuted,
+            "text-[10px] font-mono tracking-widest uppercase",
+            colors.textSubtle,
           )}
         >
           Aerie v3.2.5

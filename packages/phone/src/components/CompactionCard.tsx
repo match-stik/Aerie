@@ -42,7 +42,7 @@ export function CompactionCard({ row, isOpen, fullText, opening, colors, onToggl
   return (
     <div className={cn('rounded-2xl border overflow-hidden', colors.panelBg, colors.panelBorder)}>
       <button onClick={() => onToggle(row)} className="w-full p-3 text-left flex items-start gap-2" aria-expanded={isOpen}>
-        <Scissors size={14} className="mt-0.5 shrink-0" style={{ color: colors.accent }} />
+        <Scissors size={14} className="mt-0.5 shrink-0" style={{ color: colors.accentInk }} />
         <span className="flex-1 min-w-0">
           <span className={cn('block text-sm font-medium', colors.textMain)}>{whenLabel(row.at)}</span>
           <span className={cn('block text-xs', colors.textMuted)}>

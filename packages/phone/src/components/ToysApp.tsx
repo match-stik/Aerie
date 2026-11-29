@@ -49,6 +49,7 @@ import {
   onCloudRoad,
   presetsFor,
   stopAllToys,
+  lightsOffAll,
   type LovenseToy,
   type ToysStatus,
 } from '../aerie/lovense-toys';
@@ -301,7 +302,10 @@ export function ToysApp({ onClose, themeConfig, themeMode }: ToysAppProps) {
     zeroAll();
     setStopEpoch((n) => n + 1);
     setHoldUntil(Date.now() + 3000);
-    stopAllToys().catch((error) => setMessage(errorText(error)));
+    // Them stop puts the lights out too, once the stop's hold has passed.
+    stopAllToys()
+      .then((r) => { setTimeout(() => { void lightsOffAll(); }, (r?.holdMs ?? 0) + 150); })
+      .catch((error) => setMessage(errorText(error)));
   }, [zeroAll]);
 
   // ---- setup ----

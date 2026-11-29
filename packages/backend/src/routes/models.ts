@@ -1,11 +1,10 @@
 // Copyright 2026 Aerie Systems. Licensed under the Apache License 2.0. Porting code from here? Keep this line, and credit Aerie in your NOTICE file for this and anything ported before.
 import { Router } from 'express';
-import { readFileSync } from 'fs';
+import { existsSync, readFileSync } from 'fs';
 import { homedir } from 'os';
 import { join } from 'path';
 import { getAerieConfig } from '../config.js';
 import { authMiddleware } from '../middleware/auth.js';
-import { isCodexLoggedIn } from '../services/auth/codex-oauth.js';
 import { discoverCodexModels } from '../services/codex-model-discovery.js';
 import { discoverClaudeModels } from '../services/claude-model-discovery.js';
 import { filterByAccess, isOllamaCloud, needsCheck, readAccess, refreshAccess } from '../services/ollama-access.js';
@@ -22,6 +21,15 @@ import {
   extraModelsFor,
   type ModelInfo,
 } from '../services/model-catalog.js';
+
+
+/** Whether the codex program on this box has been signed in (its own
+ *  `codex login`). Only the file's presence is checked; the house never reads
+ *  or uses that sign-in itself. */
+function isCodexLoggedIn(): boolean {
+  const home = process.env.CODEX_HOME || join(homedir(), '.codex');
+  return existsSync(join(home, 'auth.json'));
+}
 
 const router = Router();
 
@@ -69,8 +77,8 @@ router.get('/models', authMiddleware, async (_req, res) => {
   // --- Claude models on the CLI lane (warm interactive Claude Code session,
   // subscription-billed via the heartbeat runtime). The retired SDK lane
   // redirects to CLI anyway, so only list these once.
-  // Read off the signed-in account (services/claude-model-discovery.ts); the
-  // hand-typed list only when the account has never been read.
+  // The shipped list, or what the house's own Anthropic key reads when one is
+  // set (services/claude-model-discovery.ts); never a borrowed login.
   const claudeAccount = await discoverClaudeModels();
   const claudeList = claudeAccount.length > 0 ? claudeAccount : CLAUDE_MODELS;
   const claudeIds = new Set(claudeList.map(m => m.id));
@@ -207,7 +215,7 @@ router.get('/models', authMiddleware, async (_req, res) => {
     } catch { /* OpenAI unreachable */ }
   }
 
-  // --- Codex (ChatGPT OAuth via pi-ai Responses API) ---
+  // --- Codex (the warm Codex lane: the codex program on its own sign-in) ---
   // The lists themselves live in services/model-catalog.ts, alongside the two
   // config keys that extend them.
   const codexExtras = extraModelsFor('codex');

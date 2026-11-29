@@ -21,11 +21,31 @@ export function CcFinances({ themeConfig, themeMode }: CcSubPageProps) {
   const [stats, setStats] = useState<any>({});
   const [period, setPeriod] = useState('month');
   const [currency, setCurrency] = useState('$');
+  // The signs they can pick, from the house's own list.
+  const [currencies, setCurrencies] = useState<Array<{ symbol: string; name: string }>>([]);
+  async function pickCurrency(symbol: string) {
+    const before = currency;
+    setCurrency(symbol);
+    try {
+      const res = await apiFetch(`${CC_API}/config/currency`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ symbol }),
+      });
+      if (!res.ok) setCurrency(before);
+    } catch {
+      setCurrency(before);
+    }
+  }
   const [showAdd, setShowAdd] = useState(false);
   const [amount, setAmount] = useState('');
   const [category, setCategory] = useState('other');
   const [desc, setDesc] = useState('');
   const [paidBy, setPaidBy] = useState('');
+  // Past payers, most recent first, from the expenses already loaded.
+  const payers = Array.from(new Set(
+    expenses.map((e) => (typeof e?.paid_by === 'string' ? e.paid_by.trim() : '')).filter(Boolean),
+  )).slice(0, 6);
 
   async function load(p = period) {
     setLoading(true);
@@ -47,7 +67,11 @@ export function CcFinances({ themeConfig, themeMode }: CcSubPageProps) {
     (async () => {
       try {
         const res = await apiFetch(`${CC_API}/config`);
-        if (res.ok) setCurrency((await res.json()).currency_symbol || '$');
+        if (res.ok) {
+          const cfg = await res.json();
+          setCurrency(cfg.currency_symbol || '$');
+          if (Array.isArray(cfg.currencies)) setCurrencies(cfg.currencies);
+        }
       } catch {
         /* default */
       }
@@ -98,6 +122,19 @@ export function CcFinances({ themeConfig, themeMode }: CcSubPageProps) {
               {p}
             </button>
           ))}
+          {/* The money sign, in the house's own picker. */}
+          {currencies.length > 0 && (
+            <HouseSelect
+              value={currency}
+              onChange={(e) => void pickCurrency(e.target.value)}
+              aria-label="Currency"
+              className={cn('rounded-[var(--shape-chip)] px-3 py-1.5 text-xs font-medium border', colors.panelBorder, colors.panelBg, colors.textMain)}
+            >
+              {currencies.map((c) => (
+                <option key={c.symbol} value={c.symbol}>{`${c.symbol}  ${c.name}`}</option>
+              ))}
+            </HouseSelect>
+          )}
         </div>
       </div>
 
@@ -164,6 +201,22 @@ export function CcFinances({ themeConfig, themeMode }: CcSubPageProps) {
                 Add
               </button>
             </div>
+            {/* Who has paid before, one tap each, so a name isn't typed every time. */}
+            {payers.length > 0 && (
+              <div className="flex flex-wrap gap-1.5">
+                {payers.map((name) => (
+                  <button
+                    key={name}
+                    type="button"
+                    onClick={() => setPaidBy(paidBy === name ? '' : name)}
+                    className={cn('min-h-[32px] px-3 rounded-[var(--shape-chip)] border text-xs', colors.panelBorder, paidBy === name ? 'font-semibold' : colors.textMuted)}
+                    style={paidBy === name ? { borderColor: colors.accent, color: colors.accentInk } : undefined}
+                  >
+                    {name}
+                  </button>
+                ))}
+              </div>
+            )}
           </div>
         )}
 

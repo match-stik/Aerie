@@ -34,7 +34,7 @@ export function DateDivider({ timestamp, themeConfig, themeMode }: DateDividerPr
   return (
     <div className="flex items-center gap-2 my-4 px-2">
       <div className={cn('flex-1 h-px', colors.panelBorder, 'border-t')} />
-      <span className={cn('text-[10px] font-bold uppercase tracking-widest opacity-60', colors.textMuted)}>
+      <span className={cn('text-[10px] font-bold uppercase tracking-widest', colors.textSubtle)}>
         {label}
       </span>
       <div className={cn('flex-1 h-px', colors.panelBorder, 'border-t')} />

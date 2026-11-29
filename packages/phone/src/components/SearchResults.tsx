@@ -114,7 +114,7 @@ export function SearchResults({
 
       {!loading && results.length > 0 && (
         <>
-          <div className={cn('px-4 py-2 text-[10px] uppercase tracking-wider opacity-60', colors.textMuted)}>
+          <div className={cn('px-4 py-2 text-[10px] uppercase tracking-wider', colors.textSubtle)}>
             {results.length} of {total} matches
           </div>
           <ul>
@@ -129,7 +129,7 @@ export function SearchResults({
                   )}
                 >
                   <div className={cn('flex items-center gap-2 text-[10px] uppercase tracking-wider', colors.textMuted)}>
-                    <span className="font-bold" style={{ color: colors.accent }}>
+                    <span className="font-bold" style={{ color: colors.accentInk }}>
                       {roleLabel(r)}
                     </span>
                     <span className="truncate">{r.threadName}</span>
@@ -149,7 +149,7 @@ export function SearchResults({
               onClick={onLoadMore}
               disabled={loadingMore}
               className={cn('flex w-full items-center justify-center gap-2 border-t px-4 py-3 text-xs font-medium', colors.panelBorder)}
-              style={{ color: colors.accent }}
+              style={{ color: colors.accentInk }}
             >
               {loadingMore && <Loader2 size={14} className="animate-spin" />}
               {loadingMore ? 'Loading…' : 'Show more'}

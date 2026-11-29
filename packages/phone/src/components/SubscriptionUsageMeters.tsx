@@ -43,6 +43,11 @@ interface ClaudeUsage {
   spend: ClaudeSpend | null;
   /** The live read failed and this is the last good reading: when, and why. */
   stale: { readAt: string; reason: string } | null;
+  /** When the reading was taken. From the status line (Nov 29 2026) it is
+   *  always the last reading a lane wrote, so the card says when. */
+  readAt: string | null;
+  /** A status-line reading knows only the 5-hour and weekly numbers. */
+  fromStatusLine: boolean;
 }
 
 interface CodexWindow {
@@ -202,6 +207,8 @@ export function SubscriptionUsageMeters({ themeConfig, themeMode }: Subscription
             && typeof data.stale.readAt === 'string' && typeof data.stale.reason === 'string'
             ? { readAt: data.stale.readAt, reason: data.stale.reason }
             : null,
+          readAt: typeof data.readAt === 'string' ? data.readAt : null,
+          fromStatusLine: (data as { source?: unknown }).source === 'status-line',
         });
         setClaudeError(null);
       } catch (err) {
@@ -350,31 +357,44 @@ export function SubscriptionUsageMeters({ themeConfig, themeMode }: Subscription
                 </div>
               </>
             )}
-            <div
-              className={cn('flex items-center gap-1.5 text-[10px] mt-2', extraOn ? 'font-semibold' : colors.textMuted)}
-              style={extraOn ? { color: '#ef4444' } : undefined}
-            >
-              <span
-                className="inline-block w-1.5 h-1.5 rounded-full shrink-0"
-                style={{ backgroundColor: extraOn ? '#ef4444' : colors.accent }}
-              />
-              <span>
-                {extraOn ? 'extra usage ON — overage bills to credits' : 'extra usage off — stops at limits, never bills'}
-                {claude.extraUsage?.enabled && claude.extraUsage.utilization !== null
-                  ? ` · ${claude.extraUsage.utilization}% of monthly cap`
+            {claude.fromStatusLine ? (
+              // The status line carries the 5-hour and weekly numbers and
+              // nothing else, so the card says when it was read and claims
+              // nothing about extra usage or the plan it cannot see.
+              claude.readAt ? (
+                <div className={cn('text-[10px] mt-2', colors.textMuted)}>
+                  Read {formatReset(claude.readAt)}
+                </div>
+              ) : null
+            ) : (
+              <>
+              <div
+                className={cn('flex items-center gap-1.5 text-[10px] mt-2', extraOn ? 'font-semibold' : colors.textMuted)}
+                style={extraOn ? { color: '#ef4444' } : undefined}
+              >
+                <span
+                  className="inline-block w-1.5 h-1.5 rounded-full shrink-0"
+                  style={{ backgroundColor: extraOn ? '#ef4444' : colors.accent }}
+                />
+                <span>
+                  {extraOn ? 'extra usage ON — overage bills to credits' : 'extra usage off — stops at limits, never bills'}
+                  {claude.extraUsage?.enabled && claude.extraUsage.utilization !== null
+                    ? ` · ${claude.extraUsage.utilization}% of monthly cap`
+                    : ''}
+                  {claude.extraUsage?.enabled && claude.extraUsage.usedCredits !== null
+                    ? ` · ${claude.extraUsage.usedCredits} credits used`
+                    : ''}
+                  {!extraOn && claude.extraUsage?.disabledReason ? ` (${claude.extraUsage.disabledReason})` : ''}
+                </span>
+              </div>
+              <div className={cn('text-[10px] mt-0.5', colors.textMuted)}>
+                {claude.subscriptionType !== 'unknown' ? `${claude.subscriptionType} plan` : 'plan unknown'}
+                {claude.spend
+                  ? ` · usage credits ${claude.spend.usedFormatted ?? '$0.00'} spent${claude.spend.limitFormatted ? ` of ${claude.spend.limitFormatted}` : ''}${claude.spend.canPurchaseCredits ? '' : ' · credit purchasing off'}`
                   : ''}
-                {claude.extraUsage?.enabled && claude.extraUsage.usedCredits !== null
-                  ? ` · ${claude.extraUsage.usedCredits} credits used`
-                  : ''}
-                {!extraOn && claude.extraUsage?.disabledReason ? ` (${claude.extraUsage.disabledReason})` : ''}
-              </span>
-            </div>
-            <div className={cn('text-[10px] mt-0.5', colors.textMuted)}>
-              {claude.subscriptionType !== 'unknown' ? `${claude.subscriptionType} plan` : 'plan unknown'}
-              {claude.spend
-                ? ` · usage credits ${claude.spend.usedFormatted ?? '$0.00'} spent${claude.spend.limitFormatted ? ` of ${claude.spend.limitFormatted}` : ''}${claude.spend.canPurchaseCredits ? '' : ' · credit purchasing off'}`
-                : ''}
-            </div>
+              </div>
+              </>
+            )}
           </>
         ) : (
           <p className={cn('text-[10px] italic', colors.textMuted)}>{claudeError || 'Loading…'}</p>

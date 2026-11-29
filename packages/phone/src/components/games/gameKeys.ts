@@ -25,6 +25,17 @@ function typingOrOnAControl(target: EventTarget | null): boolean {
   return !!el.closest('button, a, input, select, textarea, [contenteditable="true"]');
 }
 
+/**
+ * Narrower than the check above: only somewhere the person is writing. A
+ * letter key like P means nothing to a focused button, so pause still works
+ * right after the Pause button was pressed, but never while typing.
+ */
+export function isTypingTarget(target: EventTarget | null): boolean {
+  const el = target as HTMLElement | null;
+  if (!el || typeof el.closest !== 'function') return false;
+  return !!el.closest('input, select, textarea, [contenteditable="true"], [contenteditable=""]');
+}
+
 /** One-shot actions — jump, fire, start. Fires once per press, not per repeat. */
 export function useKeyPress(active: boolean, keys: string[], onPress: () => void) {
   const handler = useRef(onPress);

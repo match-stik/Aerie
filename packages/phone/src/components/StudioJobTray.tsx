@@ -197,7 +197,7 @@ export function StudioJobTray({ onOpen, inStudio = false }: { onOpen: () => void
           // Midnight (hers, Nov 23 2026: it sat black on Daylight).
           backgroundColor: failed ? undefined : 'color-mix(in srgb, var(--custom-panelBg, var(--aerie-surface-strong)) 90%, transparent)',
           borderColor: failed ? undefined : 'color-mix(in srgb, var(--aerie-accent) 40%, transparent)',
-          color: failed ? undefined : 'var(--aerie-accent)',
+          color: failed ? undefined : 'var(--aerie-accent-ink)',
           ...(completed ? {
             boxShadow: glowOn
               ? '0 0 20px 6px color-mix(in srgb, var(--aerie-accent) 80%, transparent)'

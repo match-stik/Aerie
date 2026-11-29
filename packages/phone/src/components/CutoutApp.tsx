@@ -9,11 +9,12 @@
 import { type MouseEvent, type PointerEvent as ReactPointerEvent, useCallback, useEffect, useRef, useState } from 'react';
 import { Brush, Check, Crop, Hand, Download, Eraser, Eye, EyeOff, ImageUp, Loader2, Pipette, RotateCcw, TriangleAlert, Undo2, X, Wand2 } from 'lucide-react';
 import { ThemeConfig } from '../lib/theme';
-import { cn } from '../lib/utils';
+import { cn, withAlpha } from '../lib/utils';
 import { apiFetch } from '../aerie';
 import { saveHref } from '../lib/download';
 import { useBackHandler } from '../lib/use-back-handler';
 import { sessionIsGone } from '../lib/gif-session';
+import { ColorSwatch } from './ColorSwatch';
 
 interface CutoutAppProps {
   themeConfig: ThemeConfig;
@@ -1134,7 +1135,7 @@ export function CutoutApp({ themeConfig, themeMode, active = true }: CutoutAppPr
     <div className="flex flex-col gap-3">
       {engine && !engine.ready && (
         <div className={cn(panel, 'flex items-start gap-2')}>
-          <TriangleAlert size={15} className="mt-0.5 shrink-0" style={{ color: colors.accent }} />
+          <TriangleAlert size={15} className="mt-0.5 shrink-0" style={{ color: colors.accentInk }} />
           <div>
             <div className={cn('text-xs font-semibold', colors.textMain)}>Background removal isn't set up</div>
             <div className={cn('mt-1 text-[11px] leading-relaxed', colors.textMuted)}>{engine.reason}</div>
@@ -1519,7 +1520,7 @@ export function CutoutApp({ themeConfig, themeMode, active = true }: CutoutAppPr
                     colors.panelBorder,
                   )}
                   style={{
-                    ...(isOpen ? { borderColor: colors.accent, boxShadow: `0 0 0 2px ${colors.accent}55` } : null),
+                    ...(isOpen ? { borderColor: colors.accent, boxShadow: `0 0 0 2px ${withAlpha(colors.accent, 0.33)}` } : null),
                     backgroundImage:
                       'linear-gradient(45deg, rgba(127,127,127,0.16) 25%, transparent 25%, transparent 75%, rgba(127,127,127,0.16) 75%),' +
                       'linear-gradient(45deg, rgba(127,127,127,0.16) 25%, transparent 25%, transparent 75%, rgba(127,127,127,0.16) 75%)',
@@ -1593,11 +1594,12 @@ export function CutoutApp({ themeConfig, themeMode, active = true }: CutoutAppPr
                 >
                   <Pipette size={14} /> {picking ? 'Tap the image…' : 'Pick from image'}
                 </button>
-                <input
-                  type="color"
+                <ColorSwatch
                   value={keyColour}
-                  onChange={(e) => setKeyColour(e.target.value.toUpperCase())}
-                  className="h-9 w-12 rounded-lg border-0 bg-transparent p-0"
+                  onChange={(hex) => setKeyColour(hex.toUpperCase())}
+                  label="Key colour"
+                  colors={colors}
+                  className="h-9 w-12 rounded-lg"
                 />
                 <span className={cn('font-mono text-[11px]', colors.textMuted)}>{keyColour}</span>
               </div>

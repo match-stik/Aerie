@@ -39,6 +39,7 @@ import {
   unopenedLettersFor,
 } from './db.js';
 import type { Trigger, TriggerCondition } from './db.js';
+import { fillRingRoom } from './ring-room.js';
 import { evaluateConditions } from './triggers.js';
 import type { TriggerContext } from './triggers.js';
 import { runSilenceCheck } from './silence-check.js';
@@ -52,6 +53,7 @@ export { imageBackendClause, shouldDeferConditionalWake, getDefaultWakePrompts, 
 export type { UserPresenceFacts, WakePromptEntry, WakePromptReport } from './orchestrator-wakes.js';
 import { shouldDeferConditionalWake, getDefaultWakePrompts, CUSTOM_WAKE_TYPE_RE, listCustomWakeTypes, saveCustomWakeTypes, wakeCompanionsFor, describeUserPresence, describeConversation, wakeOutcomeContract, parseWakePromptsFile } from './orchestrator-wakes.js';
 import type { WakePromptEntry, WakePromptReport } from './orchestrator-wakes.js';
+import { clampDiceGap, fittedDiceGap, spreadDiceMinutes, DICE_GAP_DEFAULT_MIN, DICE_GAP_CONFIG_KEY } from './dice-spacing.js';
 
 // --- Orchestrator log ---
 
@@ -656,23 +658,30 @@ export class Orchestrator {
   // does. The wake prompt then asks for judgment, not output: is there
   // anything worth showing the user? Passing in silence is the common case.
 
-  getSpontaneousConfig(): { enabled: boolean; maxPerDay: number; windowStart: number; windowEnd: number; pendingToday: number } {
+  getSpontaneousConfig(): { enabled: boolean; maxPerDay: number; windowStart: number; windowEnd: number; gapMinutes: number; gapAtMax: number; pendingToday: number } {
     return {
       enabled: getConfigBool('spontaneous.enabled', false),
       maxPerDay: getConfigNumber('spontaneous.max_per_day', 2),
       windowStart: getConfigNumber('spontaneous.window_start', 10),
       windowEnd: getConfigNumber('spontaneous.window_end', 22),
+      gapMinutes: clampDiceGap(getConfigNumber(DICE_GAP_CONFIG_KEY, DICE_GAP_DEFAULT_MIN)),
+      gapAtMax: fittedDiceGap(
+        getConfigNumber(DICE_GAP_CONFIG_KEY, DICE_GAP_DEFAULT_MIN),
+        getConfigNumber('spontaneous.max_per_day', 2),
+        (getConfigNumber('spontaneous.window_end', 22) - getConfigNumber('spontaneous.window_start', 10)) * 60,
+      ),
       pendingToday: this.spontaneousTimers.length,
     };
   }
 
-  setSpontaneousConfig(config: { enabled?: boolean; maxPerDay?: number; windowStart?: number; windowEnd?: number }): void {
+  setSpontaneousConfig(config: { enabled?: boolean; maxPerDay?: number; windowStart?: number; windowEnd?: number; gapMinutes?: number }): void {
     if (config.enabled !== undefined) setConfig('spontaneous.enabled', String(config.enabled));
     if (config.maxPerDay !== undefined) setConfig('spontaneous.max_per_day', String(config.maxPerDay));
     if (config.windowStart !== undefined) setConfig('spontaneous.window_start', String(config.windowStart));
     if (config.windowEnd !== undefined) setConfig('spontaneous.window_end', String(config.windowEnd));
+    if (config.gapMinutes !== undefined) setConfig(DICE_GAP_CONFIG_KEY, String(clampDiceGap(Number(config.gapMinutes))));
     const c = this.getSpontaneousConfig();
-    olog(`Spontaneous config updated: enabled=${c.enabled}, maxPerDay=${c.maxPerDay}, window=${c.windowStart}:00-${c.windowEnd}:00`);
+    olog(`Spontaneous config updated: enabled=${c.enabled}, maxPerDay=${c.maxPerDay}, window=${c.windowStart}:00-${c.windowEnd}:00, apart=${c.gapMinutes}m`);
     // The user changed the settings, so the day genuinely gets re-rolled.
     this.rollSpontaneousWakes(true);
   }
@@ -781,9 +790,11 @@ export class Orchestrator {
       return;
     }
 
+    // Kept apart: at least them gap, closed up only as far
+    // as it takes for the whole roll to fit, never under thirty minutes.
+    const gapMin = fittedDiceGap(getConfigNumber(DICE_GAP_CONFIG_KEY, DICE_GAP_DEFAULT_MIN), count, endMin - startMin);
     const firesAt: number[] = [];
-    for (let i = 0; i < count; i++) {
-      const targetMin = startMin + Math.floor(Math.random() * (endMin - startMin));
+    for (const targetMin of spreadDiceMinutes(count, startMin, endMin, gapMin)) {
       const delayMs = (targetMin - nowMin) * 60_000 + Math.floor(Math.random() * 60_000);
       firesAt.push(Date.now() + delayMs);
       const timer = setTimeout(() => {
@@ -814,7 +825,13 @@ export class Orchestrator {
     // Defaults are substituted when they're loaded; file overrides are kept
     // as written so the template survives editing. Resolve here so a wake
     // never receives a raw {{userName}} either way.
-    const prompt = stored.replace(/\{\{userName\}\}/g, getAerieConfig().identity.user_name);
+    // One room per ring: {{ringRoom}} becomes the next room in turn
+    // (services/ring-room.ts), so a bell offers one door instead of a menu.
+    const prompt = fillRingRoom(
+      stored.replace(/\{\{userName\}\}/g, getAerieConfig().identity.user_name),
+      wakeType,
+      { get: getConfig, set: setConfig },
+    );
 
     // Busy agent no longer skips the wake — processAutonomous enqueues at
     // lowest priority with a generous timeout, so the wake waits its turn

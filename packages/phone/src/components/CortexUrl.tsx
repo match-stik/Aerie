@@ -200,7 +200,7 @@ function SecretRow({ secret, placeholder, masked, themeConfig, themeMode, onSave
             <button
               onClick={toggleReveal}
               className={cn('rounded-md p-1.5', 'hover:bg-black/5 dark:hover:bg-white/5')}
-              style={{ color: colors.accent }}
+              style={{ color: colors.accentInk }}
               title={revealed ? 'Hide' : 'Show'}
               aria-label={revealed ? 'Hide the saved value' : 'Show the saved value'}
             >
@@ -212,7 +212,7 @@ function SecretRow({ secret, placeholder, masked, themeConfig, themeMode, onSave
           <button
             onClick={copySecret}
             className={cn('rounded-md p-1.5', 'hover:bg-black/5 dark:hover:bg-white/5')}
-            style={{ color: colors.accent }}
+            style={{ color: colors.accentInk }}
             title="Copy"
             aria-label="Copy the saved value"
           >
@@ -234,7 +234,7 @@ function SecretRow({ secret, placeholder, masked, themeConfig, themeMode, onSave
             onClick={clear}
             disabled={saving}
             className={cn('rounded-md p-1.5', colors.textMuted, 'hover:bg-black/5 dark:hover:bg-white/5 disabled:opacity-40')}
-            style={{ color: colors.accent }}
+            style={{ color: colors.accentInk }}
             title="Clear"
           >
             {saving ? <Loader2 size={11} className="animate-spin" /> : <Trash2 size={12} />}
@@ -243,12 +243,12 @@ function SecretRow({ secret, placeholder, masked, themeConfig, themeMode, onSave
       </div>
       <div className="flex items-center justify-end gap-2 min-h-[1rem]">
         {hasValue && !hasDraft && (
-          <span className={cn('text-[10px] uppercase tracking-wider', colors.textMuted)} style={{ color: colors.accent }}>
+          <span className={cn('text-[10px] uppercase tracking-wider', colors.textMuted)} style={{ color: colors.accentInk }}>
             Saved
           </span>
         )}
-        {message && <span className="text-[10px]" style={{ color: colors.accent }}>{message}</span>}
-        {error && <span className="text-[10px]" style={{ color: colors.accent, opacity: 0.8 }}>{error}</span>}
+        {message && <span className="text-[10px]" style={{ color: colors.accentInk }}>{message}</span>}
+        {error && <span className="text-[10px]" style={{ color: colors.accentInk, opacity: 0.8 }}>{error}</span>}
       </div>
     </>
   );

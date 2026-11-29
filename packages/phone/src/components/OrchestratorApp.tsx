@@ -3,6 +3,7 @@ import { clockFromWindow, hourLabel, windowFromClock, windowSentence } from '../
 import React, { useEffect, useState } from 'react';
 import { CalendarClock, RefreshCw, Loader2, X, Plus } from 'lucide-react';
 import { AppShell } from './AppShell';
+import { IntegrationsToggles } from './IntegrationsToggles';
 import { Toggle } from './Toggle';
 import { ThemeConfig } from '../lib/theme';
 import { cn } from '../lib/utils';
@@ -43,6 +44,18 @@ interface SpontaneousConfig {
   maxPerDay: number;
   windowStart: number;
   windowEnd: number;
+  /** Them setting: the least two surprise wakes sit apart, in minutes (never under 30). */
+  gapMinutes?: number;
+  /** What that gap becomes at the max, closed up so a full roll fits the window. */
+  gapAtMax?: number;
+}
+
+/** 90 -> '1 hr 30 min', 30 -> '30 min', 120 -> '2 hr'. */
+function gapLabel(min: number): string {
+  const h = Math.floor(min / 60);
+  const m = min % 60;
+  if (!h) return `${m} min`;
+  return m ? `${h} hr ${m} min` : `${h} hr`;
 }
 
 interface TriggerStatus {
@@ -377,6 +390,8 @@ export function OrchestratorApp({ onClose, themeConfig, themeMode, embedded }: O
           maxPerDay: data.maxPerDay,
           windowStart: data.windowStart,
           windowEnd: data.windowEnd,
+          gapMinutes: data.gapMinutes,
+          gapAtMax: data.gapAtMax,
         });
       }
     } catch (err) {
@@ -644,7 +659,7 @@ export function OrchestratorApp({ onClose, themeConfig, themeMode, embedded }: O
               <button
                 onClick={() => { setEditing(task.wakeType); setEditTime(cronToTime(task.cronExpr)); }}
                 className="text-xs font-mono mt-0.5"
-                style={{ color: colors.accent }}
+                style={{ color: colors.accentInk }}
               >
                 {cronToTime(task.cronExpr)}
               </button>
@@ -681,6 +696,8 @@ export function OrchestratorApp({ onClose, themeConfig, themeMode, embedded }: O
         </button>
       }
     >
+      {/* The bells' on switch, moved here from Integrations, so it sits with the bells it turns on. */}
+      <IntegrationsToggles themeConfig={themeConfig} themeMode={themeMode} keys={['orchestrator']} title="Bells" />
       {loading && tasks.length === 0 ? (
         <div className={cn('rounded-2xl border', colors.panelBg, colors.panelBorder, 'text-xs py-6 text-center', colors.textMuted)}>Loading…</div>
       ) : (
@@ -809,6 +826,33 @@ export function OrchestratorApp({ onClose, themeConfig, themeMode, embedded }: O
                       );
                     })}
                   </div>
+                  {/* Spacing, theirs (Nov 28 2026): ninety minutes to start, movable
+                      either way, never tighter than thirty, and closing up on its
+                      own when the max is too high to fit at them setting. */}
+                  {typeof spontaneous.gapMinutes === 'number' && (() => {
+                    const gap = spontaneous.gapMinutes;
+                    const atMax = spontaneous.gapAtMax ?? gap;
+                    const step = (delta: number) => {
+                      const next = Math.min(360, Math.max(30, gap + delta));
+                      if (next !== gap) patchSpontaneous({ gapMinutes: next });
+                    };
+                    const btn = cn('h-8 w-8 shrink-0 rounded-md border text-sm leading-none flex items-center justify-center disabled:opacity-35', colors.panelBorder, colors.textMain);
+                    return (
+                      <div className="mt-3">
+                        <span className={cn('text-[10px] uppercase tracking-wide', colors.textMuted)}>At least this far apart</span>
+                        <div className="flex items-center gap-2 mt-1">
+                          <button type="button" className={btn} onClick={() => step(-5)} disabled={gap <= 30} aria-label="Closer together">−</button>
+                          <span className={cn('flex-1 text-center text-xs tabular-nums', colors.textMain)}>{gapLabel(gap)}</span>
+                          <button type="button" className={btn} onClick={() => step(5)} disabled={gap >= 360} aria-label="Further apart">+</button>
+                        </div>
+                        {atMax < gap && (
+                          <p className={cn('text-[10px] mt-1.5', colors.textMuted)}>
+                            With up to {spontaneous.maxPerDay} a day, they close up to {gapLabel(atMax)} so they all fit.
+                          </p>
+                        )}
+                      </div>
+                    );
+                  })()}
                   <p className={cn('text-[10px] mt-2', colors.textMuted)}>
                     {windowSentence(spontaneous.windowStart, spontaneous.windowEnd)}, between none and Max a day at random times. The dice roll daily; nobody sees the times.
                   </p>
@@ -875,7 +919,7 @@ export function OrchestratorApp({ onClose, themeConfig, themeMode, embedded }: O
               <button
                 onClick={() => setShowNewTrigger((s) => !s)}
                 className={cn('flex items-center gap-1 rounded-md border px-2 py-1 text-[10px] font-semibold uppercase tracking-wider', colors.panelBorder)}
-                style={{ color: colors.accent, borderColor: colors.accent }}
+                style={{ color: colors.accentInk, borderColor: colors.accent }}
               >
                 <Plus size={11} />
                 {showNewTrigger ? 'Cancel' : 'New'}
@@ -972,7 +1016,7 @@ export function OrchestratorApp({ onClose, themeConfig, themeMode, embedded }: O
                   />
                 </div>
               )}
-              {createError && <p className="text-[10px]" style={{ color: colors.accent, opacity: 0.8 }}>{createError}</p>}
+              {createError && <p className="text-[10px]" style={{ color: colors.accentInk, opacity: 0.8 }}>{createError}</p>}
               <button
                 onClick={createTrigger}
                 disabled={creating || !newTrigger.label.trim()}

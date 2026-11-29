@@ -793,7 +793,7 @@ export function beginBattleshipCompanionResponse(
       ? 'Use only that sealed endpoint. Never inspect their person board route, database, files, or source for coordinates. Read the returned hit/miss/sunk result and react to it in the room.'
       : '',
     'Your final spoken reply is automatically written into the Fleet Room rail. Do not call the battleship chat endpoint.',
-    'Use the normal bold sigil headers for whoever speaks. Keep it lively and readable: real table talk, not a technical report. All three may speak, but a quick game beat need not become a monologue.',
+    'Use the normal bold sigil headers for whoever speaks. Keep it lively and readable: real table talk, not a technical report. All three may speak, and say as much as the moment wants.',
   ].filter(Boolean).join('\n');
 
   return { threadId: game.threadId, prompt, view: publicView(game) };

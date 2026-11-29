@@ -1,12 +1,15 @@
 // Copyright 2026 Aerie Systems. Licensed under the Apache License 2.0. Porting code from here? Keep this line, and credit Aerie in your NOTICE file for this and anything ported before.
 // Signal Glide's rules, kept apart from the canvas so they can be tested.
 //
-// The field is 340 by 453 points. The glider sits at a fixed x and only moves
+// The field is 340 by 560 points: taller than it began (453) so it fills a
+// phone held upright, then brought down from 640 because
+// the walls round each gap got too tall to clear. The
+// glider sits at a fixed x and only moves
 // up and down; gates scroll in from the right. Everything here is plain
 // numbers, so the same daily seed lays out the same course on every phone.
 
 export const FIELD_W = 340;
-export const FIELD_H = 453;
+export const FIELD_H = 560;
 export const GLIDER_X = 64;
 export const GLIDER_R = 6;
 export const GATE_W = 14;
@@ -69,10 +72,26 @@ export function hitsBounds(gliderY: number): boolean {
   return gliderY - GLIDER_R < 0 || gliderY + GLIDER_R > FIELD_H;
 }
 
-/** Where the next gap opens, given a random number in [0, 1). */
-export function gapTopFor(random: number, gap: number): number {
+/**
+ * How far one gap may sit above or below the last. Gates come at an even
+ * beat, so a gap that could open anywhere asked for a climb or a dive too
+ * long to make between two gates.
+ */
+export const GAP_REACH = 150;
+
+/**
+ * Where the next gap opens, given a random number in [0, 1). With the last
+ * gap's top it opens within GAP_REACH of it, anywhere in that band with equal
+ * chance; the first gate of a run can open anywhere.
+ */
+export function gapTopFor(random: number, gap: number, prevTop?: number): number {
   const margin = 46;
-  return margin + random * (FIELD_H - gap - margin * 2);
+  const lo = margin;
+  const hi = FIELD_H - gap - margin;
+  if (prevTop === undefined) return lo + random * (hi - lo);
+  const from = Math.max(lo, prevTop - GAP_REACH);
+  const to = Math.min(hi, prevTop + GAP_REACH);
+  return from + random * (to - from);
 }
 
 /** mulberry32: small, fast, and the same sequence everywhere for the same seed. */

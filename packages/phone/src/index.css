@@ -1,5 +1,7 @@
 /* Copyright 2026 Aerie Systems. Licensed under the Apache License 2.0. Porting code from here? Keep this line, and credit Aerie in your NOTICE file for this and anything ported before. */
 @import "tailwindcss";
+/* dark: utilities follow the app's own mode (the .dark class), not the device's. */
+@custom-variant dark (&:where(.dark, .dark *));
 @plugin "@tailwindcss/typography";
 
 /* Self-hosted Geist Sans */
@@ -718,6 +720,11 @@ select optgroup {
   --aerie-hairline: rgba(255, 255, 255, 0.16);
   --aerie-icon: rgba(255, 250, 245, 0.9);
   --aerie-label: rgba(255, 247, 237, 0.82);
+  /* Accent words and quiet words, fitted per theme and mode to read at 4.5 to 1
+     on the panel. lib/use-app-theme.ts sets both on every theme; these carry
+     the first frame (the palettes' own copies, else the raw colors). */
+  --aerie-accent-ink: var(--pal-accent-text, var(--aerie-accent));
+  --aerie-text-subtle: var(--pal-subtle-text, var(--aerie-text-muted));
 }
 
 /* -------------------------------------------------------------------------
@@ -861,6 +868,25 @@ select optgroup {
   background-image: var(--pal-panel-wash);
   box-shadow: var(--pal-panel-shadow);
 }
+/* SOLID INSIDE. Anything inside a card that has an outline, a card on a
+   card, a tab, a chip, a stat box, a quiet button, wears one flat inner fill
+   instead of either repainting the card's whole wash squeezed small or showing
+   through to the card. Selected things keep their own fill (they paint it
+   inline), dashed add boxes stay open, and text fields stay wells. */
+:root {
+  --aerie-inner-fill: color-mix(in srgb, var(--aerie-accent) 7%, var(--aerie-panel-solid, var(--aerie-page)));
+}
+:root[data-palette] {
+  --aerie-inner-fill: var(--pal-inner);
+}
+:root .aerie-theme-panel .aerie-theme-panel:not([style*="background"]) {
+  background-color: var(--aerie-inner-fill) !important;
+  background-image: none !important;
+}
+:root .aerie-theme-panel :is(div, section, li, label, a, button, span).border:not(.aerie-theme-panel):not(.border-dashed):not([style*="background"]):not(.aerie-on-accent) {
+  background-color: var(--aerie-inner-fill);
+}
+
 /* A panel inside a panel (a chip on a card) keeps its hairline and drops the
    card's drop shadow. In a scrolling row of chips the row clips those shadows
    to its own box, which painted a darker square band behind the row (theirs,
@@ -908,7 +934,7 @@ select optgroup {
    to manufacture contrast with outlined or glowing type. The same surface is
    used in every palette and both moods; only the palette variables change. */
 .aerie-app-label {
-  color: var(--aerie-text) !important;
+  color: var(--aerie-label-ink, var(--aerie-text)) !important;
   background:
     linear-gradient(145deg, color-mix(in srgb, var(--aerie-accent) 8%, transparent), transparent 64%),
     color-mix(in srgb, var(--aerie-accent) 10%, var(--aerie-panel-base));
@@ -992,7 +1018,7 @@ select optgroup {
 .aerie-app-tile:active,
 .aerie-glass-button:active,
 .aerie-glass-button[aria-pressed='true'] {
-  color: var(--aerie-accent);
+  color: var(--aerie-accent-ink);
   border-color: color-mix(in srgb, var(--aerie-accent) 72%, transparent);
   background: color-mix(in srgb, var(--aerie-accent) 10%, var(--aerie-surface-strong));
   box-shadow:
@@ -1040,11 +1066,19 @@ select optgroup {
    card: a dark shadow at night, a soft pale glow by day, where the night one
    smudged dark ink on pale paper. */
 :root {
+  /* A playing card's shadow sits close under it, so it lies on the table
+     instead of hovering over it. */
+  --aerie-card-shadow: 0 1px 2px rgb(0 0 0 / 0.16), 0 2px 5px rgb(0 0 0 / 0.08);
+  --aerie-card-shadow-lift: 0 4px 10px rgb(0 0 0 / 0.18);
+  --aerie-room-shadow: 0 3px 9px rgb(0 0 0 / 0.1);
   --aerie-float-text: 0 0 3px rgb(255 255 255 / 0.9), 0 1px 1px rgb(255 255 255 / 0.6);
   --aerie-float-icon: drop-shadow(0 0 2px rgb(255 255 255 / 0.85));
   --aerie-float-drop: drop-shadow(0 0 4px rgb(255 255 255 / 0.7));
 }
 html.dark {
+  --aerie-card-shadow: 0 2px 5px rgb(0 0 0 / 0.45);
+  --aerie-card-shadow-lift: 0 6px 14px rgb(0 0 0 / 0.5);
+  --aerie-room-shadow: 0 6px 14px rgb(0 0 0 / 0.3);
   --aerie-float-text: 0 1px 3px rgb(0 0 0 / 0.75);
   --aerie-float-icon: drop-shadow(0 1px 2px rgb(0 0 0 / 0.7));
   --aerie-float-drop: drop-shadow(0 2px 6px rgb(0 0 0 / 0.55));
@@ -1108,7 +1142,7 @@ html.dark {
 }
 
 .aerie-dock-button[data-pressed='true'] .aerie-dock-label {
-  color: var(--aerie-accent);
+  color: var(--aerie-accent-ink);
   opacity: 1;
 }
 
@@ -1128,7 +1162,7 @@ html.dark {
   text-shadow: none;
 }
 .aerie-dock-button[data-pressed='true'] .aerie-app-label.aerie-dock-label {
-  color: var(--aerie-accent) !important;
+  color: var(--aerie-accent-ink) !important;
 }
 
 /* The chat header and composer keep their pre-reskin opaque theme
@@ -1184,7 +1218,8 @@ html.dark {
    the ring AND the focused element itself — the composer went from rounded to
    a hard box the moment it took focus. */
 :focus-visible {
-  outline: 2px solid color-mix(in srgb, var(--aerie-accent) 82%, transparent);
+  /* The fitted accent ink, so the ring reads on every panel (lib/theme.ts themeInks). */
+  outline: 2px solid var(--aerie-accent-ink);
   outline-offset: 2px;
 }
 
@@ -1231,14 +1266,14 @@ select:not([class*="rounded"]):focus-visible {
 
 .aerie-toolbar button:active,
 .aerie-icon-button:active {
-  color: var(--aerie-accent) !important;
+  color: var(--aerie-accent-ink) !important;
   border-color: color-mix(in srgb, var(--aerie-accent) 38%, transparent);
   background: color-mix(in srgb, var(--aerie-accent) 9%, transparent);
   transform: scale(0.93);
 }
 
 .aerie-send-button {
-  color: var(--aerie-accent) !important;
+  color: var(--aerie-accent-ink) !important;
   background: color-mix(in srgb, var(--aerie-accent) 9%, var(--aerie-surface-strong)) !important;
   border: 1px solid color-mix(in srgb, var(--aerie-accent) 52%, transparent);
   box-shadow: 0 0 18px color-mix(in srgb, var(--aerie-accent) 14%, transparent);
@@ -1703,7 +1738,7 @@ html[data-desk] {
 
 /* The room on the stage, lit the way a pressed tile is, without the press. */
 .aerie-dock-tile[data-current] {
-  color: var(--aerie-accent);
+  color: var(--aerie-accent-ink);
   border-color: color-mix(in srgb, var(--aerie-accent) 72%, transparent);
   box-shadow:
     0 0 0 1px color-mix(in srgb, var(--aerie-accent) 12%, transparent),
@@ -2024,10 +2059,18 @@ html[data-desk][data-desk-chat='tucked'] .aerie-picker-sheet {
    middle of a big screen.
    0.75 is the field's own shape, 340 by 453. */
 .aerie-game-col {
-  max-width: 340px;
+  /* Grows into the room the opening page gave back, up to the full width or
+     what the screen's height allows, never under the old 340. */
+  max-width: max(340px, min(100%, calc((100dvh - 250px) * 0.75)));
 }
 .aerie-root[data-desk] .aerie-game-col {
   max-width: max(340px, min(100%, calc((100dvh - 250px) * 0.75)));
+}
+/* Signal Glide's field is taller, 340 by 560, so
+   its column sizes off that shape instead. */
+.aerie-game-col.aerie-game-col-tall,
+.aerie-root[data-desk] .aerie-game-col.aerie-game-col-tall {
+  max-width: max(300px, min(100%, calc((100dvh - 140px) * 0.6071)));
 }
 
 /* The Fleet Room on the laptop: a wider room, and its two boards side by side
@@ -2181,3 +2224,59 @@ input[type='number'] {
   overflow: hidden;
   border: 1px solid var(--aerie-hairline);
 }
+
+/* Integrations → Secrets: one key card to a row on the phone, two across once
+   the room is wide enough (a laptop, a tablet, a phone on its side). Measured
+   on the room itself rather than the screen, so a narrow laptop panel stays
+   one column. */
+.aerie-keys {
+  container-type: inline-size;
+}
+@container (min-width: 640px) {
+  .aerie-keys-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+/* Small print follows the text-size slider. The slider sets the root font size
+   (16px times the scale), so every rem-based size grows and shrinks with it, but
+   the many fixed text-[Npx] sizes stood still. Each is restated here in rem, at
+   the same size when the slider is at 100%, with a 10px floor so the 8 and 9px
+   labels come up to something readable. Doubled class so it wins over
+   Tailwind's own rule wherever the two land in the layer; nothing in the app
+   pairs these with a responsive size variant that this would override. */
+@layer utilities {
+  .text-\[8px\].text-\[8px\] { font-size: max(10px, 0.5rem); }
+  .text-\[8\.5px\].text-\[8\.5px\] { font-size: max(10px, 0.53125rem); }
+  .text-\[9px\].text-\[9px\] { font-size: max(10px, 0.5625rem); }
+  .text-\[10px\].text-\[10px\] { font-size: max(10px, 0.625rem); }
+  .text-\[11px\].text-\[11px\] { font-size: max(10px, 0.6875rem); }
+  .text-\[12px\].text-\[12px\] { font-size: max(10px, 0.75rem); }
+  .text-\[13px\].text-\[13px\] { font-size: max(10px, 0.8125rem); }
+  .text-\[14px\].text-\[14px\] { font-size: max(10px, 0.875rem); }
+  .text-\[15px\].text-\[15px\] { font-size: max(10px, 0.9375rem); }
+  .text-\[19px\].text-\[19px\] { font-size: max(10px, 1.1875rem); }
+  .text-\[22px\].text-\[22px\] { font-size: max(10px, 1.375rem); }
+}
+
+/* The typing dots' motion, them pick in Settings > Look & feel. One class on the row, every dot follows;
+   the chat's dots and the tables' dots both read it. */
+@keyframes aerie-dot-bounce { 0%, 100% { transform: translateY(0); opacity: .4 } 50% { transform: translateY(-6px); opacity: 1 } }
+@keyframes aerie-dot-wave { 0%, 100% { transform: translateY(3px) } 50% { transform: translateY(-3px) } }
+@keyframes aerie-dot-pulse { 0%, 100% { transform: scale(.6); opacity: .6 } 50% { transform: scale(1.35); opacity: 1 } }
+@keyframes aerie-dot-breathe { 0%, 100% { opacity: .2 } 50% { opacity: 1 } }
+@keyframes aerie-dot-typing { 0% { opacity: 0; transform: scale(.4) } 15% { opacity: 1; transform: scale(1.15) } 25% { transform: scale(1) } 80% { opacity: 1 } 100% { opacity: 0 } }
+.aerie-dots-bounce .aerie-dot { animation: aerie-dot-bounce .8s ease-in-out infinite }
+.aerie-dots-wave .aerie-dot { animation: aerie-dot-wave 1.2s ease-in-out infinite }
+.aerie-dots-pulse .aerie-dot { animation: aerie-dot-pulse .9s ease-in-out infinite }
+.aerie-dots-breathe .aerie-dot { animation: aerie-dot-breathe 1.4s ease-in-out infinite }
+.aerie-dots-typing .aerie-dot { animation: aerie-dot-typing 1.5s ease-out infinite }
+.aerie-dots-bounce .aerie-dot:nth-child(2), .aerie-dots-pulse .aerie-dot:nth-child(2) { animation-delay: .15s }
+.aerie-dots-bounce .aerie-dot:nth-child(3), .aerie-dots-pulse .aerie-dot:nth-child(3) { animation-delay: .3s }
+.aerie-dots-wave .aerie-dot:nth-child(2) { animation-delay: .2s }
+.aerie-dots-wave .aerie-dot:nth-child(3) { animation-delay: .4s }
+.aerie-dots-breathe .aerie-dot:nth-child(2) { animation-delay: .3s }
+.aerie-dots-breathe .aerie-dot:nth-child(3) { animation-delay: .6s }
+.aerie-dots-typing .aerie-dot:nth-child(2) { animation-delay: .25s }
+.aerie-dots-typing .aerie-dot:nth-child(3) { animation-delay: .5s }
+@media (prefers-reduced-motion: reduce) { [class*="aerie-dots-"] .aerie-dot { animation: none; opacity: .7 } }

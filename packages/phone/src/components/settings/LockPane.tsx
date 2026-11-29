@@ -111,7 +111,7 @@ export function LockPane({ s }: { s: SettingsState }) {
                     onThemeChange({ lockScreenWallpaper: undefined })
                   }
                   className="text-[10px] font-bold uppercase tracking-widest transition-colors opacity-80 hover:opacity-100"
-                  style={{ color: colors.accent }}
+                  style={{ color: colors.accentInk }}
                 >
                   Reset Lock Screen
                 </button>

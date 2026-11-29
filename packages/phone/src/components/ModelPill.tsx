@@ -402,7 +402,7 @@ export function ModelPill({ themeConfig, themeMode, threadModel }: ModelPillProp
           <span className="block text-sm font-medium">{label}</span>
           {hint && <span className={cn('block text-[10px]', colors.textMuted)}>{hint}</span>}
         </span>
-        {active && <span style={{ color: colors.accent }}>✓</span>}
+        {active && <span style={{ color: colors.accentInk }}>✓</span>}
       </button>
     );
   }
@@ -589,7 +589,7 @@ export function ModelPill({ themeConfig, themeMode, threadModel }: ModelPillProp
                   </div>
                 )}
                 {loadState === 'error' && (
-                  <div className="py-6 text-center text-xs" style={{ color: colors.accent, opacity: 0.8 }}>
+                  <div className="py-6 text-center text-xs" style={{ color: colors.accentInk, opacity: 0.8 }}>
                     Could not load models.
                   </div>
                 )}
@@ -606,7 +606,7 @@ export function ModelPill({ themeConfig, themeMode, threadModel }: ModelPillProp
                       <button onClick={() => toggleFav(key)} className="p-1.5 shrink-0">
                         <Star
                           size={13}
-                          style={{ color: isFav ? colors.accent : 'rgba(127,127,127,0.5)' }}
+                          style={{ color: isFav ? colors.accentInk : 'rgba(127,127,127,0.5)' }}
                           fill={isFav ? colors.accent : 'none'}
                         />
                       </button>
@@ -665,7 +665,7 @@ export function ModelPill({ themeConfig, themeMode, threadModel }: ModelPillProp
                       </button>
                       <span
                         className={cn('flex-1 text-[10px] leading-tight', colors.textMuted)}
-                        style={draftError ? { color: colors.accent } : undefined}
+                        style={draftError ? { color: colors.accentInk } : undefined}
                       >
                         {draftError || 'Spelled the way the provider spells it. Nothing here checks it.'}
                       </span>

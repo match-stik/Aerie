@@ -8,6 +8,7 @@ import {
   dayKey,
   difficultyFor,
   gapTopFor,
+  GAP_REACH,
   hitsBounds,
   hitsGate,
   isCleanPass,
@@ -98,4 +99,20 @@ test('trails unlock by best score, and a run reports only what it opened', () =>
   assert.deepStrictEqual(unlockedTrails(50), ['spark', 'comet', 'ribbon']);
   assert.deepStrictEqual(newlyUnlocked(19, 55).map((t) => t.id), ['comet', 'ribbon']);
   assert.deepStrictEqual(newlyUnlocked(55, 60), []);
+});
+
+test('each gap opens within reach of the last, so no climb between two gates is too long', () => {
+  const gap = difficultyFor(1).gap;
+  let prev = gapTopFor(0.5, gap);
+  let widest = 0;
+  for (let i = 0; i < 2000; i++) {
+    const r = (Math.sin(i * 12.9898) * 43758.5453) % 1;
+    const top = gapTopFor(Math.abs(r), gap, prev);
+    assert.ok(top > 0 && top + gap < FIELD_H);
+    widest = Math.max(widest, Math.abs(top - prev));
+    prev = top;
+  }
+  assert.ok(widest <= GAP_REACH, `a gap moved ${widest}`);
+  // The control: with no last gap, the same draws can move much further.
+  assert.ok(Math.abs(gapTopFor(0.99, gap) - gapTopFor(0.01, gap)) > GAP_REACH);
 });

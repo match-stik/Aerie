@@ -16,6 +16,7 @@ import { TableTalk } from './TableTalk';
 import { useHouseRoster } from '../../lib/house';
 import type { ResolvedThemeColors, ThemeColors } from '../../lib/theme';
 import { cn } from '../../lib/utils';
+import { firstWreck, wreckLine } from './fleet-lounge';
 
 /** Their person's side is 'owner'; the backend never sends a person's name here. */
 type Turn = 'owner' | 'companions';
@@ -204,7 +205,7 @@ function FleetRoomMark({ accent }: { accent: string }) {
   );
 }
 
-function SeafloorLounge({ sunk, total }: { sunk: number; total: number }) {
+function SeafloorLounge({ sunk, total, wreck }: { sunk: number; total: number; wreck: string | null }) {
   return (
     <div
       className="relative h-24 overflow-hidden rounded-[var(--shape-control)] border"
@@ -233,7 +234,7 @@ function SeafloorLounge({ sunk, total }: { sunk: number; total: number }) {
         <div>
           <div className="text-[10px] font-semibold uppercase tracking-[.22em]" style={{ color: PANEL_TEXT_MUTED }}>Seafloor Lounge</div>
           <div className="mt-1 text-sm" style={{ color: PANEL_TEXT }}>{sunk ? `${sunk} hull${sunk === 1 ? '' : 's'} checked in` : 'Table is still set'}</div>
-          <div className="mt-1 text-[8px] uppercase tracking-[.18em]" style={{ color: PANEL_TEXT_MUTED }}>Reserved for the first hull down</div>
+          {wreck && <div className="mt-1 text-[8px] uppercase tracking-[.18em]" style={{ color: PANEL_TEXT_MUTED }}>{wreck}</div>}
         </div>
         <div
           className="rounded-[var(--shape-control)] border px-3 py-1 text-xs tabular-nums"
@@ -795,7 +796,7 @@ export function BattleshipGame({
           ))}
         </div>
 
-        <div data-board="lounge"><SeafloorLounge sunk={sunkCount} total={game.enemyFleet.length} /></div>
+        <div data-board="lounge"><SeafloorLounge sunk={sunkCount} total={game.enemyFleet.length} wreck={wreckLine(firstWreck(game.playerShots))} /></div>
 
         <div data-board="waters">
         <OceanBoard

@@ -142,7 +142,7 @@ export function CcPets({ themeConfig, themeMode }: CcSubPageProps) {
                 <span className={cn('text-xs ml-1', colors.textMuted)}>
                   {item.name} ({item.type === 'medication' ? item.frequency : item.event_type})
                 </span>
-                <div className="text-[11px]" style={{ color: item.overdue ? colors.accent : undefined, opacity: item.overdue ? 0.9 : 1 }}>
+                <div className="text-[11px]" style={{ color: item.overdue ? colors.accentInk : undefined, opacity: item.overdue ? 0.9 : 1 }}>
                   {item.overdue ? 'Overdue' : item.isToday ? 'Today' : item.due}
                 </div>
               </div>

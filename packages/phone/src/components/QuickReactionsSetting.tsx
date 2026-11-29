@@ -4,7 +4,7 @@
 // picker uses; the next slot is chosen for their person so their person can fill all five in a
 // row. Custom emojis work too.
 import React, { useState } from 'react';
-import { cn } from '../lib/utils';
+import { cn, withAlpha } from '../lib/utils';
 import { ThemeColors } from '../lib/theme';
 import { CustomEmoji, EmojiPack } from '../types';
 import { EmojiBrowser, ReactionGlyph } from './EmojiBrowser';
@@ -50,7 +50,7 @@ export function QuickReactionsSetting({ colors, value, customEmojis, emojiPacks,
                   'flex items-center justify-center w-11 h-11 rounded-2xl border text-2xl leading-none transition-all duration-300',
                   active ? 'border-transparent' : cn(colors.panelBorder),
                 )}
-                style={active ? { background: `${colors.accent}25`, borderColor: colors.accent } : undefined}
+                style={active ? { background: withAlpha(colors.accent, 0.15), borderColor: colors.accent } : undefined}
                 title={active ? 'Pick its replacement below' : 'Change this one'}
               >
                 <ReactionGlyph text={emoji} customEmojis={customEmojis} />
@@ -72,7 +72,7 @@ export function QuickReactionsSetting({ colors, value, customEmojis, emojiPacks,
           <button
             type="button"
             onClick={() => { onChange([...DEFAULT_QUICK_REACTIONS]); setSlot(null); }}
-            className={cn('text-[10px] uppercase tracking-wider font-bold opacity-70 hover:opacity-100', colors.textMuted)}
+            className={cn('text-[10px] uppercase tracking-wider font-bold hover:opacity-100', colors.textSubtle)}
           >
             Back to the usual five
           </button>

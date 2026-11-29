@@ -3,7 +3,7 @@ import React, { useCallback, useRef, useState } from 'react';
 import { Inbox, Loader2, Check, AlertCircle, Copy, Upload } from 'lucide-react';
 import { AppShell } from './AppShell';
 import { ThemeConfig } from '../lib/theme';
-import { cn } from '../lib/utils';
+import { cn, withAlpha } from '../lib/utils';
 import { Paginator, usePaged } from './Paginator';
 import { apiFetch } from '../aerie';
 
@@ -82,6 +82,8 @@ export function InboxApp({ onClose, themeConfig, themeMode, embedded }: InboxApp
           throw new Error(`Too big for the Inbox (${(file.size / 1024 / 1024).toFixed(1)} MB; it takes 10 MB). A chat export goes in Memory, Import.`);
         }
         const form = new FormData();
+        // Kept: a drop is handed over on purpose, so Clear unused never takes it.
+        form.append('keep', '1');
         form.append('file', file, file.name);
         const res = await apiFetch('/api/files', { method: 'POST', body: form });
         if (!res.ok) {
@@ -157,10 +159,10 @@ export function InboxApp({ onClose, themeConfig, themeMode, embedded }: InboxApp
         )}
         style={{
           borderColor: dragging ? colors.accent : undefined,
-          background: dragging ? `${colors.accent}12` : undefined,
+          background: dragging ? withAlpha(colors.accent, 0.07) : undefined,
         }}
       >
-        <Upload size={26} style={{ color: colors.accent }} />
+        <Upload size={26} style={{ color: colors.accentInk }} />
         <p className={cn('text-sm font-medium', colors.textMain)}>Drop a file to your companion</p>
         <p className={cn('text-xs', colors.textMuted)}>
           Tap to choose, or drag one in. Lands whole — nothing re-encoded, nothing flattened.
@@ -185,10 +187,10 @@ export function InboxApp({ onClose, themeConfig, themeMode, embedded }: InboxApp
             >
               <div className="flex items-center gap-2">
                 {d.status === 'uploading' && (
-                  <Loader2 size={14} className="animate-spin shrink-0" style={{ color: colors.accent }} />
+                  <Loader2 size={14} className="animate-spin shrink-0" style={{ color: colors.accentInk }} />
                 )}
                 {d.status === 'done' && (
-                  <Check size={14} className="shrink-0" style={{ color: colors.accent }} />
+                  <Check size={14} className="shrink-0" style={{ color: colors.accentInk }} />
                 )}
                 {d.status === 'error' && <AlertCircle size={14} className="shrink-0 text-red-500" />}
                 <span className={cn('flex-1 truncate text-xs font-medium', colors.textMain)}>{d.name}</span>
@@ -205,7 +207,7 @@ export function InboxApp({ onClose, themeConfig, themeMode, embedded }: InboxApp
                 >
                   <code className={cn('flex-1 truncate text-[10px]', colors.textMuted)}>{d.path}</code>
                   {copied === d.id ? (
-                    <Check size={11} className="shrink-0" style={{ color: colors.accent }} />
+                    <Check size={11} className="shrink-0" style={{ color: colors.accentInk }} />
                   ) : (
                     <Copy size={11} className={cn('shrink-0', colors.textMuted)} />
                   )}

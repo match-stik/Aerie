@@ -2,7 +2,7 @@
 import { useState, useEffect, useRef, useCallback } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import { Box, ChevronLeft, Play, Trash2, Code, Eye } from 'lucide-react';
-import { cn } from '../lib/utils';
+import { cn, withAlpha } from '../lib/utils';
 import { useBackHandler } from '../lib/use-back-handler';
 import { Paginator, usePaged } from './Paginator';
 import type { ThemeConfig } from '../lib/theme';
@@ -156,7 +156,7 @@ export function ArtifactsApp({ onClose, themeConfig, themeMode }: ArtifactsAppPr
         >
           <ChevronLeft className="h-5 w-5" />
         </button>
-        <Box className="h-5 w-5" style={{ color: colors.accent }} />
+        <Box className="h-5 w-5" style={{ color: colors.accentInk }} />
         <h1 className={cn("text-lg font-semibold flex-1", colors.textMain)}>
           {view === 'list' ? 'Artifacts' : selectedArtifact?.name || 'Artifact'}
         </h1>
@@ -172,7 +172,7 @@ export function ArtifactsApp({ onClose, themeConfig, themeMode }: ArtifactsAppPr
             <button
               onClick={() => deleteArtifact(selectedArtifact.id)}
               className="p-2 rounded-full transition-colors hover:opacity-80"
-              style={{ color: colors.accent }}
+              style={{ color: colors.accentInk }}
               title="Delete"
             >
               <Trash2 className="h-5 w-5" />
@@ -188,7 +188,7 @@ export function ArtifactsApp({ onClose, themeConfig, themeMode }: ArtifactsAppPr
             Loading…
           </div>
         ) : error ? (
-          <div className={cn('m-4 rounded-2xl border p-4 text-sm', colors.panelBg, colors.panelBorder)} style={{ color: colors.accent }}>{error}</div>
+          <div className={cn('m-4 rounded-2xl border p-4 text-sm', colors.panelBg, colors.panelBorder)} style={{ color: colors.accentInk }}>{error}</div>
         ) : view === 'list' ? (
           <div className="p-4 space-y-3">
             {artifacts.length === 0 ? (
@@ -218,9 +218,9 @@ export function ArtifactsApp({ onClose, themeConfig, themeMode }: ArtifactsAppPr
                     ) : (
                       <div
                         className="w-12 h-12 rounded-lg flex items-center justify-center"
-                        style={{ backgroundColor: colors.accent + '22' }}
+                        style={{ backgroundColor: withAlpha(colors.accent, 0.13) }}
                       >
-                        <Box className="h-6 w-6" style={{ color: colors.accent }} />
+                        <Box className="h-6 w-6" style={{ color: colors.accentInk }} />
                       </div>
                     )}
                     <div className="flex-1 min-w-0">

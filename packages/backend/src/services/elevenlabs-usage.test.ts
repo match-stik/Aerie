@@ -1,7 +1,7 @@
 // Copyright 2026 Aerie Systems. Licensed under the Apache License 2.0. Porting code from here? Keep this line, and credit Aerie in your NOTICE file for this and anything ported before.
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { parseElevenLabsSubscription } from './elevenlabs-usage.js';
+import { parseElevenLabsSubscription, parseElevenLabsVoices } from './elevenlabs-usage.js';
 
 test('parses a normal subscription payload', () => {
   const usage = parseElevenLabsSubscription({
@@ -35,4 +35,25 @@ test('overage never reports negative remaining and caps percent', () => {
   });
   assert.equal(usage.remaining, 0);
   assert.equal(usage.usedPercent, 100);
+});
+
+test('reads the voice list by name, with labels as a description', () => {
+  const voices = parseElevenLabsVoices({
+    voices: [
+      { voice_id: 'b2', name: 'Willow', category: 'cloned', labels: { accent: 'british', gender: 'male' }, preview_url: 'https://cdn.example/w.mp3' },
+      { voice_id: 'a1', name: 'Birch', category: 'premade', labels: {}, preview_url: 'http://insecure.example/b.mp3' },
+      { name: 'no id' },
+      null,
+    ],
+  });
+  assert.deepEqual(voices.map((v) => v.id), ['a1', 'b2']);
+  assert.equal(voices[1].description, 'british, male');
+  assert.equal(voices[1].previewUrl, 'https://cdn.example/w.mp3');
+  assert.equal(voices[0].previewUrl, null);
+  assert.equal(voices[0].description, null);
+});
+
+test('an empty or odd voices answer is an empty list', () => {
+  assert.deepEqual(parseElevenLabsVoices({}), []);
+  assert.deepEqual(parseElevenLabsVoices({ voices: 'nope' }), []);
 });

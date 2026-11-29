@@ -24,23 +24,20 @@ export type {
 } from './types.js';
 
 export { ApiRouterRuntime, type ApiRouterOptions, type ConversationMessage, type HistoryLoader, type ToolExecutor } from './api-router.js';
-export { CodexRuntime, type CodexRuntimeOptions } from './codex.js';
 export { InteractiveCodexRuntime, type CodexDaemonRuntimeOptions } from './codex-daemon.js';
 export { InteractiveCliRuntime, type InteractiveCliOptions } from '../heartbeat/runtime.js';
 
 import { ApiRouterRuntime, type ApiRouterOptions } from './api-router.js';
-import { CodexRuntime, type CodexRuntimeOptions } from './codex.js';
 import { InteractiveCodexRuntime, type CodexDaemonRuntimeOptions } from './codex-daemon.js';
 import { InteractiveCliRuntime, type InteractiveCliOptions } from '../heartbeat/runtime.js';
 import type { AgentRuntime } from './types.js';
 import { getAvailableProviders, loadProviderConfig } from '../router.js';
-import { isCodexLoggedIn } from '../auth/codex-oauth.js';
 import { isClaudeModelId, isCodexModelId } from '../agent/agent-route-selection.js';
 
-/** Known Codex model prefixes from pi-ai's openai-codex registry. */
+/** Known Codex model prefixes. */
 const CODEX_MODEL_PREFIXES = ['gpt-5.', 'gpt-5.1', 'gpt-5.2', 'gpt-5.3', 'gpt-5.4', 'gpt-5.5'];
 
-/** Check if a model ID should route through the CodexRuntime. */
+/** Check if a model ID is a Codex model (which only the Codex lane runs). */
 function isCodexModel(model: string, provider?: string): boolean {
   // The selected model is more specific than the house-wide provider. Wakes
   // can deliberately choose Claude while the interactive lane's provider is
@@ -57,7 +54,6 @@ function isCodexModel(model: string, provider?: string): boolean {
  * - 'cli' → Interactive Claude Code heartbeat session (subscription lane)
  * - 'codex-cli' → Interactive Codex daemon session (warm ChatGPT lane)
  * - 'api' → Multi-provider router (any provider, limited features)
- * - 'codex' → Codex runtime (pi-ai Responses API, stateless)
  * - 'auto' → warm CLI if Claude, Codex if codex model, router otherwise
  * - 'sdk' → retired (Jul 22, 2026); resolves to the warm CLI lane
  */
@@ -67,7 +63,6 @@ export async function createRuntime(
   routerOptions?: ApiRouterOptions,
   opts?: {
     provider?: string;
-    codexOptions?: CodexRuntimeOptions;
     codexDaemonOptions?: CodexDaemonRuntimeOptions;
     cliOptions?: InteractiveCliOptions;
   },
@@ -90,10 +85,12 @@ export async function createRuntime(
     });
   }
 
-  // Codex models go through CodexRuntime (SDK/pi-ai) when not using CLI daemon
-  if (isCodexModel(model, opts?.provider) && isCodexLoggedIn()) {
-    // Strip codex/ prefix if present
-    return new CodexRuntime(opts?.codexOptions);
+  // A Codex model only ever runs in the warm Codex lane, the real codex
+  // program on its own sign-in. The house's own ChatGPT login and the
+  // stateless Responses-API runtime that used it came out on Nov 29 2026
+  // (side-door fix 3, theirs: 'Both in'), so there is no second road to fall to.
+  if (isCodexModel(model, opts?.provider)) {
+    throw new Error(`${model} is a Codex model and runs only in the Codex lane (routing codex-cli)`);
   }
 
   // 'sdk' is the retired metered Agent SDK lane — Claude models ride the

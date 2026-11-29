@@ -19,10 +19,11 @@ test('comparison is numeric, not by text', () => {
 
 test('the newer settings stay off on this box today and turn on at their versions', async () => {
   const { newerCliSettings } = await import('./provision.js');
-  assert.deepEqual(newerCliSettings([2, 1, 280]), { gateBlocks: false, idleCompactionOff: false, denyInsteadOfPrompting: false });
-  assert.deepEqual(newerCliSettings([2, 1, 295]), { gateBlocks: true, idleCompactionOff: false, denyInsteadOfPrompting: false });
-  assert.deepEqual(newerCliSettings([2, 1, 299]), { gateBlocks: true, idleCompactionOff: true, denyInsteadOfPrompting: false });
-  assert.deepEqual(newerCliSettings([2, 1, 318]), { gateBlocks: true, idleCompactionOff: true, denyInsteadOfPrompting: false });
-  assert.deepEqual(newerCliSettings([2, 1, 319]), { gateBlocks: true, idleCompactionOff: true, denyInsteadOfPrompting: true });
-  assert.deepEqual(newerCliSettings(null), { gateBlocks: false, idleCompactionOff: false, denyInsteadOfPrompting: false });
+  assert.deepEqual(newerCliSettings([2, 1, 280]), { gateBlocks: false, idleCompactionOff: false, denyInsteadOfPrompting: false, precomputeCompaction: false });
+  assert.deepEqual(newerCliSettings([2, 1, 295]), { gateBlocks: true, idleCompactionOff: false, denyInsteadOfPrompting: false, precomputeCompaction: false });
+  assert.deepEqual(newerCliSettings([2, 1, 299]), { gateBlocks: true, idleCompactionOff: true, denyInsteadOfPrompting: false, precomputeCompaction: false });
+  assert.deepEqual(newerCliSettings([2, 1, 318]), { gateBlocks: true, idleCompactionOff: true, denyInsteadOfPrompting: false, precomputeCompaction: false });
+  assert.deepEqual(newerCliSettings([2, 1, 319]), { gateBlocks: true, idleCompactionOff: true, denyInsteadOfPrompting: true, precomputeCompaction: false });
+  assert.deepEqual(newerCliSettings(null), { gateBlocks: false, idleCompactionOff: false, denyInsteadOfPrompting: false, precomputeCompaction: false });
+  assert.deepEqual(newerCliSettings([2, 1, 330]), { gateBlocks: true, idleCompactionOff: true, denyInsteadOfPrompting: true, precomputeCompaction: true });
 });

@@ -109,11 +109,11 @@ export function GalleryPanel({
         <div className="flex items-center justify-between mb-2">
           <div className="flex items-center gap-2">
             <label className={cn("text-xs font-medium uppercase tracking-wide", colors.textMuted)}>History ({history.length})</label>
-            <button onClick={() => setShowFolders(!showFolders)} className={cn("p-1 rounded", showFolders ? "" : colors.textMuted)} style={showFolders ? { color: colors.accent } : undefined}>
+            <button onClick={() => setShowFolders(!showFolders)} className={cn("p-1 rounded", showFolders ? "" : colors.textMuted)} style={showFolders ? { color: colors.accentInk } : undefined}>
               <Folder className="w-3.5 h-3.5" />
             </button>
             {usedRefs.length > 0 && (
-              <button onClick={() => setShowRefFilter(!showRefFilter)} className={cn("p-1 rounded", showRefFilter ? "" : colors.textMuted)} style={showRefFilter ? { color: colors.accent } : undefined}>
+              <button onClick={() => setShowRefFilter(!showRefFilter)} className={cn("p-1 rounded", showRefFilter ? "" : colors.textMuted)} style={showRefFilter ? { color: colors.accentInk } : undefined}>
                 <Users className="w-3.5 h-3.5" />
               </button>
             )}
@@ -376,7 +376,7 @@ export function GalleryPanel({
                     </button>
                   )}
                 </div>
-                <p className="text-xs opacity-60 uppercase tracking-wide mt-1">
+                <p className="text-xs text-[var(--aerie-text-subtle)] uppercase tracking-wide mt-1">
                   {viewingImage.backend} · {viewingImage.model.split('/').pop()}
                   {viewingImage.aspectRatio && ` · ${viewingImage.aspectRatio}`}
                   {viewingImage.references?.length ? ` · refs: ${viewingImage.references.join(', ')}` : ''}

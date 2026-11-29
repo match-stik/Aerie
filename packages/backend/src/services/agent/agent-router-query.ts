@@ -257,13 +257,6 @@ export async function processViaRouter(
 
   const runtime = await createRuntime(routing, effectiveModel, routerOptions, {
     provider: effectiveProvider,
-    codexOptions: {
-      loadHistory: historyLoader,
-      threadId,
-      historyLimit: 50,
-      tools: routerTools,
-      executeTool: guardedExecuteTool,
-    },
     codexDaemonOptions: {
       model: effectiveModel,  // Pass model to Codex CLI daemon
       // The house rules first, then the thought card. Both lanes now know the

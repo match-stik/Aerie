@@ -115,6 +115,9 @@ router.get('/threads/:id/export', (req, res) => {
     if (!thread) { res.status(404).json({ error: 'Thread not found' }); return; }
     const { from, to } = exportBounds(req.query);
     const zip = req.query.format === 'zip';
+    // ?text=md writes the conversation as Markdown, conversation.md in a zip
+    // with every picture embedded where it was sent.
+    const markdown = req.query.text === 'md';
     const config = getAerieConfig();
     const day = new Date().toISOString().slice(0, 10);
     const slug = String(thread.name || 'thread').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 40) || 'thread';
@@ -124,13 +127,15 @@ router.get('/threads/:id/export', (req, res) => {
     const opts = {
       userName: config.identity.user_name || 'You',
       companionsName: config.identity.companion_name || 'Companions',
-      origin, from, to,
+      origin, from, to, markdown,
     };
-    const heading = `${thread.name || 'Thread'} - exported ${new Date().toLocaleString('en-US')}\n\n`;
+    const heading = markdown
+      ? `# ${thread.name || 'Thread'}\n\n*Exported ${new Date().toLocaleString('en-US')}*\n\n`
+      : `${thread.name || 'Thread'} - exported ${new Date().toLocaleString('en-US')}\n\n`;
 
     if (!zip) {
-      res.setHeader('Content-Type', 'text/plain; charset=utf-8');
-      res.setHeader('Content-Disposition', `attachment; filename="${base}.txt"`);
+      res.setHeader('Content-Type', markdown ? 'text/markdown; charset=utf-8' : 'text/plain; charset=utf-8');
+      res.setHeader('Content-Disposition', `attachment; filename="${base}.${markdown ? 'md' : 'txt'}"`);
       res.write(heading);
       writeThreadExport(thread.id, opts, (chunk) => { res.write(chunk); });
       res.end();
@@ -141,7 +146,7 @@ router.get('/threads/:id/export', (req, res) => {
     const parts: string[] = [heading];
     writeThreadExport(thread.id, { ...opts, onFile: (f) => files.push(f) }, (chunk) => { parts.push(chunk); });
     const archive = new yazl.ZipFile();
-    archive.addBuffer(Buffer.from(parts.join(''), 'utf8'), 'conversation.txt', { compress: true });
+    archive.addBuffer(Buffer.from(parts.join(''), 'utf8'), markdown ? 'conversation.md' : 'conversation.txt', { compress: true });
     for (const f of files) archive.addFile(f.path, f.name, { compress: false });
     archive.end();
     res.setHeader('Content-Type', 'application/zip');

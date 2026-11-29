@@ -15,7 +15,7 @@ import { ChatInput } from './components/ChatInput';
 import { Message, AppTheme, ContactProfile, AppSettings, CustomEmoji } from './types';
 import { Loader2, Smartphone, Search, X, Star, Settings, ChevronLeft, ChevronDown, Download, Square, Sun, Moon, Wifi, WifiOff, TreePine } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
-import { cn, haptic } from './lib/utils';
+import { cn, haptic, withAlpha } from './lib/utils';
 import { SettingsDashboard } from './components/SettingsDashboard';
 import { ContactInfo } from './components/ContactInfo';
 import { LockScreen } from './components/LockScreen';
@@ -113,7 +113,7 @@ import { homeClockLookOf, lockClockAtOf, lockFaceOf, lockHiddenOf, lockPositionO
 import { lockSpotsOf } from './lib/lock-grid';
 import { useLockUnread } from './aerie/lock-unread';
 import { homePlacesOf, deskPlacesOf, homeClockSizeOf, homeWidgetsOf, homeCardStyleOf, homeWeatherLookOf } from './lib/home-widgets';
-import { bubbleInks, bubbleLookOf, mixHex } from './lib/bubble-look';
+import { bubbleInks, bubbleLookOf, inkOn, mixHex } from './lib/bubble-look';
 import { drawerLookOf } from './lib/drawer-look';
 import { bodyStack, fontsOf, titleStack } from './lib/fonts';
 import { layoutGap } from './lib/layout-gap';
@@ -837,6 +837,17 @@ export default function App() {
     }
   };
 
+  // Back to chat from a table on the laptop lands on the newest line, the way
+  // going back to the table does. The chat was kept laid
+  // out underneath, but whatever arrived meanwhile sat below the fold.
+  useEffect(() => {
+    if (!tableOnDesk || !sideTalk.showChat) return;
+    scrollToBottom(true, true);
+    const later = window.setTimeout(() => scrollToBottom(true, true), 150);
+    return () => window.clearTimeout(later);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [tableOnDesk, sideTalk.showChat]);
+
   // Theirs, Oct 31 2026: the arrow 'didn't quite land all the way there', a sliver
   // of the newest bubble cut off and the arrow still up. It scrolled once, and
   // the bubbles and pictures that came in after made the bottom further away.
@@ -992,6 +1003,9 @@ export default function App() {
     } else {
       document.documentElement.classList.remove('dark');
     }
+    // Scrollbars, native date fields and autofill follow the app's mode,
+    // not the device's.
+    document.documentElement.style.colorScheme = theme.mode === 'dark' ? 'dark' : 'light';
   }, [theme.mode]);
 
   // Reconcile custom emojis with the backend on first successful connect:
@@ -1239,7 +1253,8 @@ export default function App() {
     if (app.kind === 'modal') {
       if (app.id === 'settings') {
         setShowSettings(true);
-        // Switch to home so app drawer doesn't bleed through the modal
+        // Settings always opens from Home, so no room shows through under it
+        //.
         setOsState('home');
       }
     } else if (app.screen) {
@@ -1378,15 +1393,9 @@ export default function App() {
     || (!!ksStreaming.messageId && !ksStreaming.tokens);
   const generating = ksIsStreaming || awaitingResponse;
 
-  // Esc stops an in-progress generation.
-  useEffect(() => {
-    if (!generating) return;
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') stopGeneration();
-    };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [generating]);
+  // No app-wide Esc: a key nobody would know about must
+  // not stop a reply or close a room they are working in. Esc still closes the
+  // small things that handle it themselves (a menu, a picture).
 
   const activeTheme = liveTheme(theme);
   const PlainApp = PLAIN_APPS[osState];
@@ -1791,7 +1800,20 @@ export default function App() {
         : bubbleInks(tinted, theme.mode, theme.mode === 'dark' ? nightUserStops(livePalette) : [...side.bubbleUser], comp);
       root.style.setProperty('--aerie-user-bubble-text', inks.user);
       root.style.setProperty('--aerie-comp-bubble-text', inks.comp);
+      // The typing box writes in the very ink them bubble will,
+      // moved only if it would not read on the box itself.
+      const boxUnder = theme.mode === 'dark'
+        ? [livePalette.night.surface, livePalette.night.deep]
+        : [livePalette.day.surface, livePalette.day.page, livePalette.day.soft.page];
+      root.style.setProperty('--aerie-composer-ink', inkOn('', inks.user, theme.mode, boxUnder));
+      // The names under the drawer's and the dock's icons take the same tinted
+      // ink as the chat, softer than the theme's plain near-black or near-white
+      //, moved only as
+      // far as reading on the label's card needs.
+      root.style.setProperty('--aerie-label-ink', inkOn('', plain ? side.text : tinted, theme.mode, boxUnder));
     } else {
+      root.style.removeProperty('--aerie-composer-ink');
+      root.style.removeProperty('--aerie-label-ink');
       root.style.removeProperty('--aerie-tile-ink'); root.style.removeProperty('--aerie-tile-bg');
       delete root.dataset.palette;
     }
@@ -1915,6 +1937,8 @@ export default function App() {
             else setDrawerOver(true);
           }}
           onLock={() => { setShowSettings(false); setDrawerOver(false); setOsState('locked'); }}
+          // Opens from Home, as from the drawer, so no room shows through under it.
+          onOpenSettings={() => { setDrawerOver(false); setOsState('home'); setShowSettings(true); }}
           messagesBadge={chatOn ? 0 : homeUnread.count}
           cardBacks={(theme.dockCardBacks ?? theme.homeCardBacks) !== false}
           iconCards={theme.dockIconCards === true}
@@ -2102,6 +2126,7 @@ export default function App() {
               onClose={closeApp}
               themeConfig={activeTheme}
               themeMode={theme.mode}
+              tileLook={drawerLookOf(theme)}
             />
           </RoomBubbleContext.Provider>
         )}
@@ -2162,7 +2187,7 @@ export default function App() {
                     key={c.id || c.slug || index}
                     className={cn("w-8 h-8 sm:w-10 sm:h-10 rounded-full flex items-center justify-center overflow-hidden transition-all duration-500 group-hover:scale-110 border-2", headerThemeRings && "aerie-theme-ring")}
                     style={{ 
-                      ...(headerThemeRings ? {} : { backgroundColor: (c.color || colors.accent) + '22', borderColor: c.color || colors.accent }),
+                      ...(headerThemeRings ? {} : { backgroundColor: withAlpha(c.color || colors.accent, 0.13), borderColor: c.color || colors.accent }),
                       zIndex: 10 - index,
                       transform: `rotate(${index % 2 === 0 ? 3 : -3}deg)`
                     }}
@@ -2284,7 +2309,7 @@ export default function App() {
                         'flex items-center gap-1 rounded-[var(--shape-control)] border px-2 py-1 text-[10px] font-bold uppercase tracking-wider transition-opacity active:opacity-60',
                         colors.panelBorder,
                       )}
-                      style={{ color: colors.accent }}
+                      style={{ color: colors.accentInk }}
                       title={`WebSocket: ${ksConnection} — tap to reconnect now`}
                     >
                       <WifiOff size={11} />
@@ -2386,6 +2411,9 @@ export default function App() {
                     themeConfig={activeTheme}
                     themeMode={theme.mode}
                     companions={bubbleLookOf(theme).dotColors ? (threadCompanions.length > 0 ? threadCompanions : dbCompanions).map((c) => ({ slug: c.slug, color: c.color })) : []}
+                    faces={(threadCompanions.length > 0 ? threadCompanions : dbCompanions).map((c: any) => ({ slug: c.slug, color: c.color, avatar_url: c.avatar_url, emoji: c.emoji }))}
+                    themeRing={bubbleLookOf(theme).rings === 'theme'}
+                    motion={bubbleLookOf(theme).dotMotion}
                     accent={resolveThemeColors(colors).accent}
                     themeColors={activeTheme.palette ? (theme.mode === 'dark'
                       ? [activeTheme.palette.night.primary, activeTheme.palette.night.secondary, activeTheme.palette.night.spark]

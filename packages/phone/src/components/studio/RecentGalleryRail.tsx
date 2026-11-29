@@ -24,7 +24,7 @@ export function RecentGalleryRail({
     <section className={cn('rounded-2xl border p-4 backdrop-blur-md', colors.panelBg, colors.panelBorder)}>
       <div className="mb-3 flex items-center justify-between">
         <div className="flex items-center gap-2">
-          <Images className="h-4 w-4" style={{ color: colors.accent }} />
+          <Images className="h-4 w-4" style={{ color: colors.accentInk }} />
           <div>
             <p className={cn('text-xs font-semibold uppercase tracking-[0.16em]', colors.textMain)}>Recent</p>
             <p className={cn('text-[10px]', colors.textMuted)}>Newest {Math.min(images.length, 30)} creations</p>

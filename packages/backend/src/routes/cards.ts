@@ -67,6 +67,7 @@ import {
 } from '../services/db/euchre.js';
 import { listCompanions } from '../services/db/companions.js';
 import { registry } from '../services/ws.js';
+import { tableSideNote } from '../services/table-side-note.js';
 
 const router = Router();
 
@@ -930,6 +931,14 @@ router.post('/chat', (req, res) => {
   }
   const tableId = String(req.body?.tableId ?? '');
   try {
+    // Said while the table's own turn runs: it rides into that turn as a side
+    // note and the answer lands on this rail (services/table-side-note.ts).
+    const pending = getCardTable(tableId);
+    if (pending?.companionPending && tableSideNote(pending.threadId, String(req.body?.content ?? ''), { cardTableId: tableId, room: 'cards' })) {
+      registry.broadcast({ type: 'card_table_update', tableId });
+      res.status(202).json({ ok: true, sideNote: true });
+      return;
+    }
     const turn = beginCardRoomResponse(tableId, String(req.body?.content ?? ''));
     registry.broadcast({ type: 'card_table_update', tableId });
     // 202 and return: the room answers on its own time and the rail picks the

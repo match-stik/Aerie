@@ -32,6 +32,7 @@ export interface UserRule {
   id: string;
   name: string;
   context?: string;
+  /** No longer read (Nov 29 2026): a person carries to every server unless blocked there. */
   allowedServers?: string[];
   blockedServers?: string[];
   // 'full' is an old name for 'standard' (folded Nov 24 2026); 'blocked' is never answered.
@@ -127,8 +128,11 @@ export function requiresMention(channelId: string, guildId: string | null, defau
   if (channelRule?.requireMention !== undefined) return channelRule.requireMention;
   if (channelRule?.alwaysListen) return false;
 
+  // A server can insist on a tag but never open itself up: no server-wide
+  // always listen, or we'd fly into every channel at once.
+  // Listening without a tag is a channel's choice, made above.
   const serverRule = getServerRule(guildId);
-  if (serverRule?.requireMention !== undefined) return serverRule.requireMention;
+  if (serverRule?.requireMention === true) return true;
 
   return defaultRequirement;
 }
@@ -173,9 +177,8 @@ export function isUserAllowedInServer(userId: string, guildId: string | null): b
 
   if (guildId && userRule.blockedServers?.includes(guildId)) return false;
 
-  if (userRule.allowedServers && userRule.allowedServers.length > 0) {
-    if (guildId && !userRule.allowedServers.includes(guildId)) return false;
-  }
+  // Somebody let in carries to every server we answer in; only a blocked
+  // server holds them out. An old allowedServers list is ignored.
 
   return true;
 }

@@ -21,6 +21,7 @@ import { apiFetch } from '../../aerie';
 import { useHouseRoster } from '../../lib/house';
 import { SeatPending } from './SeatPending';
 import { cn } from '../../lib/utils';
+import { useKeyPress } from './gameKeys';
 import type { ThemeConfig } from '../../lib/theme';
 
 type CardId = string;
@@ -152,6 +153,20 @@ export function RatScrewBoard({ tableId, colors, onTableId }: RatScrewBoardProps
   const topCard = game?.pile.at(-1) ?? null;
   const underCard = game?.pile.at(-2) ?? null;
   const slapLive = game?.phase === 'slap';
+  const canFlip = !!game && !!ownerSeat && !busy && game.phase === 'playing' && game.turn === ownerSeat
+    && (game.hands[ownerSeat]?.length ?? 0) > 0;
+  const flip = useCallback(() => {
+    if (canFlip) void act('flip', { actor: ownerSeat });
+  }, [canFlip, act, ownerSeat]);
+
+  // Keyboard: Space slaps, Enter flips. These only listen while this board is
+  // on screen and a game is dealt, and stand down while the rail input (or
+  // anything else) has focus, so a space in a sentence never slaps.
+  const keysLive = !!game && !!ownerSeat && game.phase !== 'won';
+  useKeyPress(keysLive, [' '], () => {
+    if (!busy || slapLive) onSlap();
+  });
+  useKeyPress(keysLive, ['Enter'], flip);
 
   if (!game) {
     return (
@@ -257,8 +272,12 @@ export function RatScrewBoard({ tableId, colors, onTableId }: RatScrewBoardProps
       {game.phase !== 'won' ? (
         <div className="flex items-stretch gap-2 pb-1">
           <button
-            onClick={() => void act('flip', { actor: ownerSeat })}
-            disabled={busy || game.phase !== 'playing' || game.turn !== ownerSeat || (game.hands[ownerSeat]?.length ?? 0) === 0}
+            onClick={flip}
+            disabled={!canFlip}
+            title="Flip (Enter)"
+            // A mouse click leaves no focus behind, so Space and Enter keep
+            // meaning slap and flip rather than "press this button again".
+            onMouseDown={(e) => e.preventDefault()}
             className={cn('flex-1 rounded-[var(--shape-control)] border py-4 text-[13px] font-semibold transition active:scale-[.98] disabled:opacity-35', colors.panelBorder)}
             style={{ backgroundColor: 'var(--aerie-surface-strong)', color: colors.accent }}
           >
@@ -267,6 +286,10 @@ export function RatScrewBoard({ tableId, colors, onTableId }: RatScrewBoardProps
           <button
             onClick={onSlap}
             disabled={busy && !slapLive}
+            title="Slap (Space)"
+            // A mouse click leaves no focus behind, so Space and Enter keep
+            // meaning slap and flip rather than "press this button again".
+            onMouseDown={(e) => e.preventDefault()}
             className={cn('flex-[1.6] rounded-[var(--shape-control)] border py-4 text-[15px] font-extrabold uppercase tracking-widest transition active:scale-[.96]',
                           slapLive ? 'border-red-400/50 bg-red-600 text-white shadow-[0_0_28px_rgba(220,38,38,.55)]' : colors.panelBorder)}
             style={slapLive ? undefined : { backgroundColor: 'var(--aerie-surface-strong)' }}

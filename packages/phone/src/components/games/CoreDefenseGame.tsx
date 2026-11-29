@@ -11,12 +11,15 @@
 //
 // The rules are in hearth-logic.ts and the clearing is drawn by
 // hearth-scene.ts; this file runs the night and the controls around it.
+// The same night can be played at the data core it began as (core-scene.ts);
+// the places and their words are in core-places.ts.
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { motion, AnimatePresence, useReducedMotion } from 'motion/react';
-import { RotateCcw, Crosshair, Flame } from 'lucide-react';
+import { RotateCcw, Crosshair, Flame, Hexagon } from 'lucide-react';
+import { GameFront, FrontChoice } from './GameFront';
 import { cn, haptic } from '../../lib/utils';
 import { useHeldKeys, useKeyPress } from './gameKeys';
-import { type Paint, drawLabel, fitCanvas, mixHex, readNumber, readPaint, writeValue } from './arcade-kit';
+import { type Paint, drawLabel, fitCanvas, mixHex, readNumber, readPaint, readText, writeValue } from './arcade-kit';
 import {
   CHAIN_WINDOW,
   CX,
@@ -34,7 +37,6 @@ import {
   chainMultiplier,
   chargeFlare,
   emberHits,
-  hourName,
   lightRadius,
   offField,
   pickKind,
@@ -42,8 +44,14 @@ import {
   spawnPoint,
   waveBonus,
   waveFor,
+  steerToFire,
 } from './hearth-logic';
-import { type Creature, fireTones, hearthScene } from './hearth-scene';
+import type { Creature } from './hearth-scene';
+import { type Place, type PlaceId, PLACES, PLACE_KEY, placeFor } from './core-places';
+import { runFixedLoop } from './fixed-step';
+import { COUNTDOWN_STEPS, drawCountdown } from './arcade-kit';
+import { followPress } from './arcade-kit';
+import { PauseButton, PausedOverlay, useArcadePause } from './ArcadePause';
 
 type Phase = 'ready' | 'playing' | 'between' | 'over';
 
@@ -53,23 +61,26 @@ interface Particle { x: number; y: number; vx: number; vy: number; life: number;
 interface Floater { text: string; x: number; y: number; life: number; max: number; color: string; big?: boolean }
 interface RunResult { score: number; hour: string; kills: number; bestChain: number; newBest: boolean }
 
-const KEYS = { best: 'core_defense_best' };
-
-export function CoreDefenseGame({ colors: _colors, rawColors, onExit: _onExit }: { colors: any; rawColors: any; onExit: () => void }) {
+export function CoreDefenseGame({ colors, rawColors, onExit: _onExit }: { colors: any; rawColors: any; onExit: () => void }) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const reduceMotion = useReducedMotion();
 
+  const [placeId, setPlaceId] = useState<PlaceId>(() => placeFor(readText(PLACE_KEY)).id);
+  const place = placeFor(placeId);
+  // The opening page first; the night gets the screen once it starts.
+  const [started, setStarted] = useState(false);
   const [phase, setPhase] = useState<Phase>('ready');
   const [score, setScore] = useState(0);
   const [wave, setWave] = useState(1);
   const [chain, setChain] = useState(0);
   const [flare, setFlare] = useState(0);
-  const [best, setBest] = useState(() => readNumber(KEYS.best));
+  const [best, setBest] = useState(() => readNumber(place.bestKey));
   const [result, setResult] = useState<RunResult | null>(null);
 
   const game = useRef({
     phase: 'ready' as Phase,
-    scene: hearthScene(),
+    place,
+    scene: place.make(),
     paint: null as Paint | null,
     frames: 0,
     wave: 1,
@@ -97,6 +108,12 @@ export function CoreDefenseGame({ colors: _colors, rawColors, onExit: _onExit }:
     reduceMotion: false,
   });
   game.current.reduceMotion = !!reduceMotion;
+  // Keys held right now. Aim and fire read them inside the fixed step, so a
+  // held arrow sweeps at the same speed on every screen.
+  const heldRef = useRef<ReadonlySet<string>>(new Set());
+  const { paused, pausedRef, setPaused, toggle: togglePause } = useArcadePause(phase === 'playing' || phase === 'between');
+  // Steps left in the 3, 2, 1 before a run moves (arcade-kit drawCountdown).
+  const countdownRef = useRef(0);
 
   useEffect(() => {
     game.current.paint = readPaint(rawColors);
@@ -136,12 +153,13 @@ export function CoreDefenseGame({ colors: _colors, rawColors, onExit: _onExit }:
     g.spawnTimer = 40;
     g.phase = 'playing';
     const p = g.paint!;
-    g.floaters.push({ text: hourName(n), x: CX, y: CY - 70, life: 90, max: 90, color: mixHex(p.spark, '#ffffff', 0.3), big: true });
+    g.floaters.push({ text: g.place.hour(n), x: CX, y: CY - 70, life: 90, max: 90, color: mixHex(p.spark, '#ffffff', 0.3), big: true });
     setWave(n);
     setPhase('playing');
   };
 
   const start = useCallback(() => {
+    countdownRef.current = COUNTDOWN_STEPS;
     const g = game.current;
     g.paint = readPaint(rawColors);
     Object.assign(g, {
@@ -159,13 +177,13 @@ export function CoreDefenseGame({ colors: _colors, rawColors, onExit: _onExit }:
   const finish = useCallback(() => {
     const g = game.current;
     if (g.phase !== 'over') return;
-    const old = readNumber(KEYS.best);
+    const old = readNumber(g.place.bestKey);
     const newBest = g.score > old;
     if (newBest) {
-      writeValue(KEYS.best, g.score);
+      writeValue(g.place.bestKey, g.score);
       setBest(g.score);
     }
-    setResult({ score: g.score, hour: hourName(g.wave), kills: g.kills, bestChain: g.bestChain, newBest });
+    setResult({ score: g.score, hour: g.place.hour(g.wave), kills: g.kills, bestChain: g.bestChain, newBest });
     setPhase('over');
   }, []);
 
@@ -179,7 +197,7 @@ export function CoreDefenseGame({ colors: _colors, rawColors, onExit: _onExit }:
       g.flash = 0.5;
     }
     const p = g.paint!;
-    const t = fireTones(p);
+    const t = g.scene.tones(p);
     burst(CX, CY - 6, 50, [t.outer, t.mid, t.ember, p.text], 3);
     haptic(50);
     window.setTimeout(finish, 750);
@@ -195,7 +213,8 @@ export function CoreDefenseGame({ colors: _colors, rawColors, onExit: _onExit }:
     g.score += points;
     g.kills++;
     if (!byFlare) g.flare = chargeFlare(g.flare);
-    const colours = foe.kind === 'wisp' ? [fireTones(p).ember, p.spark] : [fireTones(p).outer, p.spark, p.glow];
+    const tones = g.scene.tones(p);
+    const colours = foe.kind === 'wisp' ? [tones.ember, p.spark] : [tones.outer, p.spark, p.glow];
     burst(foe.x, foe.y, foe.kind === 'creep' ? 16 : 10, colours, 1.8);
     g.floaters.push({ text: g.chain >= 5 ? `+${points} ×${chainMultiplier(g.chain)}` : `+${points}`, x: foe.x, y: foe.y - 10, life: 36, max: 36, color: mixHex(p.spark, '#ffffff', 0.4) });
     setScore(g.score);
@@ -244,6 +263,13 @@ export function CoreDefenseGame({ colors: _colors, rawColors, onExit: _onExit }:
     g.flash *= 0.88;
 
     if (g.phase === 'ready' || g.phase === 'over') return;
+
+    // Keyboard: arrows or A/D sweep the aim, space holds fire.
+    const held = heldRef.current;
+    const turn = 0.055;
+    if (held.has('ArrowLeft') || held.has('a') || held.has('A')) g.aim -= turn;
+    if (held.has('ArrowRight') || held.has('d') || held.has('D')) g.aim += turn;
+    g.keyFiring = held.has(' ');
 
     // Embers.
     if ((g.padFiring || g.keyFiring) && g.frames - g.lastEmber >= EMBER_EVERY) {
@@ -300,6 +326,11 @@ export function CoreDefenseGame({ colors: _colors, rawColors, onExit: _onExit }:
         foe.y += foe.dy + Math.sin(foe.base + Math.PI / 2) * wiggle;
       } else {
         if (foe.kind === 'creep') foe.r = Math.min(22, foe.r + 0.035);
+        // Always bending back toward the fire, so nothing can miss it and
+        // wander off the field with the wave still waiting on it.
+        const v = steerToFire(foe.x, foe.y, foe.dx, foe.dy);
+        foe.dx = v.dx;
+        foe.dy = v.dy;
         foe.x += foe.dx;
         foe.y += foe.dy;
       }
@@ -336,8 +367,8 @@ export function CoreDefenseGame({ colors: _colors, rawColors, onExit: _onExit }:
       g.score += bonus;
       setScore(g.score);
       const p = g.paint!;
-      g.floaters.push({ text: `${hourName(g.wave)} held  +${bonus}`, x: CX, y: CY + 70, life: 100, max: 100, color: mixHex(p.glow, '#ffffff', 0.3) });
-      const t = fireTones(p);
+      g.floaters.push({ text: `${g.place.held(g.wave)}  +${bonus}`, x: CX, y: CY + 70, life: 100, max: 100, color: mixHex(p.glow, '#ffffff', 0.3) });
+      const t = g.scene.tones(p);
       burst(CX, CY - 10, 24, [t.outer, t.mid, t.ember], 2.4);
       haptic(15);
       g.phase = 'between';
@@ -351,7 +382,8 @@ export function CoreDefenseGame({ colors: _colors, rawColors, onExit: _onExit }:
     const p = g.paint ?? readPaint(rawColors);
     g.paint = p;
     ctx.save();
-    if (g.shake > 0.3) ctx.translate((Math.random() - 0.5) * g.shake, (Math.random() - 0.5) * g.shake);
+    // A soft side-to-side sway at a third of the old size, not a random jolt.
+    if (g.shake > 0.3) ctx.translate(Math.sin(performance.now() / 45) * g.shake * 0.35, 0);
 
     g.scene.drawGround(ctx, p, g.light, g.frames);
     g.scene.drawDark(ctx, p, g.light);
@@ -371,7 +403,7 @@ export function CoreDefenseGame({ colors: _colors, rawColors, onExit: _onExit }:
     }
 
     // Embers, with a short streak behind each.
-    const tones = fireTones(p);
+    const tones = g.scene.tones(p);
     const emberCore = tones.ember;
     ctx.lineCap = 'round';
     for (const e of g.embers) {
@@ -393,7 +425,7 @@ export function CoreDefenseGame({ colors: _colors, rawColors, onExit: _onExit }:
     }
 
     for (const foe of g.foes) g.scene.drawCreature(ctx, foe, p, g.frames);
-    g.scene.drawFire(ctx, p, g.frames, g.phase === 'over');
+    g.scene.drawFire(ctx, p, g.frames, g.phase === 'over', g.aim);
 
     if (g.flareRing) {
       const t = g.flareRing.r / FLARE_RADIUS;
@@ -426,8 +458,9 @@ export function CoreDefenseGame({ colors: _colors, rawColors, onExit: _onExit }:
     ctx.restore();
 
     if (g.flash > 0.02) {
-      ctx.globalAlpha = g.flash;
-      ctx.fillStyle = mixHex(p.spark, '#ffffff', 0.5);
+      // A soft wash in them glow, never past an eighth of full strength.
+      ctx.globalAlpha = Math.min(g.flash, 0.12);
+      ctx.fillStyle = p.glow;
       ctx.fillRect(0, 0, FIELD_W, FIELD_H);
       ctx.globalAlpha = 1;
     }
@@ -439,21 +472,8 @@ export function CoreDefenseGame({ colors: _colors, rawColors, onExit: _onExit }:
     const canvas = canvasRef.current;
     const ctx = canvas && fitCanvas(canvas, FIELD_W, FIELD_H);
     if (!ctx) return;
-    let raf = 0;
-    let last = performance.now();
-    let acc = 0;
-    const frame = (now: number) => {
-      acc += Math.min(250, now - last);
-      last = now;
-      while (acc >= STEP_MS) {
-        step();
-        acc -= STEP_MS;
-      }
-      draw(ctx);
-      raf = requestAnimationFrame(frame);
-    };
-    raf = requestAnimationFrame(frame);
-    return () => cancelAnimationFrame(raf);
+    // A paused night stands still, the clearing's own flicker included.
+    return runFixedLoop({ step: () => { if (countdownRef.current > 0) { countdownRef.current--; return; } step(); }, draw: () => { draw(ctx); drawCountdown(ctx, countdownRef.current, FIELD_W, FIELD_H, game.current.paint ?? readPaint(rawColors), 0.8); }, paused: () => pausedRef.current, stepMs: STEP_MS });
   }, []);
 
   // Keyboard: arrows or A/D sweep the aim, space holds fire, F throws the
@@ -461,13 +481,9 @@ export function CoreDefenseGame({ colors: _colors, rawColors, onExit: _onExit }:
   // the other off.
   const live = phase === 'playing' || phase === 'between';
   useHeldKeys(live, ['ArrowLeft', 'ArrowRight', 'a', 'd', 'A', 'D', ' '], (held) => {
-    const g = game.current;
-    const turn = 0.055;
-    if (held.has('ArrowLeft') || held.has('a') || held.has('A')) g.aim -= turn;
-    if (held.has('ArrowRight') || held.has('d') || held.has('D')) g.aim += turn;
-    g.keyFiring = held.has(' ');
+    heldRef.current = held;
   });
-  useKeyPress(live, ['f', 'F'], throwFlare);
+  useKeyPress(live && !paused, ['f', 'F'], throwFlare);
   useKeyPress(phase === 'ready' || phase === 'over', [' ', 'Enter'], start);
 
   const aimAt = (clientX: number, clientY: number, rect: DOMRect, fromCentreOf: 'pad' | 'field') => {
@@ -484,11 +500,14 @@ export function CoreDefenseGame({ colors: _colors, rawColors, onExit: _onExit }:
   const holdHandlers = (where: 'pad' | 'field') => ({
     onPointerDown: (e: React.PointerEvent<HTMLDivElement>) => {
       const g = game.current;
-      if (g.phase === 'over') return;
+      if (g.phase === 'over' || pausedRef.current) return;
       if (g.phase === 'ready') start();
       g.padFiring = true;
-      aimAt(e.clientX, e.clientY, e.currentTarget.getBoundingClientRect(), where);
-      e.currentTarget.setPointerCapture(e.pointerId);
+      const el = e.currentTarget;
+      aimAt(e.clientX, e.clientY, el.getBoundingClientRect(), where);
+      try { el.setPointerCapture(e.pointerId); } catch { /* not capturable */ }
+      // Keep aiming wherever the finger goes, and stop only when it lifts.
+      followPress(e.pointerId, (x, y) => { if (game.current.padFiring) aimAt(x, y, el.getBoundingClientRect(), where); }, () => { game.current.padFiring = false; });
     },
     onPointerMove: (e: React.PointerEvent<HTMLDivElement>) => {
       if (game.current.padFiring) aimAt(e.clientX, e.clientY, e.currentTarget.getBoundingClientRect(), where);
@@ -502,26 +521,69 @@ export function CoreDefenseGame({ colors: _colors, rawColors, onExit: _onExit }:
     },
   });
 
+  // Switching place swaps the scene and its best; the night itself waits on
+  // the ready or end card, so a run is never changed under you.
+  const choosePlace = (id: PlaceId) => {
+    if (live || id === placeId) return;
+    const next = placeFor(id);
+    const g = game.current;
+    setPlaceId(next.id);
+    writeValue(PLACE_KEY, next.id);
+    g.place = next;
+    g.scene = next.make();
+    g.light = 160;
+    setBest(readNumber(next.bestKey));
+    setResult(null);
+    g.phase = 'ready';
+    setPhase('ready');
+  };
+
+  useEffect(() => { if (live) setStarted(true); }, [live]);
+
   const accent = rawColors.accent;
-  const flareReady = flare >= 1 && live;
+  const flareReady = flare >= 1 && live && !paused;
+
+  const frontColors = {
+    panelBg: rawColors.panelBg, panelBorder: rawColors.panelBorder, textMain: rawColors.textMain,
+    textMuted: rawColors.textMuted, accent, accentText: 'var(--aerie-on-accent)',
+  };
 
   return (
-    <div className="flex flex-col h-full items-center justify-center p-4 gap-3">
-      <div className="w-full aerie-game-col flex justify-between items-end rounded-[var(--shape-control)] border px-4 py-3 backdrop-blur-md" style={{ backgroundColor: rawColors.panelBg, borderColor: rawColors.panelBorder }}>
-        <div className="flex-1">
-          <div className="text-[10px] uppercase tracking-widest opacity-60">Score</div>
-          <div className="text-xl font-light leading-none mt-1 tabular-nums">{score}</div>
+    <div className={cn('relative flex flex-col h-full items-center justify-start p-4 gap-3', !started && '[&>*:not(.game-front)]:invisible')}>
+      {/* The opening page lies over the game until a run starts, so the
+          canvas stays set up underneath and Start is instant. */}
+      {!started && (
+        <div className="game-front absolute inset-0 z-30 flex flex-col">
+          <GameFront
+            title="Hold the Center"
+            howTo={place.howTo}
+            best={best ? `Best at ${place.name}: ${best}` : null}
+            onStart={start}
+            colors={frontColors}
+          >
+            <FrontChoice
+              label="Place"
+              value={placeId}
+              onChange={(id) => choosePlace(id as PlaceId)}
+              colors={frontColors}
+              options={PLACES.map((pl: Place) => ({ id: pl.id, name: pl.name }))}
+            />
+          </GameFront>
         </div>
-        <div className="flex-1 text-center">
-          <div className="text-[10px] uppercase tracking-widest opacity-60">Best</div>
-          <div className="text-xl font-light leading-none mt-1 tabular-nums">{best}</div>
-        </div>
-        <div className="flex-1 text-right">
-          <div className="text-[10px] uppercase tracking-widest opacity-60">Hour</div>
-          <div className="text-xl font-light leading-none mt-1 whitespace-nowrap">
-            {phase === 'ready' ? '—' : hourName(wave)}
-            {chain >= 5 && <span className="text-xs ml-1.5 tabular-nums" style={{ color: accent }}>×{chainMultiplier(chain)}</span>}
-          </div>
+      )}
+
+      {/* One slim line while playing: score, best, the hour. */}
+      <div className="w-full aerie-game-col aerie-theme-panel border border-[color:var(--aerie-hairline)] rounded-[var(--shape-control)] mt-2 grid grid-cols-[1fr_auto_1fr] items-center gap-3 pl-4 pr-1.5 py-1 text-sm tabular-nums">
+        <span>{score}</span>
+        <span className="opacity-60 text-xs text-center">Best {best}</span>
+        {/* On a slim house card: the score left, Best centred over the field, the level and the pause button together on the right. */}
+        <div className="justify-self-end flex items-center gap-2 whitespace-nowrap">
+          <span className="whitespace-nowrap">
+            {phase === 'ready' ? '—' : place.hour(wave)}
+            {chain >= 5 && <span className="text-xs ml-1.5" style={{ color: accent }}>×{chainMultiplier(chain)}</span>}
+          </span>
+          {/* Always in the line, hidden when not playing, so nothing beside it moves. */}
+          <PauseButton paused={paused} onToggle={togglePause} colors={rawColors} className={cn('static w-8 h-8 shrink-0', !(live) && 'invisible pointer-events-none')} />
         </div>
       </div>
 
@@ -532,6 +594,8 @@ export function CoreDefenseGame({ colors: _colors, rawColors, onExit: _onExit }:
       >
         <canvas ref={canvasRef} className="w-full h-full" />
 
+        {paused && <PausedOverlay onResume={() => setPaused(false)} colors={rawColors} />}
+
         <AnimatePresence>
           {phase === 'ready' && (
             <motion.div key="ready" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="absolute inset-x-0 bottom-8 flex justify-center pointer-events-none">
@@ -541,8 +605,8 @@ export function CoreDefenseGame({ colors: _colors, rawColors, onExit: _onExit }:
                 className="text-center mx-6 px-5 py-3 rounded-[var(--shape-surface)] border backdrop-blur-md"
                 style={{ backgroundColor: rawColors.panelBg, borderColor: rawColors.panelBorder }}
               >
-                <div className="text-xl font-light mb-1">Core Defense</div>
-                <div className="text-xs opacity-75">Keep the fire through the night. Hold the field or the pad and drag to throw embers.</div>
+                <div className="text-xl font-light mb-1">{place.title}</div>
+                <div className="text-xs opacity-75">{place.howTo}</div>
               </div>
             </motion.div>
           )}
@@ -550,10 +614,11 @@ export function CoreDefenseGame({ colors: _colors, rawColors, onExit: _onExit }:
           {phase === 'over' && result && (
             <motion.div
               key="over"
-              initial={{ opacity: 0, scale: 0.94, y: 12 }}
-              animate={{ opacity: 1, scale: 1, y: 0 }}
+              // A plain fade: nothing grows or slides into place.
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
               exit={{ opacity: 0 }}
-              transition={{ type: 'spring', stiffness: 260, damping: 22 }}
+              transition={{ duration: 0.25 }}
               className="absolute inset-0 flex items-center justify-center p-6"
               onPointerDown={(e) => e.stopPropagation()}
             >
@@ -565,15 +630,20 @@ export function CoreDefenseGame({ colors: _colors, rawColors, onExit: _onExit }:
                 )}
                 <div className="text-4xl font-light tabular-nums">{result.score}</div>
                 <div className="text-xs opacity-75 mt-2">
-                  The fire went out at {result.hour} · {result.kills} turned back · best chain {result.bestChain}
+                  {place.lost(result.hour)} · {result.kills} turned back · best chain {result.bestChain}
                 </div>
                 <button
                   onClick={start}
                   className="mt-4 px-6 py-3 rounded-[var(--shape-control)] font-medium text-sm inline-flex items-center gap-2 hover:scale-105 transition-transform"
                   style={{ backgroundColor: accent, color: 'var(--aerie-on-accent)' }}
                 >
-                  <RotateCcw size={16} /> Light it again
+                  <RotateCcw size={16} /> {place.again}
                 </button>
+                <div>
+                  <button type="button" onClick={() => setStarted(false)} className="mt-2 text-xs opacity-70 min-h-9 hover:underline">
+                    Change place
+                  </button>
+                </div>
               </div>
             </motion.div>
           )}
@@ -584,7 +654,7 @@ export function CoreDefenseGame({ colors: _colors, rawColors, onExit: _onExit }:
         <div
           className="w-28 h-28 rounded-full border-2 flex items-center justify-center touch-none relative cursor-pointer"
           style={{ backgroundColor: rawColors.panelBg, borderColor: rawColors.panelBorder }}
-          aria-label="Aim and throw embers"
+          aria-label={`Aim and throw ${place.shot}`}
           {...holdHandlers('pad')}
         >
           <div className="w-11 h-11 rounded-full flex items-center justify-center pointer-events-none" style={{ backgroundColor: `color-mix(in srgb, ${accent} 14%, transparent)`, color: accent }}>
@@ -594,7 +664,7 @@ export function CoreDefenseGame({ colors: _colors, rawColors, onExit: _onExit }:
         <button
           onClick={throwFlare}
           disabled={!flareReady}
-          aria-label={flareReady ? 'Throw the flare' : 'The flare is charging'}
+          aria-label={flareReady ? `Use the ${place.special.name.toLowerCase()}` : `The ${place.special.name.toLowerCase()} is charging`}
           className={cn('relative w-16 h-16 rounded-full border-2 flex flex-col items-center justify-center text-[10px] uppercase tracking-widest transition-transform', flareReady && 'hover:scale-105 active:scale-95')}
           style={{
             borderColor: flareReady ? accent : rawColors.panelBorder,
@@ -603,10 +673,11 @@ export function CoreDefenseGame({ colors: _colors, rawColors, onExit: _onExit }:
             color: flareReady ? undefined : rawColors.textMuted,
           }}
         >
-          <Flame size={18} />
-          <span className="mt-0.5">Flare</span>
+          {place.special.icon === 'pulse' ? <Hexagon size={18} /> : <Flame size={18} />}
+          <span className="mt-0.5">{place.special.name}</span>
         </button>
       </div>
+
     </div>
   );
 }

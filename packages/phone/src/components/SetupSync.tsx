@@ -25,10 +25,25 @@ export const EXTRA_KEYS = [
   'aerie.press.spread-rail-collapsed',
   'core_defense_best',
   'firewall_breach_best',
+  'firewall_breach_best_cathedral',
   'radar_ping_best',
+  // The newer bests ride along too (Nov 29 2026): Ping's other courts, the
+  // other two Reaction modes, Memory Match per board, Passcode's streak.
+  'radar_ping_best_rooftop',
+  'radar_ping_best_deep',
+  'radar_ping_best_neon',
   'radar_reaction_best',
+  'reaction_five_best',
+  'reaction_tricky_best',
+  'memory_match_best_small',
+  'memory_match_best_medium',
+  'memory_match_best_large',
+  'passcode_stats',
   'signal_glide_high_score',
   'signal_landing_best',
+  'signal_landing_best_moon',
+  'signal_landing_best_seabed',
+  'signal_landing_best_storm',
   'radar_os_notes',
 ];
 
@@ -199,7 +214,7 @@ export function SetupSync({ themeConfig, themeMode }: Props) {
             colors.panelBorder,
             colors.textMain,
           )}
-          style={confirmArmed ? { borderColor: colors.accent, color: colors.accent } : undefined}
+          style={confirmArmed ? { borderColor: colors.accent, color: colors.accentInk } : undefined}
         >
           {busy === 'bring' ? <Loader2 size={16} className="animate-spin" /> : <DownloadCloud size={16} />}
           {confirmArmed ? 'Tap again to overwrite this device' : 'Bring my setup here'}

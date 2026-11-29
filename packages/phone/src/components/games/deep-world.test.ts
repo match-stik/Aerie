@@ -46,3 +46,23 @@ test('the water darkens all the way down, by night and by day', () => {
 test('Signal Glide offers the rooftops and the deep', () => {
   assert.deepStrictEqual(WORLDS.map((w) => w.id), ['rooftops', 'deep']);
 });
+
+test('a house with more companions than lights still swims: the fourth one cannot stop the run', async () => {
+  const { deepWorld } = await import('./deep-world.js');
+  // Them house gained a fourth companion (a Letta test, Nov 27 2026), and the
+  // lights reached for a fourth that was never made: the glide froze at the
+  // third clean pass. Five colours here, one of them unreadable.
+  const world = deepWorld(() => ({ self: '#ffb46a', lights: ['#e85d04', '#1e3a5f', '#7c3aed', '#10b981', 'not-a-colour'] }));
+  const noop = () => {};
+  const ctx = new Proxy({}, {
+    get: (_t, key) => (key === 'createRadialGradient' || key === 'createLinearGradient')
+      ? () => ({ addColorStop: (_o: number, c: string) => { if (!/^#|^rgba?\(/.test(c)) throw new SyntaxError(`bad colour ${c}`); } })
+      : noop,
+    set: () => true,
+  }) as unknown as CanvasRenderingContext2D;
+  const paint = { page: '#101418', surface: '#161b20', velvet: '#1d2228', primary: '#6a9a77', secondary: '#4c7a8a', glow: '#9fc7b1', spark: '#d8a657', text: '#e6e2d3', light: false };
+  for (let f = 0; f < 400; f++) {
+    world.step(2, [], { level: 4, streak: 5, gliderY: 220, playing: true });
+    if (f % 20 === 0) { world.drawBackdrop(ctx, paint); world.drawGlider(ctx, 64, 220, 0, paint); }
+  }
+});

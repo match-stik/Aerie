@@ -142,7 +142,7 @@ export function CcCalendar({ themeConfig, themeMode }: CcSubPageProps) {
                 className="min-h-[40px] flex flex-col items-center justify-center gap-0.5 rounded-lg border text-sm"
                 style={{
                   borderColor: isSel ? colors.accent : 'transparent',
-                  color: isToday ? colors.accent : undefined,
+                  color: isToday ? colors.accentInk : undefined,
                   fontWeight: isToday ? 700 : 400,
                 }}
               >

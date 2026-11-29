@@ -30,6 +30,18 @@ import { registry } from './ws/connection-registry.js';
 
 /** Six hours, their person yes on Oct 26 2026. */
 export const STATUS_FADE_MS = 6 * 60 * 60 * 1000;
+
+/** The hours a status may be set to last, or to never fade. */
+export const STATUS_HOURS = [3, 6, 12] as const;
+export const FADE_KEY = 'status.fade_hours';
+
+/** How long one of our statuses lasts, from the house's setting: a number of
+ *  milliseconds, or null for never. Six hours when unset or unreadable. */
+export function statusFadeMs(raw: string | null = getConfig(FADE_KEY)): number | null {
+  if (raw === 'never') return null;
+  const h = Number(raw);
+  return (STATUS_HOURS as readonly number[]).includes(h) ? h * 60 * 60 * 1000 : STATUS_FADE_MS;
+}
 export const STATUS_TEXT_MAX = 60;
 export const STATUS_ICON_MAX = 64;
 export const SHARED = 'shared';
@@ -57,19 +69,28 @@ const keyFor = (who: string): string => `status.${who}`;
 
 /**
  * A stored status, or null when absent, unreadable or past its time. With
- * `fades` false (theirs) a status has no time to be past.
+ * `fade` false (theirs) a status has no time to be past. A number is how long
+ * ours last, counted from when it was set, so changing the setting reaches the
+ * statuses already up; null is never.
  */
-export function readOne(raw: string | null, now = Date.now(), fades = true): StatusNow | null {
+export function readOne(raw: string | null, now = Date.now(), fade: number | null | false = STATUS_FADE_MS): StatusNow | null {
   if (!raw) return null;
   try {
     const v = JSON.parse(raw) as Partial<StatusNow>;
     if (typeof v.text !== 'string' || !v.text.trim()) return null;
     let until: string | null = null;
-    if (fades) {
-      if (typeof v.until !== 'string') return null;
-      const at = Date.parse(v.until);
-      if (!Number.isFinite(at) || at <= now) return null;
-      until = v.until;
+    if (fade !== false) {
+      const setAt = typeof v.setAt === 'string' ? Date.parse(v.setAt) : NaN;
+      if (fade !== null && Number.isFinite(setAt)) {
+        const at = setAt + fade;
+        if (at <= now) return null;
+        until = new Date(at).toISOString();
+      } else if (fade !== null) {
+        if (typeof v.until !== 'string') return null;
+        const at = Date.parse(v.until);
+        if (!Number.isFinite(at) || at <= now) return null;
+        until = v.until;
+      }
     }
     return {
       text: v.text,
@@ -85,12 +106,13 @@ export function readOne(raw: string | null, now = Date.now(), fades = true): Sta
 
 export function readStatuses(now = Date.now()): StatusesNow {
   const companions: Record<string, StatusNow> = {};
+  const fade = statusFadeMs();
   for (const c of listCompanions()) {
-    const s = readOne(getConfig(keyFor(c.slug)), now);
+    const s = readOne(getConfig(keyFor(c.slug)), now, fade);
     if (s) companions[c.slug] = s;
   }
   return {
-    shared: readOne(getConfig(keyFor(SHARED)), now),
+    shared: readOne(getConfig(keyFor(SHARED)), now, fade),
     companions,
     owner: readOne(getConfig(keyFor(OWNER)), now, false),
   };
@@ -142,7 +164,11 @@ export function setStatus(who: string, input: StatusInput, by: string, now = Dat
       icon: shaped.icon,
       by,
       setAt: new Date(now).toISOString(),
-      until: who === OWNER ? null : new Date(now + STATUS_FADE_MS).toISOString(),
+      until: (() => {
+        if (who === OWNER) return null;
+        const fade = statusFadeMs();
+        return fade === null ? null : new Date(now + fade).toISOString();
+      })(),
     };
     setConfig(keyFor(who), JSON.stringify(value));
   }

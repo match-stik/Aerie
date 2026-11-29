@@ -7,7 +7,7 @@ import React, { useState } from 'react';
 import { createPortal } from 'react-dom';
 import { AnimatePresence, motion } from 'motion/react';
 import { X } from 'lucide-react';
-import { cn } from '../lib/utils';
+import { cn, withAlpha } from '../lib/utils';
 import type { ThemeColors } from '../lib/theme';
 import type { CustomEmoji, EmojiPack } from '../types';
 import type { StatusLine } from '../aerie/protocol';
@@ -58,7 +58,7 @@ export function StatusEditor({ who, current, colors, customEmojis, emojiPacks, f
           type="button"
           onClick={() => setPicking((v) => !v)}
           className={cn('shrink-0 min-w-10 h-10 px-1.5 rounded-xl border flex items-center justify-center text-xl', colors.panelBorder)}
-          style={picking ? { borderColor: colors.accent, background: `${colors.accent}25` } : undefined}
+          style={picking ? { borderColor: colors.accent, background: withAlpha(colors.accent, 0.15) } : undefined}
           title="Pick an icon"
         >
           <StatusIcon icon={icon} fallback={fallbackIcon} customEmojis={customEmojis} />
@@ -105,7 +105,7 @@ export function StatusEditor({ who, current, colors, customEmojis, emojiPacks, f
         <button
           type="button"
           onClick={onDone}
-          className={cn('ml-auto px-2 py-1.5 text-xs uppercase tracking-wider opacity-70', colors.textMuted)}
+          className={cn('ml-auto px-2 py-1.5 text-xs uppercase tracking-wider', colors.textSubtle)}
         >
           Cancel
         </button>

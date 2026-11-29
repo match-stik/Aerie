@@ -6,12 +6,13 @@ import { resolveThemeColors, themeRadiusPx } from "../../lib/theme";
 import { APPS, drawerColumnsOf } from "../../lib/apps";
 import { cn } from "../../lib/utils";
 import { SEND_ICONS, DEFAULT_SEND_ICON_ID } from "../../lib/sendIcons";
-import { actionColor, bubbleCorners, bubbleLookOf, nameColor } from "../../lib/bubble-look";
+import { accentTriad, actionColor, bubbleCorners, bubbleLookOf, inkOn, nameColor, DOT_MOTIONS } from "../../lib/bubble-look";
 import { BubbleSkin, SKINNED } from "../BubbleSkin";
 import { drawerIconPx, drawerLookOf, drawerTileStyle } from "../../lib/drawer-look";
 import { BODY_FONTS, FONT_SCALE_MAX, FONT_SCALE_MIN, TITLE_FONTS, TITLE_SCALE_MAX, TITLE_SCALE_MIN, bodyStack, fontsOf, titleStack } from "../../lib/fonts";
 import { AppLabel } from "../AppLabel";
 import { useDesk } from "../../lib/use-desk";
+import { useHouseRoster } from "../../lib/house";
 import { DESK_FACE_SIZES, deskFaceSizeOf } from "../../lib/desk";
 import type { SettingsState } from './use-settings-state';
 
@@ -23,6 +24,7 @@ export function LookPane({ s }: { s: SettingsState }) {
   const { oursPreviewRef, minePreviewRef, activeTheme, colors, zoom, theme, appSettings, onThemeChange, onSettingsChange, ownerName, emojiPacks } = s;
   // On the laptop the faces are their own size, and the preview draws them at it.
   const onDesk = useDesk(theme).on;
+  const roster = useHouseRoster().companions;
   const face = onDesk ? deskFaceSizeOf(theme.bubbleFaceSizeDesk) : 36;
   const shapePreviewRef = React.useRef<HTMLSpanElement>(null);
   return (
@@ -46,6 +48,17 @@ export function LookPane({ s }: { s: SettingsState }) {
       const sampleName = look.nameColors ? sampleColor : themeName;
       const ring = appSettings.userAvatarColor || "#f97316";
       const mine = look.nameColors ? nameColor("", ring, theme.mode, page) : themeName;
+      // The preview dots wear what the chat's would:
+      // ours with Dots on, the theme's three otherwise, each fitted to read.
+      const dotMode = theme.mode === "light" ? "light" : "dark";
+      const previewDots = look.dotColors
+        ? (roster.length ? roster.slice(0, 3) : [{ slug: "", color: resolveThemeColors(colors).accent }]).map((c) => inkOn(c.slug, c.color ?? null, dotMode, [page]))
+        : (activeTheme.palette
+            ? (dotMode === "dark"
+              ? [activeTheme.palette.night.primary, activeTheme.palette.night.secondary, activeTheme.palette.night.spark]
+              : [activeTheme.palette.day.primary, activeTheme.palette.day.secondary, activeTheme.palette.day.spark])
+            : accentTriad(resolveThemeColors(colors).accent)
+          ).map((c) => inkOn("", c, dotMode, [page]));
       const tailChip = (on: boolean) => cn(
         "flex items-center justify-center px-3 py-2 rounded-2xl border text-[11px] font-bold uppercase tracking-widest",
         on ? "border-transparent" : `${colors.panelBg} ${colors.panelBorder} ${colors.accentText}`,
@@ -57,7 +70,7 @@ export function LookPane({ s }: { s: SettingsState }) {
       // As the chat draws it: the time inside the bubble, the date under it.
       const sampleDate = new Date().toLocaleString(undefined, { month: "short", day: "numeric" });
       const sampleClock = new Date().toLocaleString(undefined, { hour: "numeric", minute: "2-digit" });
-      const timeInside = <span className="block text-right text-[10px] font-bold leading-none mt-1 opacity-60">{sampleClock}</span>;
+      const timeInside = <span className="block text-right text-[10px] font-bold leading-none mt-1">{sampleClock}</span>;
       const timePill = (who: "mine" | "ours", extra = "") => (
         <span className={cn("text-[10px] font-bold text-[var(--aerie-text)]", extra)}>
           <span className={cn("aerie-message-time", who === "mine" ? "aerie-theme-user-bubble" : "aerie-theme-comp-bubble")}>{sampleDate}</span>
@@ -181,6 +194,21 @@ export function LookPane({ s }: { s: SettingsState }) {
                 ))}
               </div>
             ))}
+            {/* How the typing dots move, five to pick from,
+                with a live set beside the picks so they see it move. */}
+            <div className="flex items-center gap-2">
+              <span className={cn("w-20 shrink-0 text-[11px] font-bold", colors.textMain)}>Dot motion</span>
+              <span className={cn("ml-auto inline-flex gap-1.5 items-center h-5", `aerie-dots-${look.dotMotion}`)} aria-hidden="true">
+                {previewDots.map((c, i) => <span key={i} className="aerie-dot h-1.5 w-1.5 rounded-full" style={{ backgroundColor: c ?? undefined }} />)}
+              </span>
+            </div>
+            <div className="flex flex-wrap gap-1.5">
+              {DOT_MOTIONS.map((pick) => (
+                <button key={pick} onClick={() => onThemeChange({ bubbleDotMotion: pick })} className={cn("flex-1 !px-1", tailChip(look.dotMotion === pick))} style={tailStyle(look.dotMotion === pick)}>
+                  {pick[0].toUpperCase() + pick.slice(1)}
+                </button>
+              ))}
+            </div>
           </div>
           {/* A sample companion bubble, drawn by the same rules the chat uses. */}
           {/* Faces pinned to the bubble's own edge, as the chat does. */}

@@ -77,7 +77,7 @@ export function CcStats({ themeConfig, themeMode }: CcSubPageProps) {
   function miniStat(value: React.ReactNode, label: string, danger?: boolean) {
     return (
       <div className="flex flex-col items-center">
-        <span className="text-lg font-bold" style={{ color: danger ? colors.accent : undefined, opacity: danger ? 0.9 : 1 }}>{value}</span>
+        <span className="text-lg font-bold" style={{ color: danger ? colors.accentInk : undefined, opacity: danger ? 0.9 : 1 }}>{value}</span>
         <span className={cn('text-[10px] uppercase tracking-wide', colors.textMuted)}>{label}</span>
       </div>
     );

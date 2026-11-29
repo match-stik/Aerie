@@ -13,8 +13,9 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { motion, AnimatePresence, useReducedMotion } from 'motion/react';
 import { RotateCcw, Lock } from 'lucide-react';
+import { GameFront, FrontChoice } from './GameFront';
+import { ACCENT_INK, PANEL, PRIMARY, SELECTED } from './game-look';
 import { cn, haptic } from '../../lib/utils';
-import { SegmentedControl } from '../../ui';
 import { useKeyPress } from './gameKeys';
 import {
   BOOST,
@@ -42,9 +43,12 @@ import {
   unlockedTrails,
 } from './pulse-glide-logic';
 import { type World, type WorldId, WORLDS, rooftopsWorld } from './glide-worlds';
-import { type DeepCast, deepWorld } from './deep-world';
+import { type DeepCast, castLights, deepWorld } from './deep-world';
 import { getOwnerAvatar, useHouseRoster } from '../../lib/house';
 import { type Paint, drawLabel, fitCanvas, mixHex, readNumber, readPaint, readText, writeValue } from './arcade-kit';
+import { runFixedLoop } from './fixed-step';
+import { COUNTDOWN_STEPS, drawCountdown } from './arcade-kit';
+import { PauseButton, PausedOverlay, useArcadePause } from './ArcadePause';
 
 type Mode = 'endless' | 'daily';
 type Phase = 'ready' | 'playing' | 'over';
@@ -80,6 +84,8 @@ export function PulseGlideGame({ colors, rawColors, onExit: _onExit }: { colors:
 
   const [mode, setMode] = useState<Mode>('endless');
   const [phase, setPhase] = useState<Phase>('ready');
+  // The opening page first; the glide gets the screen once it starts.
+  const [started, setStarted] = useState(false);
   const [score, setScore] = useState(0);
   const [level, setLevel] = useState(1);
   const [streak, setStreak] = useState(0);
@@ -97,7 +103,7 @@ export function PulseGlideGame({ colors, rawColors, onExit: _onExit }: { colors:
   // made still arrives.
   const roster = useHouseRoster();
   const cast = useRef<DeepCast>({ self: null, lights: [] });
-  cast.current = { self: getOwnerAvatar().color ?? null, lights: roster.companions.map((c) => c.color) };
+  cast.current = { self: getOwnerAvatar().color ?? null, lights: castLights(roster.companions.map((c) => c.color)) };
   const makeWorld = (id: WorldId): World => (id === 'deep' ? deepWorld(() => cast.current) : rooftopsWorld());
   const unlocked = unlockedTrails(bestEver);
 
@@ -134,6 +140,12 @@ export function PulseGlideGame({ colors, rawColors, onExit: _onExit }: { colors:
   game.current.reduceMotion = !!reduceMotion;
   game.current.mode = mode;
 
+  const { paused, pausedRef, setPaused, toggle: togglePause } = useArcadePause(phase === 'playing');
+
+  // Steps left in the 3, 2, 1 before a run moves (arcade-kit drawCountdown).
+
+  const countdownRef = useRef(0);
+
   useEffect(() => {
     game.current.paint = readPaint(rawColors);
   }, [rawColors.accent, rawColors.pageBg, rawColors.panelBg]);
@@ -156,6 +168,7 @@ export function PulseGlideGame({ colors, rawColors, onExit: _onExit }: { colors:
   };
 
   const start = useCallback(() => {
+    countdownRef.current = COUNTDOWN_STEPS;
     const g = game.current;
     g.paint = readPaint(rawColors);
     g.phase = 'playing';
@@ -184,8 +197,9 @@ export function PulseGlideGame({ colors, rawColors, onExit: _onExit }: { colors:
 
   const boost = useCallback(() => {
     const g = game.current;
+    if (pausedRef.current) return;
     if (g.phase === 'ready') start();
-    else if (g.phase === 'playing') g.vy = BOOST;
+    else if (g.phase === 'playing' && countdownRef.current <= 0) g.vy = BOOST;
   }, [start]);
 
   const finish = useCallback(() => {
@@ -278,7 +292,8 @@ export function PulseGlideGame({ colors, rawColors, onExit: _onExit }: { colors:
     g.sinceGate++;
     if (g.sinceGate >= diff.spawnEvery) {
       g.sinceGate = 0;
-      const top = gapTopFor(g.random(), diff.gap);
+      const last = g.gates[g.gates.length - 1];
+      const top = gapTopFor(g.random(), diff.gap, last?.top);
       g.gates.push({ x: FIELD_W, top, bottom: top + diff.gap, passed: false });
     }
 
@@ -322,7 +337,8 @@ export function PulseGlideGame({ colors, rawColors, onExit: _onExit }: { colors:
     g.paint = p;
 
     ctx.save();
-    if (g.shake > 0.3) ctx.translate((Math.random() - 0.5) * g.shake, (Math.random() - 0.5) * g.shake);
+    // A soft side-to-side sway at a third of the old size, not a random jolt.
+    if (g.shake > 0.3) ctx.translate(Math.sin(performance.now() / 45) * g.shake * 0.35, 0);
 
     g.world.drawBackdrop(ctx, p);
 
@@ -365,8 +381,9 @@ export function PulseGlideGame({ colors, rawColors, onExit: _onExit }: { colors:
     ctx.restore();
 
     if (g.flash > 0.02) {
-      ctx.globalAlpha = g.flash;
-      ctx.fillStyle = p.light ? p.primary : '#ffffff';
+      // A soft wash in them glow, never past an eighth of full strength.
+      ctx.globalAlpha = Math.min(g.flash, 0.12);
+      ctx.fillStyle = p.glow;
       ctx.fillRect(0, 0, FIELD_W, FIELD_H);
       ctx.globalAlpha = 1;
     }
@@ -379,21 +396,7 @@ export function PulseGlideGame({ colors, rawColors, onExit: _onExit }: { colors:
     const ctx = canvas && fitCanvas(canvas, FIELD_W, FIELD_H);
     if (!ctx) return;
 
-    let raf = 0;
-    let last = performance.now();
-    let acc = 0;
-    const frame = (now: number) => {
-      acc += Math.min(250, now - last);
-      last = now;
-      while (acc >= STEP_MS) {
-        step();
-        acc -= STEP_MS;
-      }
-      draw(ctx);
-      raf = requestAnimationFrame(frame);
-    };
-    raf = requestAnimationFrame(frame);
-    return () => cancelAnimationFrame(raf);
+    return runFixedLoop({ step: () => { if (countdownRef.current > 0) { countdownRef.current--; return; } step(); }, draw: () => { draw(ctx); drawCountdown(ctx, countdownRef.current, FIELD_W, FIELD_H, game.current.paint ?? readPaint(rawColors)); }, paused: () => pausedRef.current, stepMs: STEP_MS });
     // The loop reads everything through refs, so it must not restart mid-run.
   }, []);
 
@@ -417,51 +420,95 @@ export function PulseGlideGame({ colors, rawColors, onExit: _onExit }: { colors:
 
   const accent = rawColors.accent;
 
-  return (
-    <div className="flex flex-col h-full items-center justify-center p-4 gap-3">
-      <div className="w-full aerie-game-col flex items-center justify-between gap-2">
-        <SegmentedControl<Mode>
-          options={[{ value: 'endless', label: 'Endless' }, { value: 'daily', label: 'Daily run' }]}
-          value={mode}
-          onChange={(m) => {
-            if (phase === 'playing') return;
-            setMode(m);
-            game.current.phase = 'ready';
-            setPhase('ready');
-            setResult(null);
-            setScore(0);
-            setLevel(1);
-            setStreak(0);
-          }}
-          colors={colors}
-        />
-        {mode === 'daily' && <div className="text-[10px] uppercase tracking-widest opacity-60">{today}</div>}
-      </div>
+  const chooseMode = (m: Mode) => {
+    if (phase === 'playing') return;
+    setMode(m);
+    game.current.phase = 'ready';
+    setPhase('ready');
+    setResult(null);
+    setScore(0);
+    setLevel(1);
+    setStreak(0);
+  };
 
-      <div className="w-full aerie-game-col flex justify-between items-end rounded-[var(--shape-control)] border px-4 py-3 backdrop-blur-md" style={{ backgroundColor: rawColors.panelBg, borderColor: rawColors.panelBorder }}>
-        <div className="flex-1">
-          <div className="text-[10px] uppercase tracking-widest opacity-60">Score</div>
-          <div className="text-xl font-light leading-none mt-1 tabular-nums">{score}</div>
+  useEffect(() => { if (phase === 'playing') setStarted(true); }, [phase]);
+
+  const frontColors = {
+    panelBg: rawColors.panelBg, panelBorder: rawColors.panelBorder, textMain: rawColors.textMain,
+    textMuted: rawColors.textMuted, accent, accentText: 'var(--aerie-on-accent)',
+  };
+
+  return (
+    <div
+      className={cn('relative flex flex-col h-full items-center justify-start p-4 gap-3', !started && '[&>*:not(.game-front)]:invisible', started && phase === 'playing' && 'touch-none')}
+      // A tap anywhere in the room boosts, not only on the field: below it
+      // too, where a thumb rests. Buttons, the opening
+      // page and the end card keep their own taps.
+      onPointerDown={(e) => {
+        if (!started) return;
+        const el = e.target as HTMLElement;
+        if (el.closest('button, a, input, [role="radio"], [role="button"], .game-front')) return;
+        boost();
+      }}
+    >
+      {/* The opening page lies over the game until a run starts, so the
+          canvas stays set up underneath. */}
+      {!started && (
+        <div className="game-front absolute inset-0 z-30 flex flex-col">
+          <GameFront
+            title="Glide"
+            howTo="Tap to boost. Thread the middle of a gate for a clean pass."
+            best={best ? `${mode === 'daily' ? 'Best today' : 'Best'}: ${best}` : null}
+            onStart={start}
+            colors={frontColors}
+          >
+            <FrontChoice
+              label="Run"
+              value={mode}
+              onChange={(m) => chooseMode(m as Mode)}
+              colors={frontColors}
+              options={[{ id: 'endless', name: 'Endless' }, { id: 'daily', name: 'Daily run', detail: today }]}
+            />
+            <FrontChoice
+              label="World"
+              value={worldId}
+              onChange={(id) => chooseWorld(id as WorldId)}
+              colors={frontColors}
+              options={WORLDS.map((w) => ({ id: w.id, name: w.name }))}
+            />
+            <FrontChoice
+              label="Trail"
+              value={trail}
+              onChange={(id) => chooseTrail(id as TrailId)}
+              colors={frontColors}
+              options={TRAILS.map((t) => ({ id: t.id, name: unlocked.includes(t.id) ? t.name : `${t.unlockAt} to unlock`, locked: !unlocked.includes(t.id) }))}
+            />
+          </GameFront>
         </div>
-        <div className="flex-1 text-center">
-          <div className="text-[10px] uppercase tracking-widest opacity-60">{mode === 'daily' ? 'Best today' : 'Best'}</div>
-          <div className="text-xl font-light leading-none mt-1 tabular-nums">{best}</div>
-        </div>
-        <div className="flex-1 text-right">
-          <div className="text-[10px] uppercase tracking-widest opacity-60">Level</div>
-          <div className="text-xl font-light leading-none mt-1 tabular-nums">
-            {level}
+      )}
+
+      {/* One slim line while playing: score, best, level. */}
+      <div className="w-full aerie-game-col aerie-game-col-tall aerie-theme-panel border border-[color:var(--aerie-hairline)] rounded-[var(--shape-control)] mt-2 grid grid-cols-[1fr_auto_1fr] items-center gap-3 pl-4 pr-1.5 py-1 text-sm tabular-nums">
+        <span>{score}</span>
+        <span className="opacity-60 text-xs text-center">{mode === 'daily' ? 'Best today' : 'Best'} {best}</span>
+        {/* On a slim house card: the score left, Best centred over the field, the level and the pause button together on the right. */}
+        <div className="justify-self-end flex items-center gap-2 whitespace-nowrap">
+          <span>
+            Lv {level}
             {streak > 1 && <span className="text-xs ml-1.5" style={{ color: accent }}>×{streak}</span>}
-          </div>
+          </span>
+          {/* Always in the line, hidden when not playing, so nothing beside it moves. */}
+          <PauseButton paused={paused} onToggle={togglePause} colors={rawColors} className={cn('static w-8 h-8 shrink-0', !(phase === 'playing') && 'invisible pointer-events-none')} />
         </div>
       </div>
 
       <div
-        className="relative w-full aerie-game-col aspect-[340/453] rounded-[var(--shape-control)] overflow-hidden border cursor-pointer select-none"
+        className="relative w-full aerie-game-col aerie-game-col-tall aspect-[340/560] rounded-[var(--shape-control)] overflow-hidden border cursor-pointer select-none"
         style={{ backgroundColor: rawColors.panelBg, borderColor: rawColors.panelBorder }}
-        onPointerDown={boost}
       >
         <canvas ref={canvasRef} className="w-full h-full touch-none" />
+
+        {paused && <PausedOverlay onResume={() => setPaused(false)} colors={rawColors} />}
 
         <AnimatePresence>
           {phase === 'ready' && (
@@ -490,19 +537,20 @@ export function PulseGlideGame({ colors, rawColors, onExit: _onExit }: { colors:
           {phase === 'over' && result && (
             <motion.div
               key="over"
-              initial={{ opacity: 0, scale: 0.94, y: 12 }}
-              animate={{ opacity: 1, scale: 1, y: 0 }}
+              // A plain fade: nothing grows or slides into place.
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
               exit={{ opacity: 0 }}
-              transition={{ type: 'spring', stiffness: 260, damping: 22 }}
+              transition={{ duration: 0.25 }}
               className="absolute inset-0 flex items-center justify-center p-6"
               onPointerDown={(e) => e.stopPropagation()}
             >
               <div
-                className="w-full rounded-[var(--shape-surface)] border px-5 py-5 text-center backdrop-blur-xl"
-                style={{ backgroundColor: rawColors.panelBg, borderColor: rawColors.panelBorder }}
+                className={cn('w-full rounded-[var(--shape-surface)] px-5 py-5 text-center', PANEL)}
+                style={{ borderColor: rawColors.panelBorder }}
               >
                 {result.newBest && (
-                  <div className="inline-block text-[10px] uppercase tracking-widest px-2 py-1 rounded-full mb-2" style={{ backgroundColor: accent, color: 'var(--aerie-on-accent)' }}>
+                  <div className="inline-block text-[10px] uppercase tracking-widest px-2 py-1 rounded-full mb-2" style={SELECTED}>
                     {mode === 'daily' ? 'Best today' : 'New best'}
                   </div>
                 )}
@@ -511,82 +559,28 @@ export function PulseGlideGame({ colors, rawColors, onExit: _onExit }: { colors:
                   Level {result.level} · {result.clean} clean {result.clean === 1 ? 'pass' : 'passes'}
                 </div>
                 {result.unlocked.length > 0 && (
-                  <div className="text-xs mt-3" style={{ color: accent }}>
+                  <div className="text-xs mt-3" style={{ color: ACCENT_INK }}>
                     New {result.unlocked.length === 1 ? 'trail' : 'trails'}: {result.unlocked.map((t) => t.name).join(', ')}
                   </div>
                 )}
                 <button
                   onClick={start}
                   className="mt-4 px-6 py-3 rounded-[var(--shape-control)] font-medium text-sm inline-flex items-center gap-2 hover:scale-105 transition-transform"
-                  style={{ backgroundColor: accent, color: 'var(--aerie-on-accent)' }}
+                  style={PRIMARY}
                 >
                   <RotateCcw size={16} /> Fly again
                 </button>
+                <div>
+                  <button type="button" onClick={() => setStarted(false)} className="mt-2 text-xs opacity-70 min-h-9 hover:underline">
+                    Change world or trail
+                  </button>
+                </div>
               </div>
             </motion.div>
           )}
         </AnimatePresence>
       </div>
 
-      {/* World and Trail in one card, like the score above, instead of loose
-          chips over the wallpaper. */}
-      <div
-        className={cn('w-full aerie-game-col transition-opacity flex flex-col gap-3 rounded-[var(--shape-control)] border px-4 py-3', phase === 'playing' && 'opacity-40 pointer-events-none')}
-        style={{ backgroundColor: rawColors.panelBg, borderColor: rawColors.panelBorder }}
-      >
-        <div>
-          <div className="text-[10px] uppercase tracking-widest opacity-60 mb-1.5">World</div>
-          <div className="flex gap-1.5 flex-wrap">
-            {WORLDS.map((w) => {
-              const selected = worldId === w.id;
-              return (
-                <button
-                  key={w.id}
-                  onClick={() => chooseWorld(w.id)}
-                  aria-pressed={selected}
-                  title={w.blurb}
-                  className={cn(
-                    'shrink-0 rounded-[var(--shape-chip)] px-3 py-1.5 text-xs font-medium border',
-                    colors.panelBorder,
-                    !selected && cn(colors.panelBg, colors.textMain),
-                  )}
-                  style={selected ? { background: 'var(--aerie-selected-fill)', color: '#ffffff', borderColor: accent } : undefined}
-                >
-                  {w.name}
-                </button>
-              );
-            })}
-          </div>
-        </div>
-        <div>
-          <div className="text-[10px] uppercase tracking-widest opacity-60 mb-1.5">Trail</div>
-          <div className="flex gap-1.5 flex-wrap">
-            {TRAILS.map((t) => {
-              const open = unlocked.includes(t.id);
-              const selected = game.current.trail === t.id;
-              return (
-                <button
-                  key={t.id}
-                  onClick={() => chooseTrail(t.id)}
-                  disabled={!open}
-                  aria-pressed={selected}
-                  title={open ? t.name : `Reach ${t.unlockAt} to unlock`}
-                  className={cn(
-                    'shrink-0 rounded-[var(--shape-chip)] px-3 py-1.5 text-xs font-medium border inline-flex items-center gap-1',
-                    colors.panelBorder,
-                    !selected && cn(colors.panelBg, colors.textMain),
-                    !open && 'opacity-45',
-                  )}
-                  style={selected ? { background: 'var(--aerie-selected-fill)', color: '#ffffff', borderColor: accent } : undefined}
-                >
-                  {!open && <Lock size={10} />}
-                  {open ? t.name : t.unlockAt}
-                </button>
-              );
-            })}
-          </div>
-        </div>
-      </div>
     </div>
   );
 }

@@ -91,10 +91,10 @@ export function SystemApp({ onClose, themeConfig, themeMode, embedded }: SystemA
       {/* Connection */}
       <div className={card}>
         <div className="flex items-center gap-2 mb-2">
-          {connected ? <Wifi size={15} style={{ color: colors.accent }} /> : <WifiOff size={15} style={{ color: colors.accent, opacity: 0.5 }} />}
+          {connected ? <Wifi size={15} style={{ color: colors.accentInk }} /> : <WifiOff size={15} style={{ color: colors.accentInk, opacity: 0.5 }} />}
           <span className={label}>Connection</span>
         </div>
-        {row('Socket', <span style={{ color: colors.accent, opacity: connected ? 1 : 0.5 }}>{connection}</span>)}
+        {row('Socket', <span style={{ color: colors.accentInk, opacity: connected ? 1 : 0.5 }}>{connection}</span>)}
         {row('Presence', presence)}
         {row('Threads', threads.length)}
         {row('Unread', totalUnread)}
@@ -154,7 +154,7 @@ export function SystemApp({ onClose, themeConfig, themeMode, embedded }: SystemA
       {lastError && (
         <div className={card} style={{ borderColor: colors.accent }}>
           <div className="flex items-center gap-2 mb-1">
-            <AlertTriangle size={15} style={{ color: colors.accent }} />
+            <AlertTriangle size={15} style={{ color: colors.accentInk }} />
             <span className={label}>Last Error</span>
           </div>
           <p className={cn('text-xs', colors.textMain)}>

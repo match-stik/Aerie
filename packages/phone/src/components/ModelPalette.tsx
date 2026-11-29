@@ -123,7 +123,7 @@ export function ModelPalette({
         <div key={group.provider}>
           <div
             className={cn(
-              'sticky top-0 px-3 py-1 text-[10px] font-bold uppercase tracking-wider opacity-60',
+              'sticky top-0 px-3 py-1 text-[10px] font-bold uppercase tracking-wider text-[var(--aerie-text-subtle)]',
               colors.panelBg,
               colors.textMuted,
             )}

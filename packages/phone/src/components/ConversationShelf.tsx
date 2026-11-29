@@ -19,7 +19,7 @@ export interface ShelfConversation {
   created_at?: string;
 }
 
-interface ShelfColors { textMain: string; textMuted: string; panelBorder: string; panelBg: string; accent: string }
+interface ShelfColors { textMain: string; textMuted: string; panelBorder: string; panelBg: string; accent: string; accentInk: string; textSubtle: string }
 
 /** "OLD WINDOW — Gemini — 2026-09-20 — Title" into its parts; anything else is kept whole. */
 export function readShelfTitle(title: string): { house: string | null; date: string | null; name: string; summary?: boolean } {
@@ -363,7 +363,7 @@ function ShelfReader({ conv, colors, onBack, onDeleted }: { conv: ShelfConversat
           </div>
         )}
         <div className={cn('flex items-center gap-2 text-sm font-medium', colors.textMain)}>
-          <MessagesSquare size={14} style={{ color: colors.accent }} /> {t.name}
+          <MessagesSquare size={14} style={{ color: colors.accentInk }} /> {t.name}
         </div>
         <div className={cn('mt-1 text-[11px]', colors.textMuted)}>
           {[t.house, shortSummary(conv.summary), paged.pageCount > 1 ? `page ${paged.page} of ${paged.pageCount}` : ''].filter(Boolean).join(' · ')}
@@ -377,7 +377,7 @@ function ShelfReader({ conv, colors, onBack, onDeleted }: { conv: ShelfConversat
         {paged.visible.map((turn, i) => (
           <div key={`${paged.page}-${i}`} className={cn('p-3 rounded-[var(--shape-surface)] border', colors.panelBorder, colors.panelBg)}>
             {turn.speaker && (
-              <div className="mb-1 text-[11px] font-semibold uppercase tracking-wider" style={{ color: colors.accent }}>
+              <div className="mb-1 text-[11px] font-semibold uppercase tracking-wider" style={{ color: colors.accentInk }}>
                 {turn.speaker}{turn.date ? <span className={cn('ml-2 font-normal normal-case tracking-normal', colors.textMuted)}>{turn.date}</span> : null}
               </div>
             )}
@@ -406,7 +406,7 @@ function ThinkingFold({ notes, colors }: { notes: string[]; colors: ShelfColors 
         {open ? <ChevronDown size={12} /> : <ChevronRight size={12} />} its thinking
       </button>
       {open && (
-        <div className={cn('mt-1 border-l-2 pl-3 text-xs italic whitespace-pre-wrap opacity-70', colors.panelBorder, colors.textMuted)}>
+        <div className={cn('mt-1 border-l-2 pl-3 text-xs italic whitespace-pre-wrap', colors.panelBorder, colors.textSubtle)}>
           {notes.join('\n\n')}
         </div>
       )}

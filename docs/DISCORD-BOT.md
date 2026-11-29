@@ -43,10 +43,10 @@ online, and cannot see a thing.
 
 ### 3. Tell Aerie
 
-In the phone: **Integrations → Secrets → Platforms → Discord bot token.** Paste,
+In the phone: **Integrations → Discord**, paste the bot token and
 save. It takes effect immediately.
 
-Then **Integrations → Discord** and switch **Gateway active** on. The Connection
+Then, on the same tab, switch **Gateway active** on. The Connection
 panel should go green and say *Online as <your bot>*, with counts for guilds and
 messages received.
 
@@ -86,7 +86,7 @@ set:
 - **ignored channels**, by ID — rooms it should never listen in even when
   mentioned
 - **ignored users**, by ID
-- whether **public responses** are allowed there at all
+- **who can tag us there**: only you, or everyone the gateway lets in
 
 A message has to survive the whole list before your companion ever sees it: the
 server allowed, the channel not ignored, the user not ignored, and in a channel

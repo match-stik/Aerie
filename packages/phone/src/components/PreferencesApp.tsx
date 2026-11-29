@@ -1,5 +1,5 @@
 // Copyright 2026 Aerie Systems. Licensed under the Apache License 2.0. Porting code from here? Keep this line, and credit Aerie in your NOTICE file for this and anything ported before.
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { SlidersHorizontal } from 'lucide-react';
 import { AppShell } from './AppShell';
 import { ThemeConfig } from '../lib/theme';
@@ -104,6 +104,30 @@ const TIMEZONES = [
   'Australia/Sydney', 'Pacific/Auckland',
 ];
 
+/** Every zone this device knows, by region, so any city can be picked, not only these. */
+function allTimezones(): Array<{ region: string; zones: string[] }> {
+  let zones: string[] = [];
+  try {
+    zones = (Intl as unknown as { supportedValuesOf?: (k: string) => string[] }).supportedValuesOf?.('timeZone') ?? [];
+  } catch { /* an older WebView: the common list only */ }
+  const byRegion = new Map<string, string[]>();
+  for (const z of zones) {
+    if (TIMEZONES.includes(z)) continue;
+    const region = z.includes('/') ? z.split('/')[0] : 'Other';
+    if (!byRegion.has(region)) byRegion.set(region, []);
+    byRegion.get(region)!.push(z);
+  }
+  return [...byRegion.entries()].map(([region, list]) => ({ region, zones: list }));
+}
+
+function deviceTimezone(): string | null {
+  try {
+    return Intl.DateTimeFormat().resolvedOptions().timeZone || null;
+  } catch {
+    return null;
+  }
+}
+
 export function PreferencesApp({ onClose, themeConfig, themeMode, embedded }: PreferencesAppProps) {
   const colors = themeConfig[themeMode];
   const [loading, setLoading] = useState(true);
@@ -114,6 +138,8 @@ export function PreferencesApp({ onClose, themeConfig, themeMode, embedded }: Pr
   const [companionName, setCompanionName] = useState('');
   const [userName, setUserName] = useState('');
   const [timezone, setTimezone] = useState('UTC');
+  const zoneGroups = useMemo(allTimezones, []);
+  const hereZone = useMemo(deviceTimezone, []);
   const [model, setModel] = useState('');
   const [modelAutonomous, setModelAutonomous] = useState('');
   const [modelPulse, setModelPulse] = useState('');
@@ -309,15 +335,33 @@ export function PreferencesApp({ onClose, themeConfig, themeMode, embedded }: Pr
             <span className={label}>Your name</span>
             <input className={input} value={userName} onChange={(e) => setUserName(e.target.value)} placeholder="Alex" />
           </label>
-          <label className="flex flex-col gap-1">
+          <div className="flex flex-col gap-1">
             <span className={label}>Timezone</span>
-            <HouseSelect className={input} value={timezone} onChange={(e) => setTimezone(e.target.value)}>
-              {!TIMEZONES.includes(timezone) && <option value={timezone}>{timezone}</option>}
-              {TIMEZONES.map((tz) => (
-                <option key={tz} value={tz}>{tz}</option>
+            <HouseSelect className={input} value={timezone} onChange={(e) => setTimezone(e.target.value)} searchable>
+              {!TIMEZONES.includes(timezone) && !zoneGroups.some((g) => g.zones.includes(timezone)) && (
+                <option value={timezone}>{timezone}</option>
+              )}
+              <optgroup label="Common">
+                {TIMEZONES.map((tz) => (
+                  <option key={tz} value={tz}>{tz}</option>
+                ))}
+              </optgroup>
+              {zoneGroups.map((g) => (
+                <optgroup key={g.region} label={g.region}>
+                  {g.zones.map((tz) => <option key={tz} value={tz}>{tz}</option>)}
+                </optgroup>
               ))}
             </HouseSelect>
-          </label>
+            {hereZone && hereZone !== timezone && (
+              <button
+                type="button"
+                onClick={() => setTimezone(hereZone)}
+                className={cn('self-start min-h-[32px] px-3 rounded-[var(--shape-chip)] border text-xs', colors.panelBorder, colors.textMain)}
+              >
+                Use this device's zone ({hereZone})
+              </button>
+            )}
+          </div>
         </div>
       </div>
 
@@ -365,8 +409,8 @@ export function PreferencesApp({ onClose, themeConfig, themeMode, embedded }: Pr
               : 'No new threads on their own: everything lands in your home thread, which keeps going.'}
         </p>
 
-        {message &&<p className="text-xs mt-3" style={{ color: colors.accent }}>{message}</p>}
-        {error && <p className="text-xs mt-3" style={{ color: colors.accent, opacity: 0.8 }}>{error}</p>}
+        {message &&<p className="text-xs mt-3" style={{ color: colors.accentInk }}>{message}</p>}
+        {error && <p className="text-xs mt-3" style={{ color: colors.accentInk, opacity: 0.8 }}>{error}</p>}
 
         <button
           onClick={save}

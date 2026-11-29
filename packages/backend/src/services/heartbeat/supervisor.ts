@@ -93,6 +93,23 @@ export function formatSideNote(text: string): string | null {
 }
 
 /**
+ * A side note carrying their pictures: the words, then the pictures' paths on the same line in the form a
+ * lane already knows to open. A picture sent with no words still makes a note.
+ * Pure, for testing.
+ */
+export function sideNoteWithImages(text: string, paths: readonly string[]): string | null {
+  const body = formatSideNote(text);
+  if (!paths.length) return body;
+  const n = paths.length;
+  const list = `[${n} image${n > 1 ? 's' : ''} attached — view ${n > 1 ? 'them' : 'it'} now: ${paths.join(' ')}]`;
+  return body ? `${body} ${list}` : list;
+}
+
+const SIDE_NOTE_IMAGE_EXT: Record<string, string> = {
+  'image/png': 'png', 'image/jpeg': 'jpg', 'image/gif': 'gif', 'image/webp': 'webp',
+};
+
+/**
  * Does the tail of activity.jsonl end on a tool that started and never
  * finished? Reading from a byte offset can slice the first record in half, so
  * walk back to the newest line that actually parses.
@@ -1224,10 +1241,27 @@ export class HeartbeatSession {
    * read it whenever it comes up for air, and anything still unread is handed
    * over at the start of the next turn — so the worst case is late, never lost.
    */
-  sendSideNote(text: string, messageId?: string): boolean {
-    const body = formatSideNote(text);
-    if (!body) return false;
+  sendSideNote(text: string, messageId?: string, imageBlocks?: ReadonlyArray<unknown>): boolean {
     if (!this.turnActive) return false;
+    // Them pictures go into the room's images folder first, so the note can
+    // name them the way a turn's own pictures are named.
+    const paths: string[] = [];
+    for (const [i, block] of (imageBlocks ?? []).entries()) {
+      const src = (block as { source?: { data?: unknown; media_type?: unknown } })?.source;
+      if (typeof src?.data !== 'string' || !src.data) continue;
+      const ext = SIDE_NOTE_IMAGE_EXT[String(src.media_type)] || 'png';
+      const file = join(this.imagesDir, `${Date.now()}-note-${i}.${ext}`);
+      try {
+        mkdirSync(this.imagesDir, { recursive: true });
+        writeFileSync(file, Buffer.from(src.data, 'base64'));
+        paths.push(file);
+      } catch { /* a picture that will not write leaves the note to say less */ }
+    }
+    // A note that was meant to carry pictures and could write none waits for
+    // its own turn instead, where the pictures go the usual way.
+    if (imageBlocks?.length && paths.length === 0) return false;
+    const body = sideNoteWithImages(text, paths);
+    if (!body) return false;
     try {
       // The stored message's id rides along, so their person's note can be ticked read
       // when the session reads it (services/own-messages-read.ts).
@@ -1934,9 +1968,9 @@ export function getHeartbeatSession(key: string): HeartbeatSession {
  * text actually reached a live stdin — every caller must fall back to normal
  * delivery otherwise, so a message is never silently swallowed.
  */
-export function deliverSideNoteToBusySession(text: string, messageId?: string, threadId?: string): boolean {
+export function deliverSideNoteToBusySession(text: string, messageId?: string, threadId?: string, imageBlocks?: ReadonlyArray<unknown>): boolean {
   const target = sideNoteTarget(sessions.values(), threadId);
-  return target ? target.sendSideNote(text, messageId) : false;
+  return target ? target.sendSideNote(text, messageId, imageBlocks) : false;
 }
 
 /**

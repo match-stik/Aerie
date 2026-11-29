@@ -43,7 +43,7 @@ export const HouseFileLink = ({ href, label, textish }: { href: string; label: s
         <FileText size={13} className="shrink-0 opacity-70" />
         <span className="break-all">{label}</span>
       </button>
-      {phase === 'loading' && <span className="ml-1.5 text-[11px] opacity-60">opening…</span>}
+      {phase === 'loading' && <span className="ml-1.5 text-[11px] text-[var(--aerie-text-subtle)]">opening…</span>}
       {phase === 'error' && (
         <span className="ml-1.5 text-[11px] opacity-70">
           couldn’t read it —{' '}

@@ -32,7 +32,6 @@ import { fileThumbnail } from '../services/image-gen.js';
 import { persistAgentSetting } from '../services/agent-settings.js';
 import { getAerieConfig } from '../config.js';
 import type { PushService } from '../services/push.js';
-import codexAuthRoutes from './codex-auth.js';
 import studioRoutes from './studio.js';
 import gifRoutes from './gif.js';
 import type { AgentService } from '../services/agent.js';
@@ -147,7 +146,6 @@ router.get('/files/:id', async (req: any, res: any, next: any) => {
 router.use(authMiddleware);
 
 // Codex OAuth — start/poll/manual-code/logout/cancel under /api/auth/codex
-router.use(codexAuthRoutes);
 
 // Studio routes — image generation, reference drawers, gallery
 router.use(studioRoutes);

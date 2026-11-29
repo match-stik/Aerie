@@ -360,8 +360,8 @@ router.patch('/orchestrator/spontaneous', (req, res) => {
       res.status(503).json({ error: 'Orchestrator not available' });
       return;
     }
-    const { enabled, maxPerDay, windowStart, windowEnd } = req.body;
-    orchestrator.setSpontaneousConfig({ enabled, maxPerDay, windowStart, windowEnd });
+    const { enabled, maxPerDay, windowStart, windowEnd, gapMinutes } = req.body;
+    orchestrator.setSpontaneousConfig({ enabled, maxPerDay, windowStart, windowEnd, gapMinutes });
     res.json({ success: true, ...orchestrator.getSpontaneousConfig() });
   } catch (error) {
     console.error('Error updating spontaneous config:', error);
@@ -490,11 +490,11 @@ router.get('/orchestrator/runtime', (_req, res) => {
     const autonomousRequested = (config.agent.routing_autonomous || config.agent.routing || 'cli') as AgentRouting;
     const autonomous = resolveCompatibleAgentRoute(config.agent.model_autonomous, autonomousRequested);
 
-    // Silence check always rides the stateless Codex one-shot runtime
-    // (ChatGPT subscription) since the SDK retirement. Show the model it
-    // will actually resolve to, not just the configured pulse model.
-    const pulseModel = resolveSilenceCheckModel(config);
-    const pulseLane = 'Codex one-shot (stateless, subscription)';
+    // The silence check rides the Archivist's router model (Nov 29 2026),
+    // or is skipped when there is none. Show what it will actually use.
+    const pulseChoice = resolveSilenceCheckModel(config);
+    const pulseModel = pulseChoice?.model ?? 'none';
+    const pulseLane = pulseChoice ? `${pulseChoice.provider} router, the Archivist's model` : 'no pre-flight: failsafes ring without one';
 
     // Identity file: same candidate order the agent lane actually loads.
     const identityCandidates = [

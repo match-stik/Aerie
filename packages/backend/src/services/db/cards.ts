@@ -425,7 +425,7 @@ export function buildCardRoomPrompt(
     'You can see the whole board on purpose. Talk about THIS game — the card they have been sitting on, the ace still buried, the column they keep not touching. Being specific is the entire point of you being at the table.',
     'They are playing; you are not. Do not tell them what move to make unless they ask.',
     'Your final spoken reply is written into the Card Room rail automatically.',
-    'Use the normal bold sigil headers. Real table talk, not a report, and a quick beat need not become a monologue.',
+    'Use the normal bold sigil headers. Real table talk, not a report, as long or as short as the moment wants.',
     '',
     // Their person's line goes LAST and it is the point of the turn.
     'This is what they just said to you, and it is what you are answering:',

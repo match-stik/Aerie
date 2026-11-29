@@ -2,6 +2,7 @@
 // What every canvas game in the arcade needs: them palette as colours a canvas
 // can paint with, and best scores that survive storage being unavailable.
 
+import { inkOn } from '../../lib/bubble-look';
 export interface Paint {
   page: string; surface: string; velvet: string; primary: string; secondary: string;
   glow: string; spark: string; text: string; light: boolean;
@@ -180,10 +181,24 @@ export function readableInk(want: string, behind: string, ratio = 4.5): string {
   return toward;
 }
 
+/** The house's own lettering, read once from the page, so a game's words wear the theme's font. */
+let houseFont: string | null = null;
+function fontFamily(): string {
+  if (houseFont) return houseFont;
+  try {
+    houseFont = getComputedStyle(document.body).fontFamily || 'system-ui, sans-serif';
+  } catch {
+    houseFont = 'system-ui, sans-serif';
+  }
+  return houseFont;
+}
+
 /**
- * A centred label over the scene: ink chosen against what is painted behind
- * it, a thin edge in the opposite tone, no blur. The caller's globalAlpha
- * (a fade) still applies.
+ * A centred label over the scene, in their theme: the house's font, the colour
+ * kept in its own hue and moved lighter or darker only as far as reading on
+ * what is painted behind it needs, and a thin edge in a deepened or lifted
+ * shade of them page rather than plain black or white. No blur. The caller's
+ * globalAlpha (a fade) still applies.
  */
 export function drawLabel(
   ctx: CanvasRenderingContext2D,
@@ -198,20 +213,77 @@ export function drawLabel(
   ctx.shadowBlur = 0;
   ctx.textAlign = 'center';
   ctx.textBaseline = 'alphabetic';
-  ctx.font = `${opts.weight ?? 600} ${size}px system-ui, sans-serif`;
+  ctx.font = `${opts.weight ?? 600} ${size}px ${fontFamily()}`;
   const w = ctx.measureText(text).width;
   const behind = colorBehind(ctx, x - w / 2, y - size * 0.8, w, size) ?? p.page;
   // Large text reads at 3 to 1 (WCAG's large-text line), so the big pop-ups keep more of their colour.
-  const ink = readableInk(opts.ink, behind, size >= 20 ? 3 : 4.5);
+  const darkBehind = relLum(behind) < 0.179;
+  const ink = inkOn('', canvasColor(opts.ink, '#888888'), darkBehind ? 'dark' : 'light', [behind], size >= 20 ? 3 : 4.5);
   const darkEdge = relLum(ink) > 0.179;
   const fade = ctx.globalAlpha;
   ctx.lineJoin = 'round';
   ctx.lineWidth = Math.max(2, size * 0.16);
-  ctx.strokeStyle = darkEdge ? '#000000' : '#ffffff';
-  ctx.globalAlpha = fade * (darkEdge ? 0.4 : 0.55);
+  ctx.strokeStyle = darkEdge ? mixHex(canvasColor(p.page, '#000000'), '#000000', 0.7) : mixHex(canvasColor(p.page, '#ffffff'), '#ffffff', 0.7);
+  ctx.globalAlpha = fade * (darkEdge ? 0.45 : 0.55);
   ctx.strokeText(text, x, y);
   ctx.globalAlpha = fade;
   ctx.fillStyle = ink;
   ctx.fillText(text, x, y);
+  ctx.restore();
+}
+
+/**
+ * Keep following a press after the finger slides off the element it began on
+ *.
+ * Pointer capture alone can be dropped; listening on the window for the same
+ * pointer cannot. onEnd runs once, when that finger lifts or is cancelled.
+ */
+export function followPress(
+  pointerId: number,
+  onMove: (clientX: number, clientY: number) => void,
+  onEnd?: () => void,
+): void {
+  const move = (ev: PointerEvent) => { if (ev.pointerId === pointerId) onMove(ev.clientX, ev.clientY); };
+  const end = (ev: PointerEvent) => {
+    if (ev.pointerId !== pointerId) return;
+    window.removeEventListener('pointermove', move);
+    window.removeEventListener('pointerup', end);
+    window.removeEventListener('pointercancel', end);
+    onEnd?.();
+  };
+  window.addEventListener('pointermove', move);
+  window.addEventListener('pointerup', end);
+  window.addEventListener('pointercancel', end);
+}
+
+/**
+ * Where across a slide pad a finger is, 0 to 1, with the outer eighth on each
+ * side counting as the end: the paddle reaches the wall before the thumb
+ * reaches the screen's edge, where the phone's own back swipe lives and can
+ * take the touch away.
+ */
+export function padFraction(clientX: number, rect: { left: number; width: number }): number {
+  const inset = rect.width * 0.12;
+  const f = (clientX - rect.left - inset) / Math.max(1, rect.width - inset * 2);
+  return Math.max(0, Math.min(1, f));
+}
+
+/** Three seconds of counting before a run moves, at 60 steps a second. */
+export const COUNTDOWN_STEPS = 180;
+
+/**
+ * The 3, 2, 1 over the field before a run starts. Each
+ * number is in their accent, the house's lettering, easing out as its second
+ * runs down.
+ */
+export function drawCountdown(ctx: CanvasRenderingContext2D, stepsLeft: number, w: number, h: number, p: Paint, at = 0.56): void {
+  if (stepsLeft <= 0) return;
+  const n = Math.ceil(stepsLeft / 60);
+  const within = (stepsLeft % 60 || 60) / 60; // 1 at the start of the second, toward 0 at its end
+  ctx.save();
+  ctx.globalAlpha = 0.35 + 0.65 * within;
+  drawLabel(ctx, String(n), w / 2, h * at, p, { size: 72, ink: p.primary, weight: 600 });
+  ctx.globalAlpha = 0.85;
+  drawLabel(ctx, 'Get ready', w / 2, h * at + 30, p, { size: 14, ink: p.text, weight: 600 });
   ctx.restore();
 }

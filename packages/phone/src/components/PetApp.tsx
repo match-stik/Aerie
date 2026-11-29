@@ -385,7 +385,7 @@ export function PetApp({ onClose, themeConfig, themeMode }: PetAppProps) {
               disabled={Boolean(action)}
               className={cn('flex flex-col items-center gap-1.5 rounded-2xl border px-1 py-3 text-center text-xs font-semibold leading-tight backdrop-blur-md disabled:opacity-50', colors.panelBg, colors.panelBorder, colors.textMain)}
             >
-              <Icon size={19} style={{ color: colors.accent }} />
+              <Icon size={19} style={{ color: colors.accentInk }} />
               {label}
             </motion.button>
           ))}

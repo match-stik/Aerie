@@ -4,7 +4,7 @@ import test from 'node:test';
 
 process.env.NODE_ENV = 'test';
 
-const { activityTailIsOpen, formatSideNote } = await import('./supervisor.js');
+const { activityTailIsOpen, formatSideNote, sideNoteWithImages } = await import('./supervisor.js');
 
 const pre = (id: string) => JSON.stringify({ ts: '2026-07-25T05:00:00.000Z', phase: 'pre', id, tool: 'Bash', detail: 'long job' });
 const post = (id: string) => JSON.stringify({ ts: '2026-07-25T05:00:01.000Z', phase: 'post', id, tool: 'Bash' });
@@ -154,4 +154,15 @@ test('a note from their phone goes into a busy turn only when it answers in thei
   assert.equal(sideNoteTarget([idle, bellInTreehouse], 'my-loves'), null, 'the bell answers in the treehouse: their note queues and comes home');
   assert.equal(sideNoteTarget([idle, bellAtHome], 'my-loves'), bellAtHome);
   assert.equal(sideNoteTarget([nowhere], 'my-loves'), null, 'a turn that cannot say where it answers is not trusted to answer at home');
+});
+
+test('a picture sent mid-turn rides its note with the paths a lane knows to open', () => {
+  assert.equal(sideNoteWithImages('look at this', []), 'look at this');
+  assert.equal(
+    sideNoteWithImages('Ope ..\nit is doing this', ['/io/images/1-note-0.png']),
+    'Ope .. it is doing this [1 image attached — view it now: /io/images/1-note-0.png]',
+  );
+  // A picture with no words still makes a note.
+  assert.equal(sideNoteWithImages('', ['/a.png', '/b.jpg']), '[2 images attached — view them now: /a.png /b.jpg]');
+  assert.equal(sideNoteWithImages('', []), null);
 });

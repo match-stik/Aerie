@@ -30,3 +30,37 @@ export function parseElevenLabsSubscription(raw: Record<string, unknown>): Eleve
     nextResetAt: resetUnix ? new Date(resetUnix * 1000).toISOString() : null,
   };
 }
+
+/** One voice on the ElevenLabs account, as the companions' voice picker shows it. */
+export interface ElevenLabsVoice {
+  id: string;
+  name: string;
+  /** premade, cloned, generated, professional… */
+  category: string | null;
+  /** Words such as "calm, british, male", from the voice's labels. */
+  description: string | null;
+  previewUrl: string | null;
+}
+
+/** Reads GET /v1/voices, keeping only what the picker shows. Sorted by name. */
+export function parseElevenLabsVoices(raw: Record<string, unknown>): ElevenLabsVoice[] {
+  const list = Array.isArray(raw.voices) ? raw.voices : [];
+  const voices: ElevenLabsVoice[] = [];
+  for (const v of list) {
+    if (!v || typeof v !== 'object') continue;
+    const r = v as Record<string, unknown>;
+    const id = typeof r.voice_id === 'string' ? r.voice_id : '';
+    if (!id) continue;
+    const labels = r.labels && typeof r.labels === 'object' ? (r.labels as Record<string, unknown>) : {};
+    const words = Object.values(labels).filter((w): w is string => typeof w === 'string' && w.trim() !== '');
+    const preview = typeof r.preview_url === 'string' && r.preview_url.startsWith('https://') ? r.preview_url : null;
+    voices.push({
+      id,
+      name: typeof r.name === 'string' && r.name.trim() ? r.name.trim() : id,
+      category: typeof r.category === 'string' ? r.category : null,
+      description: words.length ? words.join(', ') : null,
+      previewUrl: preview,
+    });
+  }
+  return voices.sort((a, b) => a.name.localeCompare(b.name));
+}

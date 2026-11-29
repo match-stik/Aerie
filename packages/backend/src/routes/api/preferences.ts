@@ -10,6 +10,12 @@ import { getAerieConfig, updateConfigValue } from '../../config.js';
 import { resolveCompatibleAgentRoute } from '../../services/agent/agent-route-selection.js';
 import { shutdownAllHeartbeats } from '../../services/heartbeat/supervisor.js';
 import { getSecret, setSecret } from '../../services/secrets.js';
+import { normalizeSecretValue } from '../../services/secret-checks.js';
+
+// Providers whose only secret is an API key. Their keys live in the sealed
+// secrets store under <provider>_api_key (the router reads that first); the
+// config file keeps only what is not secret, such as a base_url.
+const API_KEY_PROVIDERS = ['openrouter', 'groq', 'xai', 'openai', 'huggingface', 'anthropic'] as const;
 
 const router = Router();
 
@@ -78,12 +84,14 @@ router.get('/preferences', (req, res) => {
           base_url: config.providers.ollama.base_url,
           api_key: (getSecret('ollama_api_key') || getSecret('ollama_api_key_pending') || config.providers.ollama.api_key) ? '••••••••' : undefined,
         } : undefined,
-        openrouter: config.providers?.openrouter ? { api_key: '••••••••' } : undefined,
-        groq: config.providers?.groq ? { api_key: '••••••••' } : undefined,
-        xai: config.providers?.xai ? { api_key: '••••••••' } : undefined,
-        openai: config.providers?.openai ? { api_key: '••••••••' } : undefined,
-        huggingface: config.providers?.huggingface ? { api_key: '••••••••' } : undefined,
-        anthropic: config.providers?.anthropic ? { api_key: '••••••••' } : undefined,
+        // Saved shows as saved wherever the key is held: the secrets store
+        // (where a save puts it now), the environment, or an older config file.
+        ...Object.fromEntries(API_KEY_PROVIDERS.map((p) => [
+          p,
+          getSecret(`${p}_api_key`) || (config.providers as Record<string, { api_key?: string } | undefined>)?.[p]?.api_key
+            ? { api_key: '••••••••' }
+            : undefined,
+        ])),
       },
     });
   } catch (err) {
@@ -164,7 +172,12 @@ router.put('/preferences', (req, res) => {
       const next = updates[section]?.enabled;
       if (next !== undefined && next !== parsed[section]?.enabled) waitsForRestart.push(`the ${section} switch`);
     }
-    if (updates.providers && Object.keys(updates.providers).length > 0) waitsForRestart.push('the provider settings');
+    // Provider keys go to the secrets store and are live at once. Only the
+    // Ollama address is read from the file at startup.
+    const nextOllamaUrl = updates.providers?.ollama?.base_url;
+    if (nextOllamaUrl !== undefined && String(nextOllamaUrl) !== String(getAerieConfig().providers?.ollama?.base_url ?? '')) {
+      waitsForRestart.push('the Ollama address');
+    }
 
     // Merge only allowed fields
     if (updates.identity) {
@@ -264,23 +277,27 @@ router.put('/preferences', (req, res) => {
           base_url: updates.providers.ollama.base_url,
         };
       }
-      if (updates.providers.openrouter?.api_key !== undefined) {
-        parsed.providers.openrouter = { api_key: updates.providers.openrouter.api_key };
+      for (const p of API_KEY_PROVIDERS) {
+        const submitted = updates.providers[p]?.api_key;
+        // A masked value is the phone saying "unchanged".
+        if (typeof submitted === 'string' && submitted.trim() && !submitted.startsWith('•')) {
+          const value = normalizeSecretValue(`${p}_api_key`, submitted);
+          if (value) setSecret(`${p}_api_key`, value);
+        }
+        // A key an older build wrote into the file moves into the sealed store
+        // (unless one is already there, which the router was using anyway), and
+        // the file keeps only the settings that are not secret.
+        const inFile = parsed.providers[p];
+        if (inFile && typeof inFile === 'object' && 'api_key' in inFile) {
+          if (inFile.api_key && !getSecret(`${p}_api_key`)) setSecret(`${p}_api_key`, String(inFile.api_key));
+          const { api_key: _moved, ...rest } = inFile;
+          if (Object.keys(rest).length) parsed.providers[p] = rest;
+          else delete parsed.providers[p];
+        }
       }
+      // Groq's key is the voice transcriber's key too; pick it up without a restart.
       if (updates.providers.groq?.api_key !== undefined) {
-        parsed.providers.groq = { api_key: updates.providers.groq.api_key };
-      }
-      if (updates.providers.xai?.api_key !== undefined) {
-        parsed.providers.xai = { api_key: updates.providers.xai.api_key };
-      }
-      if (updates.providers.openai?.api_key !== undefined) {
-        parsed.providers.openai = { api_key: updates.providers.openai.api_key };
-      }
-      if (updates.providers.huggingface?.api_key !== undefined) {
-        parsed.providers.huggingface = { api_key: updates.providers.huggingface.api_key };
-      }
-      if (updates.providers.anthropic?.api_key !== undefined) {
-        parsed.providers.anthropic = { api_key: updates.providers.anthropic.api_key };
+        (req.app.locals.voiceService as { refresh?: () => void } | undefined)?.refresh?.();
       }
     }
 

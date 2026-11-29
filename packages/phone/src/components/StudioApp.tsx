@@ -406,7 +406,7 @@ export function StudioApp({ onClose, themeConfig, themeMode }: StudioAppProps) {
                         onClick={() => { void stopJob(job.id); }}
                         disabled={stopping.has(job.id)}
                         className="shrink-0 rounded-[var(--shape-chip)] border px-2 py-0.5 text-[11px] font-medium disabled:opacity-50"
-                        style={{ borderColor: 'color-mix(in srgb, var(--aerie-accent) 40%, transparent)', color: 'var(--aerie-accent)' }}
+                        style={{ borderColor: 'color-mix(in srgb, var(--aerie-accent) 40%, transparent)', color: 'var(--aerie-accent-ink)' }}
                       >
                         {stopping.has(job.id) ? 'Stopping' : 'Stop'}
                       </button>

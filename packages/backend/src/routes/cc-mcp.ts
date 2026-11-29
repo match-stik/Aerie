@@ -5,6 +5,7 @@ import { Router } from 'express';
 import * as cc from '../services/cc.js';
 import { getConfig, setConfig } from '../services/db.js';
 import { getAerieConfig } from '../config.js';
+import { currencySymbol } from '../services/cc-currency.js';
 import { todayLocal } from '../services/time.js';
 
 const router = Router();
@@ -228,7 +229,7 @@ const TOOLS = [
 
 function handleTool(name: string, args: any): string {
   const config = getAerieConfig();
-  const currency = config.command_center.currency_symbol;
+  const currency = currencySymbol();
   const defaultPerson = config.command_center.default_person;
 
   switch (name) {

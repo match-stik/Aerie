@@ -1,11 +1,12 @@
 // Copyright 2026 Aerie Systems. Licensed under the Apache License 2.0. Porting code from here? Keep this line, and credit Aerie in your NOTICE file for this and anything ported before.
-// BYOK secrets API — list (masked), set, clear. Each PUT/DELETE fires
+// BYOK secrets API — list (masked), set, test, clear. Each PUT/DELETE fires
 // a small re-init for the affected service so changes take effect
 // without a server restart.
 
 import { Router, type Request } from 'express';
 import { authMiddleware } from '../middleware/auth.js';
-import { deleteSecret, getSecret, listSecrets, listSecretsByPrefix, setSecret } from '../services/secrets.js';
+import { deleteSecret, getSecret, getSecretDef, getSecretSource, listSecrets, listSecretsByPrefix, setSecret, statusFor } from '../services/secrets.js';
+import { hasSecretCheck, normalizeSecretValue, runSecretCheck } from '../services/secret-checks.js';
 import { listCompanions } from '../services/db/companions.js';
 
 const router = Router();
@@ -60,13 +61,33 @@ router.get('/secrets/:name', (req: Request, res) => {
 
 router.put('/secrets/:name', async (req: Request, res) => {
   const name = String(req.params.name);
-  const value = typeof req.body?.value === 'string' ? req.body.value.trim() : '';
+  const raw = typeof req.body?.value === 'string' ? req.body.value : '';
+  // A key pasted from a .env line, in quotes or behind "Bearer " is tidied
+  // here, so what was saved is what the service will accept.
+  const value = normalizeSecretValue(name, raw, getSecretDef(name)?.envVar);
   if (!value) {
     return res.status(400).json({ error: 'value is required — use DELETE to clear' });
   }
   setSecret(name, value);
   await reinitFor(req, name);
-  res.json({ ok: true, name, hasValue: true });
+  const def = getSecretDef(name);
+  // The fresh status (where it lives now, its last four) when it is a listed
+  // secret; never the value itself.
+  res.json(def ? { ok: true, ...statusFor(def) } : { ok: true, name, hasValue: true });
+});
+
+// Ask the service whether a key works. With a value in the body it checks that
+// draft, before anything is saved; without one it checks what is stored. The
+// answer is a status and one sentence; the key is never sent back or logged,
+// and each check goes to one fixed address of that service only.
+router.post('/secrets/:name/test', async (req: Request, res) => {
+  const name = String(req.params.name);
+  if (!hasSecretCheck(name)) return res.status(404).json({ error: 'no check for this secret' });
+  const draft = typeof req.body?.value === 'string' ? req.body.value : '';
+  const value = draft.trim() ? normalizeSecretValue(name, draft, getSecretDef(name)?.envVar) : getSecret(name) || '';
+  if (!value) return res.json({ name, status: 'malformed', detail: 'Nothing saved yet. Paste a key first.' });
+  const result = await runSecretCheck(name, value);
+  res.json({ name, checked: draft.trim() ? 'draft' : getSecretSource(name), ...result });
 });
 
 router.delete('/secrets/:name', async (req: Request, res) => {
@@ -115,7 +136,7 @@ async function reinitFor(req: Request, name: string): Promise<void> {
     } else if (name.startsWith('elevenlabs_') || name === 'groq_api_key') {
       const svc = app.locals.voiceService as { refresh?: () => void } | undefined;
       svc?.refresh?.();
-    } else if (name.startsWith('vapid_')) {
+    } else if (name.startsWith('vapid_') || name === 'fcm_service_account') {
       const svc = app.locals.pushService as { refresh?: () => void } | undefined;
       svc?.refresh?.();
     }
