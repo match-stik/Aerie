@@ -308,7 +308,10 @@ test('the setup page writes words as patterns, keeps a hand-written one, and dro
   const { mkdtempSync } = await import('fs');
   const { tmpdir } = await import('os');
   const { join } = await import('path');
+  const { writeFileSync } = await import('fs');
   const file = join(mkdtempSync(join(tmpdir(), 'bingo-house-')), 'bingo.json');
+  // The hand-written pattern is already the house's, in its saved file.
+  writeFileSync(file, JSON.stringify({ moments: [{ label: "Willow's hhhhhhhh", cue: 'h{7,}' }] }));
   saveBingoHouse({
     squares: [
       { label: 'A honk', words: ['honk'] },
@@ -322,4 +325,8 @@ test('the setup page writes words as patterns, keeps a hand-written one, and dro
   assert.deepEqual(back.lines, { wren: ['B{call}, noted.'] });
   assert.ok(loadBingoHouse(file).moments.some((m) => m.cue === 'h{7,}'));
   assert.throws(() => saveBingoHouse({ squares: [{ label: 'Empty', words: [] }], lines: {} }, file), /needs at least one word/);
+  // A pattern the house never had is refused, not compiled: the request cannot
+  // hand the matcher a pattern of its own.
+  assert.throws(() => saveBingoHouse({ squares: [{ label: 'Sneaky', cue: '(a+)+$' }], lines: {} }, file), /needs at least one word/);
+  assert.ok(!loadBingoHouse(file).moments.some((m) => m.cue === '(a+)+$'));
 });

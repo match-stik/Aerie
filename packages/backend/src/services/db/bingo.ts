@@ -255,12 +255,19 @@ export function saveBingoHouse(
   path = join(PROJECT_ROOT, 'data/bingo.json'),
 ): { moments: Array<BingoMoment & { words?: string[] }>; lines: Record<string, string[]> } {
   const moments: Array<BingoMoment & { words?: string[] }> = [];
+  // A square with no words keeps a pattern the house already has (a hand-written
+  // one like h{7,}, from the saved file or the defaults), and only that: the
+  // request never hands the house a pattern of its own, because a pattern from
+  // outside can be built to hang the matcher (a code scanning finding). The
+  // pattern kept is the house's own copy, looked up, never the request's string.
+  const known = new Map<string, string>();
+  for (const m of [...DEFAULT_MOMENTS, ...loadBingoHouse(path).moments]) known.set(m.cue, m.cue);
   for (const sq of edit.squares) {
     const label = String(sq.label ?? '').trim();
     if (!label) continue;
     const words = Array.isArray(sq.words) ? sq.words.map((w) => String(w).trim()).filter(Boolean) : [];
-    const cue = words.length ? cueFromWords(words) : String(sq.cue ?? '');
-    if (!cue || !isValidCue(cue)) throw new BingoError(`"${label}" needs at least one word to listen for`, 400);
+    const cue = words.length ? cueFromWords(words) : known.get(String(sq.cue ?? ''));
+    if (!cue) throw new BingoError(`"${label}" needs at least one word to listen for`, 400);
     moments.push(words.length ? { label, cue, words } : { label, cue });
   }
   const lines: Record<string, string[]> = {};
