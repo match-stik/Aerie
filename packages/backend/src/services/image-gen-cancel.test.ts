@@ -31,7 +31,9 @@ async function until(fn: () => boolean, label: string): Promise<void> {
 }
 const alive = (pid: number) => { try { process.kill(pid, 0); return true; } catch { return false; } };
 
-test('a running picture can be cancelled, its painter is killed, and the queue moves on', async () => {
+// The stand-in painter is a shell script, which Windows cannot run; Codex painting
+// on Windows is not set up yet either (codexBin looks in ~/.local/bin).
+test('a running picture can be cancelled, its painter is killed, and the queue moves on', { skip: process.platform === 'win32' ? 'the stand-in painter is a shell script' : false }, async () => {
   setConfig('image_gen.enabled', 'true');
   setConfig('image_gen.backend', 'codex');
   setConfig('image_gen.fallback_chain', '');

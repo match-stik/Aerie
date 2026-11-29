@@ -9,7 +9,9 @@ import { archivistSdkOptions } from './archivist-sdk.js';
 test('the Archivist never auto-compacts the pile it was handed to read', () => {
   const options = archivistSdkOptions('claude-haiku-5-5', 'system', new AbortController());
   assert.equal(options.env?.DISABLE_AUTO_COMPACT, '1');
-  assert.equal(options.env?.PATH, process.env.PATH, 'the rest of the environment still reaches the CLI');
+  // Windows spells it Path, and a copied environment keeps the spelling it found.
+  const pathKey = Object.keys(options.env ?? {}).find((k) => k.toUpperCase() === 'PATH');
+  assert.equal(pathKey && options.env?.[pathKey], process.env.PATH, 'the rest of the environment still reaches the CLI');
   assert.equal(options.maxTurns, 1);
   assert.deepEqual(options.allowedTools, []);
   assert.deepEqual(options.mcpServers, {});

@@ -2,9 +2,11 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { identityFilesLine } from './identity-files.js';
+import { join } from 'node:path';
 
 test('a house with companions names their files and the shared base, not the old CLAUDE.md', () => {
-  const have = new Set(['/h/companions/_shared.md', '/h/companions/juniper.md', '/h/companions/rowan.md']);
+  // The shared base is looked for with path.join, which writes backslashes on Windows.
+  const have = new Set([join('/h/companions', '_shared.md'), '/h/companions/juniper.md', '/h/companions/rowan.md']);
   const line = identityFilesLine(['/h/companions/juniper.md', '/h/companions/rowan.md', '/h/companions/alex.md'], ['/h/CLAUDE.md'], (p) => have.has(p));
   assert.equal(line, '/h/companions/ _shared.md, juniper.md, rowan.md, alex.md (missing)');
 });

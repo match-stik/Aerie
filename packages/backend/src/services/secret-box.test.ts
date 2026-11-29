@@ -29,7 +29,8 @@ test('a stored key is ciphertext in the table and plain through getSecret', () =
   assert.ok(!raw!.includes('gsk_live_value'));
   assert.equal(getSecret('groq_api_key'), 'gsk_live_value');
   const mode = statSync(process.env.AERIE_SECRETS_KEY_FILE!).mode & 0o777;
-  assert.equal(mode, 0o600, 'the key file is owner-only');
+  // Windows keeps no owner/group/other bits (a file reads 0o666 whatever was asked).
+  if (process.platform !== 'win32') assert.equal(mode, 0o600, 'the key file is owner-only');
 });
 
 test('a sealed value cannot be moved under another row or opened by another key', () => {

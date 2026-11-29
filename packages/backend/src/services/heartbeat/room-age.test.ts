@@ -2,6 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { roomAgeLine } from './room-age.js';
+import { join } from 'node:path';
 
 const DAY = 24 * 60 * 60 * 1000;
 const NOW = Date.parse('2026-11-25T00:00:00.000Z');
@@ -11,7 +12,7 @@ test('a room past its month is told its age and to ask at a pause', () => {
   const line = roomAgeLine(base, '/lane/io');
   assert.match(line, /This room is 31 days old \(born 2026-10-25\), past the 30-day mark/);
   assert.match(line, /Only at a natural pause/);
-  assert.match(line, /\/lane\/io\/\.room-nudge-asked/);
+  assert.ok(line.includes(join('/lane/io', '.room-nudge-asked')), 'the file it names is in the lane io folder');
   assert.match(line, /Their yes is the only go/);
 });
 

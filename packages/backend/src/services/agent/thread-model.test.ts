@@ -57,7 +57,7 @@ test('a new model room is handed the usual room’s tools once, owner-only, neve
     seedModelLaneTools(dir, 'primary--claude-fable-5-1', 'primary');
     const to = join(dir, 'primary--claude-fable-5-1', '.mcp.json');
     assert.equal(readFileSync(to, 'utf8'), '{"mcpServers":{"a":{}}}');
-    assert.equal(statSync(to).mode & 0o777, 0o600);
+    if (process.platform !== 'win32') assert.equal(statSync(to).mode & 0o777, 0o600); // Windows has no such bits
     writeFileSync(to, '{"mine":true}');
     seedModelLaneTools(dir, 'primary--claude-fable-5-1', 'primary');
     assert.equal(readFileSync(to, 'utf8'), '{"mine":true}');

@@ -46,7 +46,7 @@ test('an opening turn carries the bible, the book, the door to write through, an
   assert.match(prompt, /It has no pages yet\. Write its opening scene\./);
   assert.match(prompt, /BIBLE: the stalls trade places every night/);
   assert.ok(prompt.includes(STORY_SHELF_SKILL), 'the turn names where the whole contract is, so a lane without skills can open it');
-  assert.match(STORY_SHELF_SKILL, /\.claude\/skills\/story-shelf\/SKILL\.md$/);
+  assert.ok(STORY_SHELF_SKILL.endsWith(join('.claude', 'skills', 'story-shelf', 'SKILL.md')));
   assert.match(prompt, /POST http:\/\/127\.0\.0\.1:3999\/api\/internal\/story-shelf\/books\/b1\/pages/);
   assert.match(prompt, /python3 json\.dumps/);
   assert.match(prompt, /The scene is the answer\. Your chat reply is table talk/);

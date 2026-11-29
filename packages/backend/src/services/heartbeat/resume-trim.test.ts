@@ -107,7 +107,8 @@ test('the project slug matches this box own folder naming', () => {
   // underscore in a username lands as one.
   const lane = join(homedir(), 'aerie', 'data', 'heartbeat', 'primary');
   const expected = lane.replace(/[^a-zA-Z0-9]/g, '-');
-  assert.match(expected, /^-.+-aerie-data-heartbeat-primary$/);
+  // From / on Linux and macOS, from a drive letter (C:\Users becomes C--Users) on Windows.
+  assert.match(expected, /^(-|[A-Za-z]--).+-aerie-data-heartbeat-primary$/);
   assert.equal(projectSlugFor(lane), expected);
   assert.equal(
     transcriptPathFor(lane, 'abc').endsWith(`/.claude/projects/${expected}/abc.jsonl`),
