@@ -60,11 +60,9 @@ export function IntegrationsApp({ onClose, themeConfig, themeMode }: Integration
       {tab === 'models' && <ProvidersApp embedded onClose={onClose} themeConfig={themeConfig} themeMode={themeMode} />}
       {tab === 'voice' && (
         <>
-          <IntegrationsToggles themeConfig={themeConfig} themeMode={themeMode} keys={['voice', 'readActionsAloud']} title="Voice" />
+          {/* The note lives inside the Voice card, not loose on the wallpaper below the keys. */}
+          <IntegrationsToggles themeConfig={themeConfig} themeMode={themeMode} keys={['voice', 'readActionsAloud']} title="Voice" note="Each companion's own voice is chosen on their card in Companions." />
           <SecretsManager themeConfig={themeConfig} themeMode={themeMode} only={VOICE_KEYS} heading="Voice keys" showOrphans />
-          <p className={cn('text-[11px] mt-3 px-1 leading-relaxed', colors.textMuted)}>
-            Each companion's own voice is chosen on their card in Companions.
-          </p>
         </>
       )}
       {tab === 'discord' && <DiscordApp embedded onClose={onClose} themeConfig={themeConfig} themeMode={themeMode} />}

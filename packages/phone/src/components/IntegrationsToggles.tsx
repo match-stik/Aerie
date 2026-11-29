@@ -15,6 +15,8 @@ interface IntegrationsTogglesProps {
   keys: Key[];
   /** The small heading over the card. */
   title?: string;
+  /** A line about where something related lives, kept inside the card rather than loose below it. */
+  note?: string;
 }
 
 // readActionsAloud is not a service, it is a preference about how the voice
@@ -44,7 +46,7 @@ const TOGGLE_ENDPOINT: Record<Key, string> = {
   readActionsAloud: '/api/voice/read-actions-aloud/toggle',
 };
 
-export function IntegrationsToggles({ themeConfig, themeMode, keys, title = 'Switches' }: IntegrationsTogglesProps) {
+export function IntegrationsToggles({ themeConfig, themeMode, keys, title = 'Switches', note }: IntegrationsTogglesProps) {
   const colors = themeConfig[themeMode];
   const [loaded, setLoaded] = useState(false);
   const [state, setState] = useState<Record<Key, boolean>>({
@@ -113,6 +115,7 @@ export function IntegrationsToggles({ themeConfig, themeMode, keys, title = 'Swi
       <p className={cn('text-[10px] mt-2 italic', colors.textMuted)}>
         {loaded ? 'Changes take effect immediately.' : 'Loading…'}
       </p>
+      {note && <p className={cn('text-[11px] mt-2 leading-relaxed', colors.textMuted)}>{note}</p>}
       {error && <p className="text-[10px] mt-1" style={{ color: colors.accentInk }}>{error}</p>}
     </div>
   );

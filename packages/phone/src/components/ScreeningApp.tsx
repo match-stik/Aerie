@@ -263,7 +263,9 @@ export function ScreeningApp({ onClose, themeConfig, themeMode }: Props) {
 
   return (
     <AppShell title="Screening Room" icon={Clapperboard} onClose={onClose} themeConfig={themeConfig} themeMode={themeMode}>
-      <div className="flex flex-1 flex-col gap-3 overflow-y-auto p-3 scrollbar-hide">
+      {/* No padding of its own: the app body already sets the house margin, and a
+          second p-3 made these cards narrower than every other room's. */}
+      <div className="flex flex-1 flex-col gap-3 overflow-y-auto scrollbar-hide">
         <div className={cn('flex shrink-0 gap-1 rounded-[var(--shape-control)] border p-1', colors.panelBg, colors.panelBorder)} role="tablist">
           {([['showing', 'Now showing'], ['videos', 'Videos']] as const).map(([id, name]) => (
             <button
