@@ -1,6 +1,6 @@
 // Copyright 2026 Aerie Systems. Licensed under the Apache License 2.0. Porting code from here? Keep this line, and credit Aerie in your NOTICE file for this and anything ported before.
 import { existsSync, readdirSync, readFileSync } from 'fs';
-import { join } from 'path';
+import { join, posix, win32 } from 'path';
 import { homedir } from 'os';
 import { PROJECT_ROOT } from '../../config.js';
 import { getConfig, getConfigBool, getConfigNumber } from '../db/config.js';
@@ -106,7 +106,35 @@ export function codexBin(): string {
   // version. `codex update` installs the current standalone CLI in ~/.local/bin.
   // PM2's deliberately minimal PATH does not include that directory, so resolve
   // the standalone install directly rather than relying on command lookup.
-  return getConfig('image_gen.codex_bin') || process.env.CODEX_BIN || join(homedir(), '.local', 'bin', 'codex');
+  return getConfig('image_gen.codex_bin') || process.env.CODEX_BIN || defaultCodexBin();
+}
+
+/**
+ * Where Codex is when nothing names it. On Linux and macOS the standalone
+ * install puts it in ~/.local/bin. On Windows there is no ~/.local/bin; npm
+ * installs a codex.cmd shim on the Path (in %APPDATA%\npm by default) and the
+ * standalone installer a codex.exe, so the Path is searched for either, then
+ * the npm folder. With nothing found it names the npm shim, so the picker says
+ * Codex is not installed rather than pointing at a Linux path.
+ */
+export function defaultCodexBin(
+  platform: NodeJS.Platform = process.platform,
+  env: NodeJS.ProcessEnv = process.env,
+  exists: (path: string) => boolean = existsSync,
+  home: string = homedir(),
+): string {
+  if (platform !== 'win32') return posix.join(home, '.local', 'bin', 'codex');
+  const pathKey = Object.keys(env).find((k) => k.toUpperCase() === 'PATH');
+  const dirs = (pathKey ? env[pathKey] ?? '' : '').split(';').map((d) => d.trim()).filter(Boolean);
+  if (env.APPDATA) dirs.push(win32.join(env.APPDATA, 'npm'));
+  dirs.push(win32.join(home, '.local', 'bin'));
+  for (const dir of dirs) {
+    for (const name of ['codex.exe', 'codex.cmd']) {
+      const candidate = win32.join(dir, name);
+      if (exists(candidate)) return candidate;
+    }
+  }
+  return env.APPDATA ? win32.join(env.APPDATA, 'npm', 'codex.cmd') : 'codex.cmd';
 }
 
 export function codexHome(): string {

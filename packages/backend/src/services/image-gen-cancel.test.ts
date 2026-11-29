@@ -19,10 +19,17 @@ const { startGenerateJob, getJobStatus, cancelImageJob } = await import('./image
 initDb(':memory:');
 test.after(() => rmSync(scratch, { recursive: true, force: true }));
 
-// A painter that hangs, and says when it started.
+// A painter that hangs, and says when it started. It is Node, so the same one
+// runs everywhere: on Windows behind a codex.cmd shim, the way npm installs
+// Codex there, which is the launch (through cmd.exe) and the kill (the whole
+// tree) this test exists to prove.
 const pidFile = join(scratch, 'painter.pid');
-const fakeCodex = join(scratch, 'codex');
-writeFileSync(fakeCodex, `#!/bin/sh\necho $$ > ${pidFile}\nexec sleep 120\n`);
+const painter = join(scratch, 'painter.mjs');
+writeFileSync(painter, `import { writeFileSync } from 'node:fs';\nwriteFileSync(${JSON.stringify(pidFile)}, String(process.pid));\nsetTimeout(() => {}, 120000);\n`);
+const fakeCodex = join(scratch, process.platform === 'win32' ? 'codex.cmd' : 'codex');
+writeFileSync(fakeCodex, process.platform === 'win32'
+  ? `@echo off\r\n"${process.execPath}" "${painter}" %*\r\n`
+  : `#!/bin/sh\nexec "${process.execPath}" "${painter}" "$@"\n`);
 chmodSync(fakeCodex, 0o755);
 
 async function until(fn: () => boolean, label: string): Promise<void> {
@@ -31,9 +38,7 @@ async function until(fn: () => boolean, label: string): Promise<void> {
 }
 const alive = (pid: number) => { try { process.kill(pid, 0); return true; } catch { return false; } };
 
-// The stand-in painter is a shell script, which Windows cannot run; Codex painting
-// on Windows is not set up yet either (codexBin looks in ~/.local/bin).
-test('a running picture can be cancelled, its painter is killed, and the queue moves on', { skip: process.platform === 'win32' ? 'the stand-in painter is a shell script' : false }, async () => {
+test('a running picture can be cancelled, its painter is killed, and the queue moves on', async () => {
   setConfig('image_gen.enabled', 'true');
   setConfig('image_gen.backend', 'codex');
   setConfig('image_gen.fallback_chain', '');

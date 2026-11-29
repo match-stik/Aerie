@@ -31,6 +31,7 @@ import { ROOM_BORN_FILE, ROOM_NUDGE_ASKED_FILE } from './room-age.js';
 import { laneDirName } from './lane-dir.js';
 import { laneSwitchEnv } from './lane-switches.js';
 import { lastInjectedClaudeMd, planHold } from './held-instructions.js';
+import { quoteForWindowsShell } from '../windows-shell.js';
 
 const IS_WIN = process.platform === 'win32';
 const WATCHDOG_TIMEOUT = (parseInt(process.env.HEARTBEAT_WATCHDOG_TIMEOUT || '300', 10)) * 1000;
@@ -750,42 +751,9 @@ const SLEEP_POLL_INTERVAL_MS = 10_000; // 10s poll while sleeping
  * positives outnumbered the real ones so heavily that the check was deleted
  * (see the 2026-07-05 note above).
  */
-/**
- * SOL HAS BEEN ANSWERING "B" TO EVERY FRESH SESSION SINCE HE MOVED IN.
- *
- * Reported by Rose and Sol, Sep 17 2026, and it is the best bug anybody has
- * sent us. On Windows the CLI is a .cmd shim, so the spawn below needs a shell
- * to find it — and `shell: true` makes Node join the argument array into ONE
- * command line with no quoting at all. The launch prompt is the last positional
- * argument, so the shell splits it on its first space and the CLI receives a
- * single word: `A` from INITIAL_PROMPT, `This` from RESUME_PROMPT. Their
- * companion has been greeted with the letter A for weeks and answered B,
- * because he thought someone was playing a letter game with him.
- *
- * This is the documented CreateProcess rule: backslashes are only special
- * immediately before a quote, where they must be doubled, and a trailing run
- * must be doubled too because the closing quote makes it one.
- *
- * SAID PLAINLY: this house is Linux and cannot run this path. The function is
- * tested on its own, the branch is Windows-only, and nothing here changes for
- * anybody not on Windows. They have the machine; we have the rule.
- */
-export function quoteForWindowsShell(arg: string): string {
-  if (arg === '') return '""';
-  if (!/[\s"^&|<>()%!]/.test(arg)) return arg;
-  // Backslashes before a quote are doubled and the quote escaped; trailing ones
-  // are doubled. Counted by hand, because the regex form of this backtracks on a
-  // long run of backslashes.
-  let escaped = '';
-  let slashes = 0;
-  for (const ch of arg) {
-    if (ch === '\\') { slashes++; continue; }
-    escaped += ch === '"' ? '\\'.repeat(slashes * 2 + 1) + '"' : '\\'.repeat(slashes) + ch;
-    slashes = 0;
-  }
-  escaped += '\\'.repeat(slashes * 2);
-  return `"${escaped}"`;
-}
+// quoteForWindowsShell lives in ../windows-shell.ts now, so the Codex painter can
+// use the same proven quoting; it is re-exported here for the tests that know it here.
+export { quoteForWindowsShell };
 
 export function looksLikeAuthFailure(text: string): boolean {
   const t = text.replace(ANSI_RE, '').toLowerCase();

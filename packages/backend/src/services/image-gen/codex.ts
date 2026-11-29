@@ -1,6 +1,6 @@
 // Copyright 2026 Aerie Systems. Licensed under the Apache License 2.0. Porting code from here? Keep this line, and credit Aerie in your NOTICE file for this and anything ported before.
 // Portions derive from Thornvale-resonant (Sidney) — the Codex image generation workflow — see NOTICE.
-import { spawn } from 'child_process';
+import { killTree, spawnTool } from '../windows-shell.js';
 import { promises as fs } from 'fs';
 import { existsSync } from 'fs';
 import { join, extname } from 'path';
@@ -119,8 +119,10 @@ export async function generateViaCodex(input: GenerateInput): Promise<GenerateRe
   };
 
   const produced = await new Promise<string>((resolve, reject) => {
-    const child = spawn(bin, args, { env });
-    const unregisterCancel = onRunningJobCancel(() => { try { child.kill('SIGKILL'); } catch { /* gone */ } });
+    // spawnTool goes through cmd.exe for the codex.cmd shim on Windows, and
+    // killTree ends the whole tree there, not just the shell in front of it.
+    const child = spawnTool(bin, args, { env });
+    const unregisterCancel = onRunningJobCancel(() => killTree(child, 'SIGKILL'));
     let stderr = '';
     let stdout = '';
     let settled = false;
@@ -151,7 +153,7 @@ export async function generateViaCodex(input: GenerateInput): Promise<GenerateRe
     };
 
     const killer = setTimeout(() => {
-      try { child.kill('SIGKILL'); } catch { /* ignore */ }
+      killTree(child, 'SIGKILL');
       settle(() => reject(new ImageGenError('Image generation timed out (10 min).')));
     }, 600_000);
 
@@ -164,7 +166,7 @@ export async function generateViaCodex(input: GenerateInput): Promise<GenerateRe
           const sz = (await fs.stat(p)).size;
           if (sz > 0 && sz === lastSize) {
             if (++stableHits >= 2) {
-              try { child.kill('SIGTERM'); } catch { /* ignore */ }
+              killTree(child, 'SIGTERM');
               settle(() => resolve(p));
             }
           } else {
