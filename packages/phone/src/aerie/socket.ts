@@ -581,25 +581,35 @@ function handleMessage(event: MessageEvent): void {
       }));
       break;
 
-    case 'context_usage':
-      setState({
-        contextUsage: {
-          percentage: msg.percentage,
-          tokensUsed: msg.tokensUsed,
-          contextWindow: msg.contextWindow,
-          inputTokens: msg.inputTokens,
-          outputTokens: msg.outputTokens,
-          estimatedCost: msg.estimatedCost,
-          model: msg.model,
-        },
-      });
+    case 'context_usage': {
+      const reading = {
+        percentage: msg.percentage,
+        tokensUsed: msg.tokensUsed,
+        contextWindow: msg.contextWindow,
+        inputTokens: msg.inputTokens,
+        outputTokens: msg.outputTokens,
+        estimatedCost: msg.estimatedCost,
+        model: msg.model,
+      };
+      // Filed under the thread it came from, so a thread in another room
+      // keeps its own number (hooks.ts useContextUsage).
+      if (msg.threadId) {
+        setState((st) => ({ contextUsage: reading, contextUsageThreadless: false, contextUsageByThread: { ...st.contextUsageByThread, [msg.threadId!]: reading } }));
+      } else {
+        setState({ contextUsage: reading, contextUsageThreadless: true });
+      }
       break;
+    }
 
     case 'compaction_notice':
       setState({ compactionNotice: { preTokens: msg.preTokens, message: msg.message, isComplete: msg.isComplete } });
       if (compactionTimeout) clearTimeout(compactionTimeout);
       if (msg.isComplete) {
-        setState({ contextUsage: null });
+        setState((st) => {
+          const byThread = { ...st.contextUsageByThread };
+          if (st.activeThreadId) delete byThread[st.activeThreadId];
+          return { contextUsage: null, contextUsageByThread: byThread };
+        });
         compactionTimeout = setTimeout(() => setState({ compactionNotice: null }), 8000);
       } else {
         // Auto-clear in-progress warnings after 15s — user sees it, knows what's happening,
@@ -1015,9 +1025,28 @@ async function refreshMissedReadMarks(): Promise<void> {
   } catch { /* a courtesy: the next return to the app tries again */ }
 }
 
+/**
+ * The thread's own last context reading, fetched as it opens, so the pill
+ * shows the room this thread runs in right away rather than after its next
+ * reply. A live reading that arrives first is kept.
+ */
+async function fetchThreadContextUsage(threadId: string): Promise<void> {
+  try {
+    const res = await apiFetch(`/api/threads/${threadId}/context-usage`);
+    if (!res.ok) return;
+    const data = await res.json().catch(() => null);
+    const usage = data?.usage;
+    if (!usage || typeof usage.percentage !== 'number') return;
+    setState((st) => (st.contextUsageByThread[threadId]
+      ? {}
+      : { contextUsageByThread: { ...st.contextUsageByThread, [threadId]: usage } }));
+  } catch { /* the pill waits for the next reading */ }
+}
+
 export async function loadThread(threadId: string): Promise<void> {
   const requestId = ++threadLoadRequest;
   setState({ activeThreadId: threadId, loadingThread: true });
+  void fetchThreadContextUsage(threadId);
   try {
     const res = await apiFetch(`/api/threads/${threadId}/messages`);
     if (!res.ok) throw new Error('Failed to load messages');

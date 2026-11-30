@@ -58,6 +58,10 @@ export interface AerieState {
   toolOffsets: Record<string, Array<{ toolId: string; textOffset: number }>>;
   thinkingEvents: Record<string, ThinkingEvent[]>;
   contextUsage: ContextUsage | null;
+  /** The last reading per thread; the pill shows the open thread's (hooks.ts). */
+  contextUsageByThread: Record<string, ContextUsage>;
+  /** True while the last reading named no thread, from a house too old to say. */
+  contextUsageThreadless: boolean;
   compactionNotice: { preTokens: number; message: string; isComplete: boolean } | null;
   rateLimitInfo: { status: string; resetsAt?: number; rateLimitType?: string } | null;
   lastError: { code: string; message: string } | null;
@@ -94,6 +98,8 @@ const initialState: AerieState = {
   toolOffsets: {},
   thinkingEvents: {},
   contextUsage: null,
+  contextUsageByThread: {},
+  contextUsageThreadless: false,
   compactionNotice: null,
   rateLimitInfo: null,
   lastError: null,

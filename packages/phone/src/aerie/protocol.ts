@@ -188,7 +188,7 @@ export type ServerMessage =
   | { type: 'thread_deleted'; threadId: string }
   | { type: 'thread_archived'; threadId: string }
   | { type: 'thread_updated'; thread: ThreadSummary }
-  | { type: 'context_usage'; percentage: number; tokensUsed: number; contextWindow: number; inputTokens?: number; outputTokens?: number; estimatedCost?: number; model?: string }
+  | { type: 'context_usage'; percentage: number; tokensUsed: number; contextWindow: number; inputTokens?: number; outputTokens?: number; estimatedCost?: number; model?: string; threadId?: string }
   | { type: 'compaction_notice'; preTokens: number; message: string; isComplete: boolean; trigger?: 'manual' | 'auto' }
   | { type: 'canvas_created'; canvas: Canvas }
   | { type: 'canvas_updated'; canvasId: string; content: string; updatedAt: string }

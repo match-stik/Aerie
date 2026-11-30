@@ -51,6 +51,7 @@ import { getAllBlocks } from '../memory-blocks.js';
 import { contextWindowFor } from '../usage-pricing.js';
 import { listImageJobs, type ImageJob } from '../image-gen.js';
 import { HANDED_WATERMARK_FILE, latestOtherLaneHandedWatermark, missedInboundBanner, missedInboundReason, readHandedWatermark, restoreThreadHandedWatermark, rollbackHandedWatermark, selectMissedInbound, threadHandedWatermarkPath, writeHandedWatermark } from './missed-inbound.js';
+import { rememberContextUsage } from '../context-usage-store.js';
 export * from './missed-inbound.js';
 
 /** The house clock follows identity configuration; an unset clock is UTC. */
@@ -521,15 +522,19 @@ export class InteractiveCliRuntime implements AgentRuntime {
 
     const contextWindow = usage.model ? contextWindowFor(usage.model) : DEFAULT_CONTEXT_WINDOW_TOKENS;
     const percentage = Math.round((usage.contextTokens / contextWindow) * 100);
-    registry.broadcast({
-      type: 'context_usage',
+    // Which thread this reading belongs to, so the pill on a thread in another
+    // room is not handed this one's number (context-usage-store.ts).
+    const threadId = this.options.threadId;
+    const reading = {
       percentage,
       tokensUsed: usage.contextTokens,
       contextWindow,
       inputTokens: usage.inputTokens,
       outputTokens: usage.outputTokens,
       model: usage.model,
-    });
+    };
+    registry.broadcast({ type: 'context_usage', ...reading, ...(threadId ? { threadId } : {}) });
+    if (threadId) rememberContextUsage(threadId, reading);
 
     // No watermark yet (a lane's first turn after this shipped) floors at this
     // turn's start, so history is never filed now. A watermark from the future

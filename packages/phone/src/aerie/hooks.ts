@@ -17,7 +17,10 @@ export const useStatusWord = () => useAerie((s) => s.statusWord);
 export const useStatuses = () => useAerie((s) => s.statuses);
 export const useUnreadCounts = () => useAerie((s) => s.unreadCounts);
 export const useLastError = () => useAerie((s) => s.lastError);
-export const useContextUsage = () => useAerie((s) => s.contextUsage);
+// The open thread's own reading. A reading that names no thread (an older
+// house) still shows, as it always did.
+export const useContextUsage = () => useAerie((s) =>
+  (s.activeThreadId ? s.contextUsageByThread[s.activeThreadId] : undefined) ?? (s.contextUsageThreadless ? s.contextUsage : null));
 export const useCompactionNotice = () => useAerie((s) => s.compactionNotice);
 export const useRateLimitInfo = () => useAerie((s) => s.rateLimitInfo);
 export const useLoadingThread = () => useAerie((s) => s.loadingThread);

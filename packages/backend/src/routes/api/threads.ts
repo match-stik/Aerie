@@ -14,6 +14,7 @@ import { threadRoomTag, readThreadOwnRoom, readThreadWallLoad, writeThreadWallLo
 import { getThreadCompanions, listCompanions } from '../../services/db/companions.js';
 import { getAllBlocks, getBlock, wallLoad } from '../../services/memory-blocks.js';
 import { getHeartbeatSession } from '../../services/heartbeat/supervisor.js';
+import { contextUsageFor } from '../../services/context-usage-store.js';
 
 const router = Router();
 
@@ -161,6 +162,11 @@ router.get('/threads/:id/export', (req, res) => {
 });
 
 // Get thread messages (paginated)
+// The last context reading for this thread's own room, for the pill.
+router.get('/threads/:id/context-usage', (req, res) => {
+  res.json({ usage: contextUsageFor(req.params.id) });
+});
+
 router.get('/threads/:id/messages', (req, res) => {
   try {
     const { id } = req.params;
