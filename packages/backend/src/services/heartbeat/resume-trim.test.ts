@@ -111,7 +111,7 @@ test('the project slug matches this box own folder naming', () => {
   assert.match(expected, /^(-|[A-Za-z]--).+-aerie-data-heartbeat-primary$/);
   assert.equal(projectSlugFor(lane), expected);
   assert.equal(
-    transcriptPathFor(lane, 'abc').endsWith(`/.claude/projects/${expected}/abc.jsonl`),
+    transcriptPathFor(lane, 'abc').endsWith(join('.claude', 'projects', expected, 'abc.jsonl')),
     true,
   );
 });
