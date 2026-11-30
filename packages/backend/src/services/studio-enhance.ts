@@ -62,8 +62,17 @@ export function codexSkillFiles(codexHome: string): string[] {
  * nothing; skills.config with enabled=false per path is what removed them.
  * The login still comes from CODEX_HOME, untouched.
  */
+/**
+ * A path as a TOML string. A literal string ('...') needs no escapes and has no
+ * double quote in it, so it can ride a Windows command line (windows-shell.ts);
+ * a path with an apostrophe falls back to a basic string.
+ */
+export function tomlPath(p: string): string {
+  return p.includes("'") ? JSON.stringify(p) : `'${p}'`;
+}
+
 export function wandIsolationArgs(codexHome: string, emptyDir: string): string[] {
-  const entries = codexSkillFiles(codexHome).map((p) => `{path=${JSON.stringify(p)},enabled=false}`);
+  const entries = codexSkillFiles(codexHome).map((p) => `{path=${tomlPath(p)},enabled=false}`);
   const args = ['--ignore-user-config', '-C', emptyDir, '-s', 'read-only'];
   if (entries.length) args.push('-c', `skills.config=[${entries.join(',')}]`);
   return args;

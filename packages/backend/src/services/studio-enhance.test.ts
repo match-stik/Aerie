@@ -33,6 +33,7 @@ test('every skill, .system included, is switched off for the wand', () => {
   assert.ok(args.includes('--ignore-user-config'));
   assert.deepEqual(args.slice(args.indexOf('-C'), args.indexOf('-C') + 2), ['-C', '/tmp/empty']);
   const cfg = args[args.indexOf('-c') + 1];
-  for (const f of files) assert.ok(cfg.includes(`{path=${JSON.stringify(f)},enabled=false}`));
+  for (const f of files) assert.ok(cfg.includes(`{path='${f}',enabled=false}`));
+  assert.ok(!cfg.includes('"'), 'no double quote, so it can ride a Windows command line');
   assert.deepEqual(wandIsolationArgs(join(home, 'nope'), '/e').includes('-c'), false);
 });

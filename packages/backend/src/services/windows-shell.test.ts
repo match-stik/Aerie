@@ -14,10 +14,18 @@ test('elsewhere, and for a real .exe on Windows, a tool is started directly', ()
 });
 
 test('a .cmd shim on Windows goes through the shell with every piece quoted', () => {
-  const launch = toolLaunch('C:\\Users\\Some One\\AppData\\Roaming\\npm\\codex.cmd', ['exec', '-c', 'model="gpt-5.5"', '-i', 'C:\\refs\\a b.png', '-'], 'win32');
+  const launch = toolLaunch('C:\\Users\\Some One\\AppData\\Roaming\\npm\\codex.cmd', ['exec', '-m', 'gpt-5.5', '-i', 'C:\\refs\\a b.png', '-'], 'win32');
   assert.equal(launch.shell, true);
   assert.deepEqual(launch.args, []);
-  assert.equal(launch.command, '"C:\\Users\\Some One\\AppData\\Roaming\\npm\\codex.cmd" exec -c "model=\\"gpt-5.5\\"" -i "C:\\refs\\a b.png" -');
+  assert.equal(launch.command, '"C:\\Users\\Some One\\AppData\\Roaming\\npm\\codex.cmd" exec -m gpt-5.5 -i "C:\\refs\\a b.png" -');
+});
+
+test('a piece cmd.exe would read as a command is refused on Windows, never passed', () => {
+  for (const bad of ['C:\\work & calc', 'gpt"5', '%APPDATA%', 'a|b', 'a>b', 'line\nbreak', 'wow!']) {
+    assert.throws(() => toolLaunch('C:\\npm\\codex.cmd', ['exec', '-C', bad], 'win32'), /Cannot pass/);
+  }
+  // Off Windows nothing goes through a shell, so nothing needs refusing.
+  assert.equal(toolLaunch('/bin/codex', ['exec', '-C', 'a & b'], 'linux').shell, false);
 });
 
 test('Codex is looked for on the Path, then in the npm folder, on Windows', () => {

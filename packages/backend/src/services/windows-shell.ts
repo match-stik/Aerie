@@ -57,8 +57,18 @@ export function spawnTool(bin: string, args: string[], options: SpawnOptionsWith
 /** What spawnTool hands to spawn, apart so it can be checked on any machine. */
 export function toolLaunch(bin: string, args: string[], platform: NodeJS.Platform = process.platform): { command: string; args: string[]; shell: boolean } {
   if (platform !== 'win32' || /\.exe$/i.test(bin)) return { command: bin, args, shell: false };
+  // cmd.exe reads these even inside quotes (a quote ends cmd's quoting, % and !
+  // expand, & | < > ^ start another command), so no quoting makes them safe.
+  // Anything that could carry free text (a prompt) goes in on stdin instead;
+  // a piece that still has one of these is refused, never passed (code
+  // scanning, command-line injection).
+  for (const piece of [bin, ...args]) {
+    if (UNSAFE_FOR_CMD.test(piece)) throw new Error(`Cannot pass ${JSON.stringify(piece)} on a Windows command line safely`);
+  }
   return { command: [bin, ...args].map(quoteForWindowsShell).join(' '), args: [], shell: true };
 }
+
+const UNSAFE_FOR_CMD = /["%!^&|<>\r\n]/;
 
 /**
  * Stop a program and everything it started. On Windows, killing the child of a

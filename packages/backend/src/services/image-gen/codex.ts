@@ -107,7 +107,9 @@ export async function generateViaCodex(input: GenerateInput): Promise<GenerateRe
   const args = [
     'exec',
     '--skip-git-repo-check',
-    '-c', `model="${codexModel}"`,
+    // -m rather than -c model="...": no quote in it, so it can go on a
+    // Windows command line too (windows-shell.ts).
+    '-m', codexModel,
     ...refs.flatMap((r) => ['-i', r]),
     '-',
   ];
