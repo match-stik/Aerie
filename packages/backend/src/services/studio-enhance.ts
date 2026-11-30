@@ -3,8 +3,8 @@ import { existsSync, readdirSync } from 'fs';
 import { mkdtemp, readFile, rm, unlink } from 'fs/promises';
 import { join } from 'path';
 import { homedir, tmpdir } from 'os';
-import { spawn } from 'child_process';
-import { getConfig as getDbConfig } from './db/config.js';
+import { killTree, spawnTool } from './windows-shell.js';
+import { codexBin } from './image-gen/settings.js';
 import { discoverCodexModels } from './codex-model-discovery.js';
 
 /**
@@ -72,9 +72,9 @@ export function wandIsolationArgs(codexHome: string, emptyDir: string): string[]
 // Resolve the same standalone Codex install used by Studio image generation.
 // PM2 does not inherit ~/.local/bin in PATH, so command lookup is unreliable.
 function findCodexBin(): string | null {
-  const configured = getDbConfig('image_gen.codex_bin')
-    || process.env.CODEX_BIN
-    || join(homedir(), '.local', 'bin', 'codex');
+  // The painter's own lookup (image-gen/settings.ts), so the wand finds Codex
+  // wherever the painter does, Windows included.
+  const configured = codexBin();
   return existsSync(configured) ? configured : null;
 }
 
@@ -90,19 +90,25 @@ export async function codexEnhance(prompt: string, model: string, style?: string
   const codexHome = process.env.CODEX_HOME || join(homedir(), '.codex');
 
   return new Promise((resolve, reject) => {
-    const proc = spawn(codexBin, [
+    // The prompt goes in on stdin ('-'), never on the command line: on Windows
+    // the launch is through cmd.exe, which does not honour quoting, and a
+    // prompt is somebody's free text (windows-shell.ts).
+    const proc = spawnTool(codexBin, [
       'exec',
       '-m', model,
       '--ephemeral',
       '--skip-git-repo-check',
       ...wandIsolationArgs(codexHome, emptyDir),
       '-o', outputFile,
-      fullPrompt,
+      '-',
     ], {
       env: { ...process.env, HOME: homedir() },
-      stdio: ['ignore', 'pipe', 'pipe'],
-      timeout: 60000,
     });
+    proc.stdin.end(fullPrompt);
+    // A minute, then the whole tree goes (spawn's own timeout would only stop
+    // the shell in front of Codex on Windows).
+    const timer = setTimeout(() => killTree(proc, 'SIGTERM'), 60000);
+    proc.on('close', () => clearTimeout(timer));
 
     let stderr = '';
     proc.stderr?.on('data', (d) => { stderr += d.toString(); });

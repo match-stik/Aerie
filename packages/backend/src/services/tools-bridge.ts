@@ -18,6 +18,8 @@ import { embed } from './embeddings.js';
 import { searchVectors, getCacheStats } from './vector-cache.js';
 import { getAllBlocks, appendToBlock, replaceInBlock, rethinkBlock, resolveScope, validScopesHint } from './memory-blocks.js';
 import { spawn } from 'child_process';
+import { killTree, spawnTool } from './windows-shell.js';
+import { codexBin } from './image-gen/settings.js';
 import { homedir } from 'os';
 
 // ─── In-process tool definitions ────────────────────────────────────
@@ -309,7 +311,8 @@ const inProcessTools: InProcessTool[] = [
       },
     },
     handler: async (args) => {
-      const CODEX_PATH = process.env.CODEX_PATH || `${process.env.HOME}/.local/bin/codex`;
+      // CODEX_PATH still wins; otherwise the painter's own lookup, Windows included.
+      const CODEX_PATH = process.env.CODEX_PATH || codexBin();
       const DEFAULT_CWD = process.env.AERIE_ROOT || process.cwd();
       const TIMEOUT_MS = 300_000; // 5 minutes — codex image gen can take a while
 
@@ -321,26 +324,30 @@ const inProcessTools: InProcessTool[] = [
       // The VM itself is the trust boundary.
       const cmdArgs = ['exec', '--dangerously-bypass-approvals-and-sandbox', '-C', cwd];
       if (model) cmdArgs.push('-m', model);
-      cmdArgs.push(prompt);
+      // The prompt rides on stdin ('-'): on Windows the launch goes through
+      // cmd.exe, which does not honour quoting, so free text never goes on the
+      // command line (windows-shell.ts).
+      cmdArgs.push('-');
 
       return new Promise((resolve) => {
         let stdout = '';
         let stderr = '';
         let killed = false;
 
-        const proc = spawn(CODEX_PATH, cmdArgs, {
+        const proc = spawnTool(CODEX_PATH, cmdArgs, {
           cwd,
-          env: { ...process.env, PATH: `${process.env.HOME}/.local/bin:${process.env.PATH}` },
-          stdio: ['pipe', 'pipe', 'pipe'],
+          env: process.platform === 'win32'
+            ? process.env
+            : { ...process.env, PATH: `${process.env.HOME}/.local/bin:${process.env.PATH}` },
         });
 
-        proc.stdin.end();
+        proc.stdin.end(prompt);
         proc.stdout.on('data', (d) => { stdout += d.toString(); });
         proc.stderr.on('data', (d) => { stderr += d.toString(); });
 
         const timer = setTimeout(() => {
           killed = true;
-          proc.kill('SIGTERM');
+          killTree(proc, 'SIGTERM');
         }, TIMEOUT_MS);
 
         proc.on('close', (code) => {
