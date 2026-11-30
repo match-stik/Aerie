@@ -112,7 +112,7 @@ function appendTo(section: { content: string }, tail: string): void {
 }
 
 /** The text with each sentinel in `tail` taken out once. */
-function withoutSentinels(text: string, tail: string): string {
+export function withoutSentinels(text: string, tail: string): string {
   let out = text;
   for (const piece of tail.split(/(?= \[(?:IMG|VIDEO|FILE:[^\]]*)\]:)/)) {
     const p = piece.trim();

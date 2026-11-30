@@ -3,6 +3,7 @@ import { Router } from 'express';
 import { getThread, getMessages, markMessagesRead, getMessage, editMessage, softDeleteMessage, softDeleteAfterSequence, updateThreadSession } from '../../services/db.js';
 import { registry } from '../../services/ws.js';
 import type { AgentService } from '../../services/agent.js';
+import { withoutOwnAttachmentMarkers } from '../../services/edit-sentinels.js';
 
 const router = Router();
 
@@ -53,10 +54,13 @@ router.patch('/messages/:id', async (req, res) => {
     }
 
     const now = new Date().toISOString();
-    editMessage(id, content.trim(), now);
+    // The text only: her attachments are already on the message, and a marker
+    // for one handed back by the edit box would draw it a second time.
+    const newContent = withoutOwnAttachmentMarkers(content.trim(), existing.metadata) || content.trim();
+    editMessage(id, newContent, now);
 
     // Broadcast edit to all connected clients
-    registry.broadcast({ type: 'message_edited', messageId: id, newContent: content.trim(), editedAt: now });
+    registry.broadcast({ type: 'message_edited', messageId: id, newContent, editedAt: now });
 
     if (rerun) {
       // Retract any in-flight CLI/router reply to the original message so the
@@ -78,7 +82,7 @@ router.patch('/messages/:id', async (req, res) => {
       const thread = getThread(existing.thread_id);
       if (thread) {
         const agentService = req.app.locals.agentService as AgentService;
-        agentService.processMessage(thread.id, content.trim(), { name: thread.name, type: thread.type as 'daily' | 'named' }, {
+        agentService.processMessage(thread.id, newContent, { name: thread.name, type: thread.type as 'daily' | 'named' }, {
           platform: 'web',
           inboundSequence: existing.sequence,
           withdrawn: `Their person has edited this message. It previously read: "${existing.content.slice(0, 400)}". Anything you had already said in reply is off their screen. Answer what they have written now; you still have the earlier version and are not being asked to forget it.`,

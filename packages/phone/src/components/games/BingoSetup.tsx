@@ -151,7 +151,7 @@ export function BingoSetup({ colors }: Props) {
         <>
           <div className={cn(panel, 'text-[12px] leading-relaxed', colors.textMuted)}>
             What each of us says when we call a ball. Every line needs the number somewhere in it; tap Add the number to
-            drop it in where your cursor is. With no lines of his own, he calls them plain: {tagged(house.defaultLines[0] ?? '{call}.')}
+            drop it in where your cursor is. With no lines of their own, they call them plain: {tagged(house.defaultLines[0] ?? '{call}.')}
           </div>
           {house.callers.map((c) => {
             const list = lines[c.slug] ?? [];
@@ -159,6 +159,13 @@ export function BingoSetup({ colors }: Props) {
               <div key={c.slug} className={panel}>
                 <div className={cn('mb-2 text-sm font-semibold', colors.textMain)}>{c.name}</div>
                 <div className="space-y-2">
+                  {/* A caller with no lines of their own still gets a word, so the card
+                      is never just an empty box. */}
+                  {list.length === 0 && (
+                    <div className={cn('text-[11px] leading-relaxed', colors.textMuted)}>
+                      No lines of their own yet, so they call them plain: {tagged(house.defaultLines[0] ?? '{call}.')}
+                    </div>
+                  )}
                   {list.map((line, i) => {
                     const key = `${c.slug}-${i}`;
                     const missing = !line.includes(NUMBER);

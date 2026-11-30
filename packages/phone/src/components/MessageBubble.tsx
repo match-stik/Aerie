@@ -5,6 +5,8 @@ import { createPortal } from 'react-dom';
 import { format } from 'date-fns';
 import { cn } from '../lib/utils';
 import { isMediaUrl, parseMessageContent } from '../lib/message-content';
+// The edit box gets her words only; the pictures stay on the message.
+import { withoutSentinels } from '../lib/voices';
 import { useBubbleAudio } from '../lib/use-bubble-audio';
 import { useBackHandler } from '../lib/use-back-handler';
 import { openExternal } from '../lib/open-external';
@@ -1038,7 +1040,7 @@ export function MessageBubble({ message, onReact, onBookmark, onDelete, onEdit, 
                 )}
                 {isUser && onEdit && (
                   <button
-                    onClick={(e) => { e.stopPropagation(); setEditValue(message.content || ''); setIsEditing(true); setShowActions(false); }}
+                    onClick={(e) => { e.stopPropagation(); setEditValue(withoutSentinels(message.content || '', message.attachmentTail || '')); setIsEditing(true); setShowActions(false); }}
                     className={cn("p-1 transition-colors opacity-60 hover:opacity-100", colors.textMuted)}
                     title="Edit"
                   >
