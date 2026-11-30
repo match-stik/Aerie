@@ -50,12 +50,14 @@ router.get('/voice/voices', async (req, res) => {
   }
 });
 
-// Claude subscription usage: the last numbers a lane's status line wrote down
-// (services/subscription-usage.ts). No login is read and nothing is called.
+// Claude subscription usage: the newest reading from Claude Code's own /usage
+// screen or a lane's status line (services/subscription-usage.ts). No login is
+// read. Asking from the open meter starts a fresh /usage read when the last
+// one is old (services/claude-usage-screen.ts).
 router.get('/usage/claude', async (req, res) => {
   try {
-    const { getClaudeUsage } = await import('../../services/subscription-usage.js');
-    res.json(await getClaudeUsage());
+    const { getClaudeUsage, CLAUDE_STATUS_LINE_FILE } = await import('../../services/subscription-usage.js');
+    res.json(await getClaudeUsage(CLAUDE_STATUS_LINE_FILE, { refresh: true }));
   } catch (error) {
     res.status(502).json({
       error: error instanceof Error ? error.message : 'Claude usage unavailable',

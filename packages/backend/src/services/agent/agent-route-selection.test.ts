@@ -1,7 +1,7 @@
 // Copyright 2026 Aerie Systems. Licensed under the Apache License 2.0. Porting code from here? Keep this line, and credit Aerie in your NOTICE file for this and anything ported before.
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { effectiveAgentProvider, resolveCompatibleAgentRoute } from './agent-route-selection.js';
+import { effectiveAgentProvider, resolveCompatibleAgentRoute, threadModelRoute } from './agent-route-selection.js';
 
 test('a Claude wake cannot be handed to the Codex warm lane', () => {
   assert.deepEqual(resolveCompatibleAgentRoute('claude-fable-5', 'codex-cli'), {
@@ -66,4 +66,18 @@ test('gpt-6 and later are Codex models; gpt-4 and gpt-5-mini are not', async () 
     assert.equal(isCodexModelId(id), false, id);
   }
   assert.equal(resolveCompatibleAgentRoute('gpt-6.1-terra', 'auto').routing, 'codex-cli');
+});
+
+test("a thread on somebody else's model rides the router, never Claude Code (Nov 30 2026)", () => {
+  assert.equal(threadModelRoute('inkling-2-small', 'cli'), 'api');
+  assert.equal(threadModelRoute('gpt-oss:120b', 'sdk'), 'api');
+  assert.equal(threadModelRoute('claude-opus-5-5', 'cli'), 'cli');
+  assert.equal(threadModelRoute('gpt-5.6-sol', 'codex-cli'), 'codex-cli');
+  assert.equal(threadModelRoute('inkling-2-small', 'api'), 'api');
+});
+
+test('a house on Anthropic does not hand Anthropic a model that is not Claude', () => {
+  assert.equal(effectiveAgentProvider('inkling-2-small', 'api', 'anthropic'), undefined);
+  assert.equal(effectiveAgentProvider('claude-opus-5-5', 'api', 'anthropic'), 'anthropic');
+  assert.equal(effectiveAgentProvider('inkling-2-small', 'api', 'ollama'), 'ollama');
 });

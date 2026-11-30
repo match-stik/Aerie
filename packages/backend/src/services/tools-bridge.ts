@@ -194,11 +194,12 @@ const inProcessTools: InProcessTool[] = [
   {
     schema: {
       name: 'core_memory_view',
-      description: 'View all core memory blocks across every scope, with current content and last-updated timestamps. Use to check state after edits or before reorganizing.',
+      description: 'View core memory blocks (walls) with current content and last-updated timestamps. Give scope and label to read one wall, such as one the room was told is not loaded; scope alone gives that scope; nothing gives every wall.',
       input_schema: {
         type: 'object',
         properties: {
           scope: { type: 'string', description: 'Filter to one scope. Omit to see everything.' },
+          label: { type: 'string', description: 'With scope, read just this one wall (e.g. scope cael, label continuity).' },
         },
         required: [],
       },
@@ -209,6 +210,7 @@ const inProcessTools: InProcessTool[] = [
         if (args.scope) {
           const scope = requireScope(args.scope);
           blocks = blocks.filter(b => b.scope === scope);
+          if (args.label) blocks = blocks.filter(b => b.label === String(args.label));
         }
         return {
           ok: true,

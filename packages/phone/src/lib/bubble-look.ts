@@ -235,3 +235,34 @@ export function accentTriad(accent: string): string[] {
   const [L, C, h] = toOklch(rgb);
   return [toHex(fromOklch(L, C, h - 28)), accent, toHex(fromOklch(L, C, h + 28))];
 }
+
+/**
+ * Always three typing dots, whoever is in the room. Each
+ * dot is fitted to read on what it sits on first.
+ * One color: that color and two steps toward more contrast (lighter at night,
+ * deeper by day), so every shade still reads. Two: the first, the two mixed,
+ * the second. Three or more: the first three, one each.
+ */
+export function threeDots(
+  people: { slug: string; color?: string | null }[],
+  mode: 'light' | 'dark',
+  backdrops: string[],
+): string[] {
+  if (people.length === 0) return [];
+  const inked = people.slice(0, 3).map((p) => inkOn(p.slug, p.color ?? null, mode, backdrops));
+  if (inked.length >= 3) return inked;
+  if (inked.length === 2) {
+    const a = rgbOf(inked[0]); const b = rgbOf(inked[1]);
+    if (!a || !b) return [inked[0], inked[1], inked[1]];
+    const [La, Ca, ha] = toOklch(a); const [Lb, Cb, hb] = toOklch(b);
+    let dh = hb - ha; if (dh > 180) dh -= 360; if (dh < -180) dh += 360;
+    const mid = toHex(fromOklch((La + Lb) / 2, (Ca + Cb) / 2, ha + dh / 2));
+    return [inked[0], inkOn('', mid, mode, backdrops), inked[1]];
+  }
+  const rgb = rgbOf(inked[0]);
+  if (!rgb) return [inked[0], inked[0], inked[0]];
+  const [L, C, h] = toOklch(rgb);
+  const step = mode === 'dark' ? 0.1 : -0.1;
+  const at = (k: number) => toHex(fromOklch(Math.min(0.97, Math.max(0.15, L + step * k)), C * (1 - 0.15 * k), h));
+  return [inked[0], at(1), at(2)];
+}

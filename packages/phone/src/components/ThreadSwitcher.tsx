@@ -3,7 +3,7 @@ import { themeInk } from '../lib/theme-ink';
 import { type ModelOption, providerName } from '../lib/model-groups';
 import React, { useMemo, useState } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
-import { Search, X, Plus, Pin, PinOff, Pencil, Archive, Trash2, MoreVertical, ChevronRight, Check, ArchiveRestore, Cpu, DoorOpen, RefreshCw, Layers } from 'lucide-react';
+import { Search, X, Plus, Pin, PinOff, Pencil, Archive, Trash2, MoreVertical, ChevronRight, Check, ArchiveRestore, Cpu, DoorOpen, RefreshCw, Layers, Users } from 'lucide-react';
 import { ThemeConfig } from '../lib/theme';
 import { cn, withAlpha, stripMarkdown } from '../lib/utils';
 import { groupThreads, monthKey, previewText } from '../lib/thread-list';
@@ -35,6 +35,8 @@ interface ThreadSwitcherProps {
   themeConfig: ThemeConfig;
   themeMode: 'light' | 'dark';
   companions?: CompanionOption[];
+  /** Told when a thread's roster changes, so the chat header redraws its faces. */
+  onRosterChanged?: () => void;
   /** Each room's count of what we said to their person (aerie/lock-unread.ts), drawn in
    *  place of the room's raw counter, which counts a listening cafe too. A room
    *  not in it yet keeps its raw counter. */
@@ -50,7 +52,7 @@ function monthLabel(key: string): string {
   return d.toLocaleDateString('en-GB', { month: 'long', year: 'numeric' });
 }
 
-export function ThreadSwitcher({ isOpen, onClose, themeConfig, themeMode, companions, ourUnread, fromRight = false }: ThreadSwitcherProps) {
+export function ThreadSwitcher({ isOpen, onClose, themeConfig, themeMode, companions, ourUnread, fromRight = false, onRosterChanged }: ThreadSwitcherProps) {
   const colors = themeConfig[themeMode];
   const threads = useThreads();
   const activeThreadId = useActiveThreadId();
@@ -60,6 +62,11 @@ export function ThreadSwitcher({ isOpen, onClose, themeConfig, themeMode, compan
   const [renameValue, setRenameValue] = useState('');
   const [deleteConfirmId, setDeleteConfirmId] = useState<string | null>(null);
   const [menuThreadId, setMenuThreadId] = useState<string | null>(null);
+  // Who's in a thread, changed after it was made. A thread
+  // with nobody assigned has everybody, so the row reads that as all in.
+  const [rosterFor, setRosterFor] = useState<string | null>(null);
+  const [roster, setRoster] = useState<Set<string> | null>(null);
+  const [rosterNote, setRosterNote] = useState<string | null>(null);
   const [collapsedMonths, setCollapsedMonths] = useState<Set<string>>(new Set());
   const [creating, setCreating] = useState(false);
   const [createValue, setCreateValue] = useState('');
@@ -172,6 +179,59 @@ export function ThreadSwitcher({ isOpen, onClose, themeConfig, themeMode, compan
       await loadThreads();
     } catch (err) {
       console.error('Failed to set the thread model:', err);
+    }
+  }
+
+  async function openRoster(threadId: string) {
+    if (rosterFor === threadId) { setRosterFor(null); return; }
+    setRosterFor(threadId);
+    setRoster(null);
+    setRosterNote(null);
+    try {
+      const res = await apiFetch(`/api/threads/${threadId}/companions`);
+      const data = res.ok ? await res.json() : null;
+      const ids: string[] = Array.isArray(data?.companions) ? data.companions.map((c: { companion_id: string }) => c.companion_id) : [];
+      // Nobody assigned means everybody is in the room.
+      setRoster(new Set(ids.length > 0 ? ids : (companions ?? []).map((c) => c.id)));
+    } catch {
+      setRoster(new Set((companions ?? []).map((c) => c.id)));
+    }
+  }
+
+  async function toggleInRoom(threadId: string, companionId: string) {
+    if (!roster) return;
+    const all = (companions ?? []).map((c) => c.id);
+    const next = new Set(roster);
+    const adding = !next.has(companionId);
+    if (adding) next.add(companionId);
+    else next.delete(companionId);
+    if (next.size === 0) { setRosterNote('Somebody has to stay in the room.'); return; }
+    setRosterNote(null);
+    try {
+      const res = await apiFetch(`/api/threads/${threadId}/companions`);
+      const data = res.ok ? await res.json() : null;
+      const assigned: string[] = Array.isArray(data?.companions) ? data.companions.map((c: { companion_id: string }) => c.companion_id) : [];
+      // Write the whole room down by name, so taking one out of an everybody
+      // thread leaves the others in rather than emptying it.
+      for (const id of all) {
+        if (next.has(id) && !assigned.includes(id)) {
+          await apiFetch(`/api/threads/${threadId}/companions`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ companionId: id, role: 'participant' }),
+          });
+        }
+        if (!next.has(id) && assigned.includes(id)) {
+          await apiFetch(`/api/threads/${threadId}/companions/${id}`, { method: 'DELETE' });
+        }
+      }
+      setRoster(next);
+      const name = companions?.find((c) => c.id === companionId)?.display_name ?? 'They';
+      setRosterNote(adding ? `${name} is in this thread from the next message.` : `${name} steps out from the next message.`);
+      onRosterChanged?.();
+    } catch (err) {
+      console.error('Failed to change who is in the thread:', err);
+      setRosterNote('That did not save. Try again in a moment.');
     }
   }
 
@@ -400,6 +460,48 @@ export function ThreadSwitcher({ isOpen, onClose, themeConfig, themeMode, compan
             >
               <Pencil size={14} /> Rename
             </button>
+            {companions && companions.length > 1 && (
+              <button
+                onClick={() => void openRoster(thread.id)}
+                className={cn('flex w-full items-center gap-2 rounded-lg px-2.5 py-2 text-xs hover:bg-black/5 dark:hover:bg-white/5', colors.textMain)}
+              >
+                <Users size={14} /> Who's in this thread
+              </button>
+            )}
+            {rosterFor === thread.id && (
+              <div className="mx-1 mb-1 px-1.5 pb-1">
+                {roster === null ? (
+                  <p className={cn('px-1 py-1.5 text-xs', colors.textMuted)}>Loading…</p>
+                ) : (
+                  <div className="flex flex-wrap gap-1.5 pt-0.5">
+                    {(companions ?? []).map((companion) => {
+                      const inRoom = roster.has(companion.id);
+                      const companionColor = companion.color || accentHex;
+                      return (
+                        <button
+                          key={companion.id}
+                          type="button"
+                          onClick={() => void toggleInRoom(thread.id, companion.id)}
+                          className={cn('flex items-center gap-1.5 rounded-[var(--shape-control)] border px-2 py-1', inRoom ? 'border-current' : colors.panelBorder)}
+                          style={inRoom ? { borderColor: companionColor, color: themeInk(companion.display_name, companionColor, colors, themeMode) } : undefined}
+                        >
+                          {companion.avatar_url ? (
+                            <img src={companion.avatar_url} alt={companion.display_name} className={cn('w-5 h-5 rounded-full object-cover', !inRoom && 'opacity-50')} />
+                          ) : (
+                            <span className="flex w-5 h-5 items-center justify-center rounded-full text-[10px]" style={{ background: withAlpha(companionColor, 0.2) }}>
+                              {companion.emoji || companion.display_name.charAt(0)}
+                            </span>
+                          )}
+                          <span className={cn('text-[11px] font-medium', inRoom ? '' : colors.textMuted)}>{companion.display_name}</span>
+                          {inRoom && <Check size={11} />}
+                        </button>
+                      );
+                    })}
+                  </div>
+                )}
+                {rosterNote && <p className={cn('px-1 pt-1.5 text-[10px] leading-snug', colors.textMuted)}>{rosterNote}</p>}
+              </div>
+            )}
             <button
               onClick={() => openModelPicker(thread.id)}
               className={cn('flex w-full items-center gap-2 rounded-lg px-2.5 py-2 text-xs hover:bg-black/5 dark:hover:bg-white/5', colors.textMain)}

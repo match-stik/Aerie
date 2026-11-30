@@ -33,9 +33,10 @@ test('a reading with no numbers or no time is not a reading', () => {
 test('the meter reads the file the hook wrote, and says plainly when there is none', async () => {
   const dir = mkdtempSync(join(tmpdir(), 'usage-'));
   const file = join(dir, 'claude-status-line.json');
-  await assert.rejects(() => getClaudeUsage(file), /No reading yet/);
+  const screenFile = join(dir, 'claude-usage-screen.json');
+  await assert.rejects(() => getClaudeUsage(file, { screenFile }), /No reading yet/);
   writeFileSync(file, JSON.stringify({ readAt: '2026-11-29T18:00:00Z', fiveHour: { percent: 7, resetsAt: null }, sevenDay: null }));
-  const usage = await getClaudeUsage(file);
+  const usage = await getClaudeUsage(file, { screenFile });
   assert.equal(usage.fiveHourPercent, 7);
   assert.equal(usage.limits.length, 1);
 });

@@ -7,7 +7,7 @@ import { ThemeConfig } from '../lib/theme';
 import { cn } from '../lib/utils';
 import { useBackHandler } from '../lib/use-back-handler';
 import { apiFetch } from '../aerie';
-import { clearProviderScopedState } from '../aerie/socket';
+import { clearProviderScopedState, loadThreads } from '../aerie/socket';
 import { isModelSwitch } from './model-switch';
 import { modelLabel } from '../lib/model-label';
 import { isCurrentModelRow, providerForRouting } from '../lib/model-row';
@@ -17,6 +17,8 @@ interface ModelPillProps {
   themeMode: 'light' | 'dark';
   /** The open thread's own model, when it has one (services/agent/thread-model.ts). */
   threadModel?: string | null;
+  /** The open thread, so a pick can be made for it alone. */
+  threadId?: string | null;
 }
 
 /** A warm lane, what it is launched on, and any id the CLI refused it. */
@@ -75,7 +77,7 @@ function loadFavs(): Set<string> {
 }
 
 
-export function ModelPill({ themeConfig, themeMode, threadModel }: ModelPillProps) {
+export function ModelPill({ themeConfig, themeMode, threadModel, threadId }: ModelPillProps) {
   const colors = themeConfig[themeMode];
   const [open, setOpen] = useState(false);
   const [models, setModels] = useState<ModelInfo[]>([]);
@@ -91,6 +93,8 @@ export function ModelPill({ themeConfig, themeMode, threadModel }: ModelPillProp
   const [codexEffort, setCodexEffort] = useState('adaptive');
   const [codexSpeed, setCodexSpeed] = useState('standard');
   const [settingPanel, setSettingPanel] = useState<'thinking' | 'speed' | null>(null);
+  // Who a pick is for. Opens on the thread when it has a model of its own.
+  const [scope, setScope] = useState<'thread' | 'house'>('house');
   const [extras, setExtras] = useState<Record<ModelLane, string>>({ claude: '', codex: '' });
   const [draft, setDraft] = useState('');
   const [draftError, setDraftError] = useState('');
@@ -198,6 +202,8 @@ export function ModelPill({ themeConfig, themeMode, threadModel }: ModelPillProp
   }
 
   async function openPicker() {
+    const forThread = Boolean(threadId && threadModel);
+    setScope(forThread ? 'thread' : 'house');
     setOpen(true);
     // Re-read every open rather than once: a refusal can happen at any time
     // while the sheet is closed, and a stale empty answer would hide it.
@@ -211,13 +217,19 @@ export function ModelPill({ themeConfig, themeMode, threadModel }: ModelPillProp
     const liveRouting = cfg?.['agent.routing'] || routing;
     // Always set activeProvider to match current routing when opening
     const routingProvider = providerForRouting(liveRouting);
-    if (routingProvider) setActiveProvider(routingProvider);
+    // On the thread's side the tab is the one its own model lives under.
+    const threadProvider = (list: ModelInfo[]) => (forThread ? list.find((m) => m.id === threadModel)?.provider : undefined);
+    const known = threadProvider(models);
+    if (known) setActiveProvider(known);
+    else if (routingProvider) setActiveProvider(routingProvider);
     if (loadState === 'ready' || loadState === 'loading') return;
     setLoadState('loading');
     try {
       const list = await loadModels();
+      const fromList = threadProvider(list);
+      if (fromList) setActiveProvider(fromList);
       // If routing didn't set a provider, fall back to first available
-      if (!routingProvider) {
+      else if (!routingProvider) {
         setActiveProvider(list[0]?.provider || '');
       }
       setLoadState('ready');
@@ -305,7 +317,25 @@ export function ModelPill({ themeConfig, themeMode, threadModel }: ModelPillProp
     await saveExtras(lane, kept.join('\n'));
   }
 
+  /** A pick for this thread alone: the same write the thread list's menu
+   *  makes (PATCH /api/threads/:id), null putting it back on the house model. */
+  async function selectThreadModel(model: string | null) {
+    setOpen(false);
+    if (!threadId) return;
+    try {
+      await apiFetch(`/api/threads/${threadId}`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ model }),
+      });
+      await loadThreads();
+    } catch (err) {
+      console.error('[ModelPill] thread model PATCH error:', err);
+    }
+  }
+
   async function selectModel(m: ModelInfo) {
+    if (scope === 'thread' && threadId) return selectThreadModel(m.id);
     setOpen(false);
     // No early return on same-model picks: the same model can be re-picked
     // on a different lane (SDK ↔ CLI), which still needs the routing write.
@@ -444,10 +474,30 @@ export function ModelPill({ themeConfig, themeMode, threadModel }: ModelPillProp
                   <X size={16} />
                 </button>
               </div>
-              {threadModel && (
-                <p className={cn('shrink-0 px-4 pb-2 text-[11px] leading-snug', colors.textMuted)}>
-                  This thread runs on {models.find((m) => m.id === threadModel)?.name || modelLabel(threadModel)}. What you pick here is the house model, for every other thread. This thread's own is in its menu in the thread list.
-                </p>
+              {threadId && (
+                <div className="shrink-0 px-4 pb-2">
+                  <div className={cn('grid grid-cols-2 gap-1 rounded-[var(--shape-control)] border p-0.5', colors.panelBorder)}>
+                    {(['thread', 'house'] as const).map((which) => (
+                      <button
+                        key={which}
+                        onClick={() => setScope(which)}
+                        className={cn('rounded-[var(--shape-chip)] px-2 py-1 text-[11px] font-medium', colors.textMain)}
+                        style={scope === which ? { background: 'var(--aerie-selected-fill)', color: 'var(--aerie-on-accent)' } : undefined}
+                      >
+                        {which === 'thread' ? 'This thread' : 'House'}
+                      </button>
+                    ))}
+                  </div>
+                  <p className={cn('pt-1.5 text-[11px] leading-snug', colors.textMuted)}>
+                    {scope === 'thread'
+                      ? threadModel
+                        ? `This thread runs on ${models.find((m) => m.id === threadModel)?.name || modelLabel(threadModel)}. A pick here changes only this thread.`
+                        : 'This thread follows the house. A pick here gives it a model of its own, and a room of its own beside the usual one, which costs its own usage while it is warm.'
+                      : threadModel
+                        ? 'A pick here changes the house model, for every thread without one of its own. This thread keeps its own.'
+                        : 'A pick here changes the house model, for every thread without one of its own.'}
+                  </p>
+                </div>
               )}
 
               {providers.length > 0 && (
@@ -486,7 +536,7 @@ export function ModelPill({ themeConfig, themeMode, threadModel }: ModelPillProp
                   launched — tapping writes the setting immediately and defers
                   the recycle, so "selected is not running" is the normal state
                   of browsing this very sheet. */}
-              {refusedHere && (
+              {scope === 'house' && refusedHere && (
                 <div
                   className={cn('shrink-0 mx-4 mb-2 rounded-2xl border px-3 py-2', colors.panelBorder)}
                   style={{ borderColor: colors.accent }}
@@ -503,7 +553,7 @@ export function ModelPill({ themeConfig, themeMode, threadModel }: ModelPillProp
                 </div>
               )}
 
-              {(isClaudeLane || isCodexLane) && (
+              {scope === 'house' && (isClaudeLane || isCodexLane) && (
                 <div className={cn('shrink-0 mx-4 mb-2 rounded-2xl border overflow-hidden', colors.panelBorder)}>
                   <button
                     onClick={() => setSettingPanel(settingPanel === 'thinking' ? null : 'thinking')}
@@ -596,10 +646,21 @@ export function ModelPill({ themeConfig, themeMode, threadModel }: ModelPillProp
                 {loadState === 'ready' && sorted.length === 0 && (
                   <div className={cn('py-6 text-center text-xs', colors.textMuted)}>No models for this provider.</div>
                 )}
+                {scope === 'thread' && threadModel && (
+                  <div className="px-2 pb-1">
+                    <button
+                      onClick={() => void selectThreadModel(null)}
+                      className={cn('w-full rounded-lg px-2 py-2 text-left text-sm', colors.textMain)}
+                    >
+                      Back to the house model
+                      <span className={cn('block text-[10px]', colors.textMuted)}>{currentName}</span>
+                    </button>
+                  </div>
+                )}
                 {sorted.map((m) => {
                   const key = modelKey(m);
                   const isFav = favs.has(key);
-                  const isActive = isCurrentModelRow(m, currentModel, routing);
+                  const isActive = scope === 'thread' ? m.id === threadModel : isCurrentModelRow(m, currentModel, routing);
                   const ownLane = laneFor(m.provider);
                   return (
                     <div key={key} className="flex items-center gap-1 px-2">

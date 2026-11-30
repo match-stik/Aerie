@@ -10,6 +10,8 @@
 import { useEffect, useState } from 'react';
 import type { LockWeather } from './LockClock';
 import { reportFromLaptop } from '../lib/laptop-app';
+import { weatherWord } from '../lib/lock-clock';
+import { apiFetch } from '../aerie';
 
 const KEPT = 'aerie.weather.last';
 const FRESH_MS = 30 * 60_000;
@@ -52,6 +54,14 @@ export function useWeather(): LockWeather | null {
               ...(typeof low === 'number' ? { low: Math.round(low) } : {}),
             };
             try { localStorage.setItem(KEPT, JSON.stringify({ ...next, at: Date.now() })); } catch { /* full or private: the card still shows it */ }
+            // Hand the house the same reading, so a selfie bell can dress us for
+            // their sky (services/person-weather.ts). Best effort:
+            // the card never waits on it and a failure changes nothing here.
+            apiFetch('/api/person-weather', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ ...next, word: weatherWord(next.code) }),
+            }).catch(() => { /* the house hears the next one */ });
             if (!gone) setWeather(next);
           } catch (e) {
             console.error('Failed to fetch weather', e);

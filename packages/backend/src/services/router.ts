@@ -345,6 +345,18 @@ export async function resolveProvider(provider: string, model: string, config: P
  * Stream tokens from any supported provider.
  * Returns an async generator of string tokens.
  */
+/** How long one round of a tool-calling turn may wait on the provider before
+ *  it is let go. A streamed reply is not timed, since a long answer is not a hang;
+ *  it still ends on their stop. */
+export const TOOL_ROUND_TIMEOUT_MS = 180_000;
+
+/** The signal a provider request listens to: their stop, and a timeout when given. */
+export function requestSignal(stop?: AbortSignal, timeoutMs?: number): AbortSignal | undefined {
+  const parts = [stop, timeoutMs ? AbortSignal.timeout(timeoutMs) : undefined].filter((x): x is AbortSignal => !!x);
+  if (parts.length === 0) return undefined;
+  return parts.length === 1 ? parts[0] : AbortSignal.any(parts);
+}
+
 export async function* streamInference(
   messages: RouterMessage[],
   model: string,
@@ -353,6 +365,7 @@ export async function* streamInference(
   thinking = false,
   onUsage?: (usage: ProviderUsage) => void,
   onStop?: (stop: StreamStop) => void,
+  signal?: AbortSignal,
 ): AsyncGenerator<string> {
   const route = await resolveProvider(provider, model, config);
   const { url, headers, isAnthropic } = route;
@@ -361,7 +374,7 @@ export async function* streamInference(
 
   if (isAnthropic) {
     const body = buildAnthropicBody(messages, model, { stream: true, thinking });
-    response = await fetch(url, { method: 'POST', headers, body: JSON.stringify(body) });
+    response = await fetch(url, { method: 'POST', headers, body: JSON.stringify(body), signal });
   } else {
     const inferMsgs = [...messages];
     // Inject chain-of-thought prompt for non-Anthropic models when thinking is requested
@@ -376,6 +389,7 @@ export async function* streamInference(
       method: 'POST',
       headers,
       body: JSON.stringify({ model, messages: inferMsgs, stream: true, temperature: 0.8 }),
+      signal,
     });
   }
 
@@ -387,6 +401,7 @@ export async function* streamInference(
       method: 'POST',
       headers,
       body: JSON.stringify({ model, messages, stream: true }),
+      signal,
     });
     if (response.ok) useNativeOllama = true;
   }
@@ -498,6 +513,7 @@ export async function* inferenceWithTools(
   tools: ToolSchema[],
   executeTool: (name: string, args: Record<string, unknown>) => Promise<{ result: string; ok: boolean }>,
   thinking = false,
+  signal?: AbortSignal,
 ): AsyncGenerator<InferenceEvent, void, void> {
   const route = await resolveProvider(provider, model, config);
   const { url, headers, isAnthropic } = route;
@@ -517,10 +533,11 @@ export async function* inferenceWithTools(
         body.tools = openaiToolsToAnthropic(openaiTools);
         body.tool_choice = { type: 'auto' };
       }
-      resp = await fetch(url, { method: 'POST', headers, body: JSON.stringify(body) });
+      resp = await fetch(url, { method: 'POST', headers, body: JSON.stringify(body), signal: requestSignal(signal, TOOL_ROUND_TIMEOUT_MS) });
     } else {
       resp = await fetch(url, {
         method: 'POST',
+        signal: requestSignal(signal, TOOL_ROUND_TIMEOUT_MS),
         headers,
         body: JSON.stringify({
           model,
@@ -535,7 +552,7 @@ export async function* inferenceWithTools(
 
     if (!resp.ok) {
       const errText = await resp.text();
-      throw new Error(`Inference error (${provider}/${model}) ${resp.status}: ${errText.slice(0, 200)}`);
+      throw new Error(plainInferenceError(provider, model, resp.status, errText));
     }
 
     const data = await resp.json() as any;
@@ -630,10 +647,11 @@ export async function* inferenceWithTools(
         model,
         { stream: false, thinking: false },
       );
-      finalResp = await fetch(url, { method: 'POST', headers, body: JSON.stringify(body) });
+      finalResp = await fetch(url, { method: 'POST', headers, body: JSON.stringify(body), signal: requestSignal(signal, TOOL_ROUND_TIMEOUT_MS) });
     } else {
       finalResp = await fetch(url, {
         method: 'POST',
+        signal: requestSignal(signal, TOOL_ROUND_TIMEOUT_MS),
         headers,
         body: JSON.stringify({
           model,
@@ -791,4 +809,19 @@ export function getAvailableProviders(config: ProviderConfig): string[] {
   if (config.openai?.api_key) available.push('openai');
   if (config.huggingface?.api_key) available.push('huggingface');
   return available;
+}
+
+/**
+ * What a provider's refusal says, in plain words. A paid-plan refusal
+ * says which model and that it wants a paid plan; anything else keeps the
+ * status and the provider's own first words, for whoever has to read the log.
+ */
+export function plainInferenceError(provider: string, model: string, status: number, body: string): string {
+  if (status === 402 || /usage credits|not included in your free usage|subscribe/i.test(body)) {
+    return `${model} needs a paid ${provider === 'ollama' ? 'Ollama' : provider} plan; this account's plan doesn't include it. Pick another model for this thread.`;
+  }
+  if (status === 401 || status === 403) {
+    return `${provider} turned the key away for ${model} (${status}). Check the key under Integrations.`;
+  }
+  return `Inference error (${provider}/${model}) ${status}: ${body.slice(0, 200)}`;
 }

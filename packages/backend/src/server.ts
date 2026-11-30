@@ -355,6 +355,9 @@ import { recordCloudCallback } from './services/lovense-cloud.js';
 app.use('/api/toys', toyRoutes);
 import statusRoutes from './routes/statuses.js';
 app.use('/api/statuses', statusRoutes);
+// The sky where they are, handed over by their phone for the selfie bells (services/person-weather.ts).
+import personWeatherRoutes from './routes/person-weather.js';
+app.use('/api/person-weather', personWeatherRoutes);
 // The Screening Room on their phone (routes/screening.ts); the companions' side stays on the internal port.
 import screeningRoutes, { startScreeningCheckIns } from './routes/screening.js';
 app.use('/api/screening', screeningRoutes);

@@ -48,6 +48,9 @@ interface ClaudeUsage {
   readAt: string | null;
   /** A status-line reading knows only the 5-hour and weekly numbers. */
   fromStatusLine: boolean;
+  /** From Claude Code's own /usage screen: knows the bars and whether credits are on, nothing about spend or plan. */
+  fromUsageScreen: boolean;
+  refreshing: boolean;
 }
 
 interface CodexWindow {
@@ -95,6 +98,17 @@ function formatReset(iso: string): string {
     hour: 'numeric',
     minute: '2-digit',
   });
+}
+
+/** How long ago a reading was taken, plainly: just now, 4 min ago, 2 hr ago, or the date. */
+function readAge(iso: string): string {
+  const ms = Date.now() - new Date(iso).getTime();
+  if (!Number.isFinite(ms)) return '';
+  const min = Math.round(ms / 60_000);
+  if (min < 1) return 'just now';
+  if (min < 60) return `${min} min ago`;
+  if (min < 24 * 60) return `${Math.round(min / 60)} hr ago`;
+  return formatReset(iso);
 }
 
 function windowLabel(minutes: number | null): string {
@@ -209,8 +223,12 @@ export function SubscriptionUsageMeters({ themeConfig, themeMode }: Subscription
             : null,
           readAt: typeof data.readAt === 'string' ? data.readAt : null,
           fromStatusLine: (data as { source?: unknown }).source === 'status-line',
+          fromUsageScreen: (data as { source?: unknown }).source === 'usage-screen',
+          refreshing: (data as { refreshing?: unknown }).refreshing === true,
         });
         setClaudeError(null);
+        // A fresh /usage read takes a few seconds; ask again once it should be in.
+        if ((data as { refreshing?: unknown }).refreshing === true) window.setTimeout(() => { if (!cancelled) load(); }, 15_000);
       } catch (err) {
         if (!cancelled) setClaudeError(err instanceof Error ? err.message : 'Claude usage unavailable.');
       }
@@ -357,15 +375,23 @@ export function SubscriptionUsageMeters({ themeConfig, themeMode }: Subscription
                 </div>
               </>
             )}
-            {claude.fromStatusLine ? (
-              // The status line carries the 5-hour and weekly numbers and
-              // nothing else, so the card says when it was read and claims
-              // nothing about extra usage or the plan it cannot see.
-              claude.readAt ? (
-                <div className={cn('text-[10px] mt-2', colors.textMuted)}>
-                  Read {formatReset(claude.readAt)}
-                </div>
-              ) : null
+            {claude.fromStatusLine || claude.fromUsageScreen ? (
+              // A reading says how old it is. The /usage
+              // screen also says whether credits are on; neither knows the
+              // plan or the spend, so the card claims nothing about them.
+              <>
+                {claude.fromUsageScreen && claude.extraUsage ? (
+                  <div className={cn('flex items-center gap-1.5 text-[10px] mt-2', extraOn ? 'font-semibold' : colors.textMuted)} style={extraOn ? { color: '#ef4444' } : undefined}>
+                    <span className="inline-block w-1.5 h-1.5 rounded-full shrink-0" style={{ backgroundColor: extraOn ? '#ef4444' : colors.accent }} />
+                    <span>{extraOn ? 'usage credits ON — overage bills to credits' : 'usage credits off — stops at limits, never bills'}</span>
+                  </div>
+                ) : null}
+                {claude.readAt ? (
+                  <div className={cn('text-[10px] mt-1', colors.textMuted)}>
+                    Read {readAge(claude.readAt)}{claude.refreshing ? ' · reading a fresh one…' : ''}
+                  </div>
+                ) : null}
+              </>
             ) : (
               <>
               <div

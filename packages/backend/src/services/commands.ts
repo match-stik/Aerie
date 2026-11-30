@@ -35,6 +35,8 @@ import {
 } from './mcp-live.js';
 import { resolveCompatibleAgentRoute, type AgentRouting } from './agent/agent-route-selection.js';
 import { projectKeyForDir, readSessionUsage } from './agent/session-list.js';
+import { readUsageScreenFile, refreshUsageScreen, usageScreenError } from './claude-usage-screen.js';
+import moment from 'moment-timezone';
 import { readCodexMcpStatus } from './runtimes/codex-daemon.js';
 import type { ConnectionRegistry } from '../types.js';
 
@@ -135,6 +137,8 @@ const UI_COMMANDS: CommandRegistryEntry[] = [
   { name: 'model', description: 'Switch the active model', category: 'builtin', args: '[model]' },
   { name: 'status', description: 'System status — uptime, MCP, queue', category: 'builtin' },
   { name: 'cost', description: 'Token usage for the current session', category: 'builtin' },
+  { name: 'usage', description: 'Plan usage: the 5-hour window and the week, read from Claude Code', category: 'builtin' },
+  { name: 'release-notes', description: "What's new in Claude Code since the version on this box", category: 'builtin' },
   { name: 'mcp', description: 'MCP server connection status', category: 'builtin' },
   { name: 'triggers', description: 'List active triggers and watchers', category: 'builtin' },
   { name: 'retry', description: 'Retry the last message', category: 'builtin' },
@@ -287,6 +291,8 @@ export async function handleCommand(
         case 'model': return handleModel(args);
         case 'status': return await handleStatus(services, lane, threadId);
         case 'cost': return await handleCost(lane);
+        case 'usage': return await handleUsage();
+        case 'release-notes': return await handleReleaseNotes();
         case 'mcp': return handleMcp(services, lane, threadId);
         case 'triggers': return handleTriggers();
         case 'retry': return await handleRetry(threadId, services);
@@ -508,6 +514,104 @@ async function handleStatus(
   };
 }
 
+const CHANGELOG_URL = 'https://raw.githubusercontent.com/anthropics/claude-code/refs/heads/main/CHANGELOG.md';
+let changelogCache: { at: number; text: string } | null = null;
+
+/** Claude Code's own changelog, split into versions newest first. */
+export function parseChangelog(text: string): Array<{ version: string; lines: string[] }> {
+  const out: Array<{ version: string; lines: string[] }> = [];
+  for (const line of text.split('\n')) {
+    const head = line.match(/^##\s+(\d+\.\d+\.\d+)/);
+    if (head) { out.push({ version: head[1], lines: [] }); continue; }
+    const item = line.match(/^\s*[-*]\s+(.*\S)/);
+    if (item && out.length) out[out.length - 1].lines.push(item[1].replace(/`/g, ''));
+  }
+  return out;
+}
+
+function versionNewer(a: string, b: string): boolean {
+  const pa = a.split('.').map(Number); const pb = b.split('.').map(Number);
+  for (let i = 0; i < 3; i++) if ((pa[i] ?? 0) !== (pb[i] ?? 0)) return (pa[i] ?? 0) > (pb[i] ?? 0);
+  return false;
+}
+
+async function installedClaudeVersion(): Promise<string | null> {
+  const { execFile } = await import('node:child_process');
+  return new Promise((resolve) => {
+    execFile('claude', ['--version'], { timeout: 15_000 }, (err, stdout) => {
+      const m = String(stdout || '').match(/(\d+\.\d+\.\d+)/);
+      resolve(err || !m ? null : m[1]);
+    });
+  });
+}
+
+/**
+ * /release-notes: what's new in Claude Code, from the same changelog its own
+ * /release-notes reads. The versions newer than the one on
+ * this box, or this version's own notes when it is the newest; long lists are
+ * cut with a link to the rest. Plain lines, no markdown.
+ */
+async function handleReleaseNotes(): Promise<ServerMessage> {
+  try {
+    if (!changelogCache || Date.now() - changelogCache.at > 60 * 60_000) {
+      const res = await fetch(CHANGELOG_URL, { signal: AbortSignal.timeout(15_000) });
+      if (!res.ok) throw new Error(`the changelog answered ${res.status}`);
+      changelogCache = { at: Date.now(), text: await res.text() };
+    }
+    const versions = parseChangelog(changelogCache.text);
+    if (!versions.length) throw new Error('the changelog had no versions in it');
+    const installed = await installedClaudeVersion();
+    const newer = installed ? versions.filter((v) => versionNewer(v.version, installed)) : [];
+    const shown = newer.length ? newer.slice(0, 1) : [installed ? versions.find((v) => v.version === installed) ?? versions[0] : versions[0]];
+    const header = installed
+      ? (newer.length ? `Claude Code here is ${installed}; ${newer[0].version} is the newest (${newer.length} version${newer.length === 1 ? '' : 's'} ahead).` : `Claude Code here is ${installed}, the newest. What came with it:`)
+      : `Newest Claude Code is ${versions[0].version}:`;
+    // Short enough to read in the chat:
+    // the newest version's first lines, and a link to the rest.
+    const MAX_LINES = 10;
+    const body: string[] = [];
+    let cut = 0;
+    for (const v of shown) {
+      if (body.length >= MAX_LINES) { cut += v.lines.length; continue; }
+      body.push('', `${v.version}`);
+      for (const line of v.lines) {
+        if (body.length >= MAX_LINES) { cut++; continue; }
+        body.push(line);
+      }
+    }
+    if (cut || newer.length > shown.length) body.push('', `${cut ? `${cut} more in this version, ` : ''}the rest at code.claude.com/docs/en/changelog`);
+    return { type: 'command_result', name: 'release-notes', success: true, data: { message: [header, ...body].join('\n') }, display: 'toast' };
+  } catch (err) {
+    return { type: 'command_result', name: 'release-notes', success: false, error: `Couldn't read the release notes: ${err instanceof Error ? err.message : String(err)}`, display: 'toast' };
+  }
+}
+
+/**
+ * /usage: the plan's numbers, the way Claude Code's own /usage shows them
+ *. A reading from the last two minutes is used as it is;
+ * otherwise the house reads a fresh one (services/claude-usage-screen.ts),
+ * which asks the model nothing. Reset times in their own time zone.
+ */
+async function handleUsage(): Promise<ServerMessage> {
+  let reading = await readUsageScreenFile();
+  if (!reading || Date.now() - Date.parse(reading.readAt) > 2 * 60_000) reading = (await refreshUsageScreen()) ?? reading;
+  if (!reading) {
+    return { type: 'command_result', name: 'usage', success: false, error: `Couldn't read usage: ${usageScreenError() ?? 'no reading'}`, display: 'toast' };
+  }
+  const tz = getAerieConfig().identity.timezone || 'UTC';
+  const when = (iso: string | null) => {
+    if (!iso) return '';
+    const at = moment.tz(iso, tz);
+    return ` · resets ${at.isSame(moment.tz(tz), 'day') ? at.format('h:mm A') : at.format('ddd h:mm A')}`;
+  };
+  const parts = [
+    reading.session ? `5-hour ${reading.session.percent}%${when(reading.session.resetsAt)}` : '',
+    reading.week ? `week ${reading.week.percent}%${when(reading.week.resetsAt)}` : '',
+    reading.model ? `${reading.model.label} week ${reading.model.percent}%` : '',
+  ].filter(Boolean);
+  return { type: 'command_result', name: 'usage', success: true, data: { message: parts.join(' | ') }, display: 'toast' };
+}
+
 /**
  * What this session has actually cost. On a warm CLI lane the figures come
  * from the transcript the CLI writes for itself — the same read the context
@@ -541,7 +645,8 @@ async function handleCost(lane: ReturnType<typeof laneFacts>): Promise<ServerMes
     };
   }
 
-  const k = (n: number) => (n >= 1000 ? `${Math.round(n / 1000)}k` : String(n));
+  // A million and up reads as M.
+  const k = (n: number) => (n >= 1_000_000 ? `${(n / 1_000_000).toFixed(1)}M` : n >= 1000 ? `${Math.round(n / 1000)}k` : String(n));
   const message = [
     `${usage.replies} replies`,
     `${k(usage.outputTokens)} written`,

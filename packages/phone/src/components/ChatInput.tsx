@@ -146,13 +146,25 @@ interface ChatInputProps {
   // completed transcript into its draft.
   voiceConversationActive?: boolean;
   onStartVoiceConversation?: () => void;
+  /** Their own typing, for their own dots on their side. Called
+   *  on every change of the draft: true while there are words in it, false
+   *  once it is empty or sent. Stays on the phone; the house never hears it. */
+  onTyping?: (typing: boolean) => void;
 }
 
 
-export function ChatInput({ onSend, onError, giphyApiKey, disabled, themeConfig, themeMode, customEmojis, emojiPacks, replyTo, onCancelReply, threadId, sendIconId, isAtBottom = true, jumpAwake = true, onJumpToLatest, generating = false, onStopGeneration, voiceConversationActive = false, onStartVoiceConversation }: ChatInputProps) {
+export function ChatInput({ onSend, onError, giphyApiKey, disabled, themeConfig, themeMode, customEmojis, emojiPacks, replyTo, onCancelReply, threadId, sendIconId, isAtBottom = true, jumpAwake = true, onJumpToLatest, generating = false, onStopGeneration, voiceConversationActive = false, onStartVoiceConversation, onTyping }: ChatInputProps) {
   // Resolve once per render; falls back to the paper plane.
   const SendIcon = getSendIcon(sendIconId);
   const [content, setContent] = useState('');
+  // Every change of the draft tells the chat they are typing (or stopped).
+  const onTypingRef = useRef(onTyping);
+  onTypingRef.current = onTyping;
+  const typedOnce = useRef(false);
+  useEffect(() => {
+    if (!typedOnce.current) { typedOnce.current = true; if (!content.trim()) return; }
+    onTypingRef.current?.(content.trim().length > 0);
+  }, [content]);
   // Track the threadId we last loaded a draft for so the load-on-switch
   // effect doesn't fight the user's typing on the same thread.
   const loadedThreadRef = useRef<string | null>(null);

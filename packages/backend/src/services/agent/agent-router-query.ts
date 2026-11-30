@@ -37,6 +37,9 @@ import { effectiveAgentProvider, type AgentRouting } from './agent-route-selecti
 import { getPushService } from '../push.js';
 import { modelLanesBeside, seedModelLaneTools } from './thread-model.js';
 import { buildCompanionPush } from '../push-notify.js';
+import { routerContextWindow as routerContextWindowFor, routerReading } from '../router-context-reading.js';
+import { rememberContextUsage } from '../context-usage-store.js';
+import { loadProviderConfig } from '../router.js';
 
 /** A row the Discord judge stored as heard and not ours to answer (see services/discord/judge.ts). */
 function isJudgeHeard(metadata: unknown): boolean {
@@ -412,6 +415,27 @@ export async function processViaRouter(
       }
       const squashNote = takeCodexCompactedNote(join(PROJECT_ROOT, 'data', 'heartbeat'), codexSessionKey);
       codexExtras = squashNote + missedBanner + joinTurnExtras(extras) + roomVoicesBlock(roomVoices);
+    } else if (routing === 'api' && turnAudience?.kind !== 'guest') {
+      // A model on the router (an Ollama model on its own thread) gets the same
+      // per-turn blocks too: the whisper from Cortex, the sticker shelf, them
+      // reactions and statuses. The router reloads the thread every turn, so
+      // these ride only on the message being answered and are never saved.
+      const markKey = `api\u0000${threadId}`;
+      const now = new Date().toISOString();
+      const reactionsSince = codexReactionMarks.get(markKey);
+      codexReactionMarks.set(markKey, now);
+      const extras = await buildTurnExtras({
+        prompt: content,
+        laneKey: `api-${threadId}`,
+        fresh: false,
+        guest: false,
+        archive: !turnAudience,
+        roomVoices,
+        threadId,
+        reactionsSince,
+        now,
+      });
+      codexExtras = joinTurnExtras(extras) + roomVoicesBlock(roomVoices);
     }
 
     const input = {
@@ -783,6 +807,35 @@ export async function processViaRouter(
     });
   } catch (usageErr) {
     console.warn('[Usage] Failed to persist usage event:', usageErr);
+  }
+
+  // The context pill for a thread on the router: the CLI room files its own
+  // reading (heartbeat/runtime.ts), and nothing else did, so a thread on an
+  // Ollama model kept another room's number. A turn that
+  // ran tools re-sent its prompt more than once and has no single size, so it
+  // only counts when the runtime gave a snapshot.
+  if (routing !== 'cli') {
+    try {
+      const contextTokens = routerContextTokens
+        || (toolInsertions.length === 0 ? routerInputTokens + routerCacheReadTokens : 0);
+      if (contextTokens > 0) {
+        const ollamaBase = (await loadProviderConfig()).ollama?.base_url;
+        const window = routerContextWindow > 0 ? routerContextWindow : null;
+        const reading = routerReading({
+          model: effectiveModel,
+          contextWindow: window ?? await routerContextWindowFor(effectiveModel, ollamaBase),
+          contextTokens,
+          inputTokens: routerInputTokens,
+          outputTokens: routerOutputTokens,
+        });
+        if (reading) {
+          registry.broadcast({ type: 'context_usage', ...reading, ...(threadId ? { threadId } : {}) });
+          rememberContextUsage(threadId, reading);
+        }
+      }
+    } catch (err) {
+      console.warn('[Router] Could not file the context reading:', (err as Error).message);
+    }
   }
 
   updateThreadActivity(threadId, new Date().toISOString(), true);

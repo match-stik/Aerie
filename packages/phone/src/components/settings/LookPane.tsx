@@ -6,7 +6,7 @@ import { resolveThemeColors, themeRadiusPx } from "../../lib/theme";
 import { APPS, drawerColumnsOf } from "../../lib/apps";
 import { cn } from "../../lib/utils";
 import { SEND_ICONS, DEFAULT_SEND_ICON_ID } from "../../lib/sendIcons";
-import { accentTriad, actionColor, bubbleCorners, bubbleLookOf, inkOn, nameColor, DOT_MOTIONS } from "../../lib/bubble-look";
+import { accentTriad, actionColor, bubbleCorners, bubbleLookOf, inkOn, nameColor, DOT_MOTIONS, threeDots } from "../../lib/bubble-look";
 import { BubbleSkin, SKINNED } from "../BubbleSkin";
 import { drawerIconPx, drawerLookOf, drawerTileStyle } from "../../lib/drawer-look";
 import { BODY_FONTS, FONT_SCALE_MAX, FONT_SCALE_MIN, TITLE_FONTS, TITLE_SCALE_MAX, TITLE_SCALE_MIN, bodyStack, fontsOf, titleStack } from "../../lib/fonts";
@@ -52,7 +52,7 @@ export function LookPane({ s }: { s: SettingsState }) {
       // ours with Dots on, the theme's three otherwise, each fitted to read.
       const dotMode = theme.mode === "light" ? "light" : "dark";
       const previewDots = look.dotColors
-        ? (roster.length ? roster.slice(0, 3) : [{ slug: "", color: resolveThemeColors(colors).accent }]).map((c) => inkOn(c.slug, c.color ?? null, dotMode, [page]))
+        ? threeDots(roster.length ? roster : [{ slug: "", color: resolveThemeColors(colors).accent }], dotMode, [page])
         : (activeTheme.palette
             ? (dotMode === "dark"
               ? [activeTheme.palette.night.primary, activeTheme.palette.night.secondary, activeTheme.palette.night.spark]

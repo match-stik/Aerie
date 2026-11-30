@@ -13,7 +13,7 @@ import React, { useCallback, useEffect, useRef } from 'react';
 import { RoomBubble, useRoomBubbleSettings } from './RoomBubble';
 import { splitMessageVoices, type VoiceCompanion } from '../lib/voices';
 import { cn } from '../lib/utils';
-import { accentTriad, inkOn } from '../lib/bubble-look';
+import { accentTriad, inkOn, threeDots } from '../lib/bubble-look';
 import { resolveThemeColors } from '../lib/theme';
 import type { Message } from '../types';
 
@@ -148,7 +148,7 @@ export function RoomTyping({ companions, label }: { companions: VoiceCompanion[]
   const dots: (string | null)[] = (() => {
     if (!settings) return [null, null, null];
     const mode = settings.themeMode === 'light' ? 'light' : 'dark';
-    if (settings.look.dotColors && companions.length) return companions.slice(0, 3).map((c) => inkOn(c.slug, c.color ?? null, mode, []));
+    if (settings.look.dotColors && companions.length) return threeDots(companions, mode, []);
     const theme = settings.themeConfig;
     const palette = theme.palette ? (mode === 'dark' ? [theme.palette.night.primary, theme.palette.night.secondary, theme.palette.night.spark] : [theme.palette.day.primary, theme.palette.day.secondary, theme.palette.day.spark]) : null;
     const accent = resolveThemeColors(theme[settings.themeMode]).accent;

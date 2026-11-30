@@ -4,7 +4,7 @@ import { motion, useReducedMotion } from 'motion/react';
 import { cn } from '../lib/utils';
 import { ThemeConfig } from '../lib/theme';
 import { ThemeMode } from '../types';
-import { accentTriad, inkOn } from '../lib/bubble-look';
+import { accentTriad, inkOn, threeDots } from '../lib/bubble-look';
 
 interface TypingIndicatorProps {
   themeConfig: ThemeConfig;
@@ -26,9 +26,12 @@ interface TypingIndicatorProps {
   themeRing?: boolean;
   /** How the dots move, them pick in Look & feel. */
   motion?: 'bounce' | 'wave' | 'pulse' | 'breathe' | 'typing';
+  /** Their own dots, on their side: mirrored to the right, their face after them
+   * . */
+  mine?: boolean;
 }
 
-export function TypingIndicator({ themeConfig, themeMode, companions = [], accent, themeColors, faces = [], themeRing = false, motion: dotMotion = 'bounce' }: TypingIndicatorProps) {
+export function TypingIndicator({ themeConfig, themeMode, companions = [], accent, themeColors, faces = [], themeRing = false, motion: dotMotion = 'bounce', mine = false }: TypingIndicatorProps) {
   const colors = themeConfig[themeMode];
   const reduceMotion = useReducedMotion();
   // Each dot is fitted to the bubble it sits on, read off the page, so a
@@ -46,7 +49,7 @@ export function TypingIndicator({ themeConfig, themeMode, companions = [], accen
     setUnder(/^#[0-9a-f]{6}$/i.test(page) ? page : null);
   }, [themeConfig, themeMode]);
   const dots = companions.length > 0
-    ? companions.map((c) => inkOn(c.slug, c.color ?? null, themeMode === 'light' ? 'light' : 'dark', under ? [under] : []))
+    ? threeDots(companions, themeMode === 'light' ? 'light' : 'dark', under ? [under] : [])
     : accent
       ? (themeColors && themeColors.length >= 3 ? themeColors.slice(0, 3) : accentTriad(accent))
           .map((c) => inkOn('', c, themeMode === 'light' ? 'light' : 'dark', under ? [under] : []))
@@ -58,7 +61,8 @@ export function TypingIndicator({ themeConfig, themeMode, companions = [], accen
       animate={{ opacity: 1, y: 0, scale: 1 }}
       exit={{ opacity: 0, scale: 0.95 }}
       transition={{ duration: reduceMotion ? 0 : 0.2 }}
-      className={cn("flex justify-start gap-3 mb-6", faces.length > 0 ? "items-end" : "items-center")}
+      className={cn("flex gap-3 mb-6", mine ? "justify-start flex-row-reverse" : "justify-start", faces.length > 0 ? "items-end" : "items-center")}
+      aria-label={mine ? 'You are typing' : undefined}
     >
       {faces.length > 0 && (
         <div className="flex -space-x-2 shrink-0" aria-hidden="true">

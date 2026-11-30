@@ -105,6 +105,7 @@ Every router module under `packages/backend/src/routes`:
 - `emojis.ts` — emoji-pack CRUD, emoji lookup/upload/update/delete.
 - `gif.ts` — GIF frame extraction, crop/cutout/chroma/text/speed/optimization/export, output, fonts, and session cleanup; mounted by `api.ts`.
 - `handoff.ts` — daily summaries, weekly seeds, seed compilation/injection, and Treehouse handoff.
+- `person-weather.ts` — their phone hands over each fresh weather reading it fetches for the lock screen and home widget: `POST /api/person-weather` (`GET` reads the last one). `services/person-weather.ts` keeps it in config, and a spontaneous bell reads it so the picture is dressed for their sky; a reading older than three hours tells the bell nothing.
 - `internal.ts` — direct-loopback CLI/agent operations for TTS, sharing, gateway sends, canvases, wakes, timers, triggers, letters, reactions, semantic search, notes, stickers, Treehouse, journal, self-knowledge, Familiar, games, memory proposals, thresholds, and the Story Shelf.
 - `journal.ts` — authenticated journal list/read/recall/delete.
 - `letters.ts` — authenticated letter list/read/create/open.

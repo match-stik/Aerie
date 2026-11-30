@@ -25,6 +25,7 @@ import { promises as fs } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { PROJECT_ROOT } from '../config.js';
+import { readUsageScreenFile, refreshUsageScreen, usageScreenError, usageScreenRefreshing, type UsageScreenReading } from './claude-usage-screen.js';
 
 export const CLAUDE_STATUS_LINE_FILE = path.join(PROJECT_ROOT, 'data', 'usage', 'claude-status-line.json');
 const CODEX_SESSIONS_DIR = path.join(os.homedir(), '.codex', 'sessions');
@@ -86,7 +87,7 @@ export interface ClaudeUsage {
   /** When this reading was taken, and where from. 'status-line' readings
    *  know only the 5-hour and weekly numbers. */
   readAt?: string;
-  source?: 'status-line';
+  source?: 'status-line' | 'usage-screen';
 }
 
 export interface CodexWindow {
@@ -270,16 +271,69 @@ async function fetchCodexLiveUsage(): Promise<CodexUsage | null> {
  * which is cheap; there is nothing to call and nothing to refresh. No file yet
  * (a fresh house, or no reply since the hook went in) is said plainly.
  */
-export async function getClaudeUsage(file: string = CLAUDE_STATUS_LINE_FILE): Promise<ClaudeUsage> {
-  let raw: unknown;
-  try {
-    raw = JSON.parse(await fs.readFile(file, 'utf8'));
-  } catch {
-    throw new Error('No reading yet: it fills in after the next reply from a Claude lane');
+/** A reading older than this, asked for by an open meter, starts a fresh /usage read. */
+export const CLAUDE_USAGE_STALE_MS = 10 * 60_000;
+
+export function claudeUsageFromScreen(reading: UsageScreenReading): ClaudeUsage {
+  const limits: ClaudeLimit[] = [];
+  if (reading.session) limits.push({ kind: 'session', label: '5-hour window', percent: reading.session.percent, severity: 'normal', resetsAt: reading.session.resetsAt, isActive: true });
+  if (reading.week) limits.push({ kind: 'weekly_all', label: 'weekly · all models', percent: reading.week.percent, severity: 'normal', resetsAt: reading.week.resetsAt, isActive: !reading.session });
+  if (reading.model) limits.push({ kind: 'weekly_model', label: `weekly · ${reading.model.label}`, percent: reading.model.percent, severity: 'normal', resetsAt: reading.model.resetsAt, isActive: false });
+  return {
+    fiveHourPercent: reading.session?.percent ?? 0,
+    fiveHourResetsAt: reading.session?.resetsAt ?? null,
+    weeklyPercent: reading.week?.percent ?? 0,
+    weeklyResetsAt: reading.week?.resetsAt ?? null,
+    modelWeeklyPercent: reading.model?.percent ?? null,
+    modelWeeklyLabel: reading.model?.label ?? null,
+    modelWeeklyResetsAt: reading.model?.resetsAt ?? null,
+    extraUsageEnabled: reading.creditsOn === true,
+    subscriptionType: 'unknown',
+    limits,
+    // The screen says whether usage credits are on; it does not say how many.
+    extraUsage: typeof reading.creditsOn === 'boolean'
+      ? { enabled: reading.creditsOn, utilization: null, monthlyLimit: null, usedCredits: null, disabledReason: null }
+      : null,
+    spend: null,
+    readAt: reading.readAt,
+    source: 'usage-screen',
+  };
+}
+
+/**
+ * The newest of the two readings the house can have: Claude Code's /usage
+ * screen (claude-usage-screen.ts) or a lane's status line. With refresh, an
+ * old or missing reading starts one /usage read, awaited only when there is nothing at all to show yet.
+ */
+export async function getClaudeUsage(
+  file: string = CLAUDE_STATUS_LINE_FILE,
+  opts: { refresh?: boolean; screenFile?: string } = {},
+): Promise<ClaudeUsage & { refreshing?: boolean }> {
+  const pick = async (): Promise<ClaudeUsage | null> => {
+    const screen = await readUsageScreenFile(opts.screenFile);
+    let line: ClaudeUsage | null = null;
+    try {
+      const reading = parseStatusLineReading(JSON.parse(await fs.readFile(file, 'utf8')));
+      if (reading) line = claudeUsageFromStatusLine(reading);
+    } catch { /* no status-line reading */ }
+    const fromScreen = screen ? claudeUsageFromScreen(screen) : null;
+    if (fromScreen && line) return Date.parse(fromScreen.readAt!) >= Date.parse(line.readAt!) ? fromScreen : line;
+    return fromScreen ?? line;
+  };
+  let usage = await pick();
+  const age = usage?.readAt ? Date.now() - Date.parse(usage.readAt) : Infinity;
+  if (opts.refresh && age > CLAUDE_USAGE_STALE_MS) {
+    const pending = refreshUsageScreen();
+    if (!usage) {
+      await pending;
+      usage = await pick();
+    }
   }
-  const reading = parseStatusLineReading(raw);
-  if (!reading) throw new Error('No reading yet: it fills in after the next reply from a Claude lane');
-  return claudeUsageFromStatusLine(reading);
+  if (!usage) {
+    const why = usageScreenError();
+    throw new Error(why ? `No reading yet: ${why}` : 'No reading yet: it fills in the next time the meter is open');
+  }
+  return { ...usage, refreshing: usageScreenRefreshing() };
 }
 
 /** Newest-first transcript paths, bounded — sessions nest as YYYY/MM/DD/. */

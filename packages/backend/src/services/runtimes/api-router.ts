@@ -252,6 +252,7 @@ export class ApiRouterRuntime implements AgentRuntime {
           tools,
           async (name, args) => executeTool(name, args),
           useThinking,
+          this.abortController.signal,
         )) {
           if (ev.type === 'usage') {
             realUsage = {
@@ -316,6 +317,10 @@ export class ApiRouterRuntime implements AgentRuntime {
             cacheReadTokens: 0,
             cacheWriteTokens: 0,
             contextWindow: 0,
+            // The estimate is measured off the conversation as it was sent,
+            // once, so it is a snapshot of the prompt rather than a sum over
+            // tool rounds, and the context pill can use it.
+            contextTokens: Math.ceil(inputChars / 4),
           };
         }
 
@@ -328,7 +333,7 @@ export class ApiRouterRuntime implements AgentRuntime {
         let outputChars = 0;
         let realUsage: ProviderUsage | null = null;
 
-        for await (const token of streamInference(messages, modelId, provider, config, useThinking, u => { realUsage = u; })) {
+        for await (const token of streamInference(messages, modelId, provider, config, useThinking, u => { realUsage = u; }, undefined, this.abortController.signal)) {
           if (this.aborted) {
             yield { type: 'done', finishReason: 'aborted' };
             return;
@@ -417,6 +422,10 @@ export class ApiRouterRuntime implements AgentRuntime {
             cacheReadTokens: 0,
             cacheWriteTokens: 0,
             contextWindow: 0,
+            // The estimate is measured off the conversation as it was sent,
+            // once, so it is a snapshot of the prompt rather than a sum over
+            // tool rounds, and the context pill can use it.
+            contextTokens: Math.ceil(inputChars / 4),
           };
         }
 
@@ -425,6 +434,9 @@ export class ApiRouterRuntime implements AgentRuntime {
     } catch (err) {
       if (this.aborted) {
         yield { type: 'done', finishReason: 'aborted' };
+      } else if (err instanceof Error && err.name === 'TimeoutError') {
+        // One tool round waited TOOL_ROUND_TIMEOUT_MS on the provider with no answer.
+        yield { type: 'error', message: `${model} didn't answer for three minutes, so this turn was let go. Send it again, or pick another model for this thread.` };
       } else {
         yield { type: 'error', message: err instanceof Error ? err.message : String(err) };
       }

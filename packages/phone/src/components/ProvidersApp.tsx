@@ -1,6 +1,6 @@
 // Copyright 2026 Aerie Systems. Licensed under the Apache License 2.0. Porting code from here? Keep this line, and credit Aerie in your NOTICE file for this and anything ported before.
 import React, { useEffect, useState } from 'react';
-import { Plug, ClipboardPaste } from 'lucide-react';
+import { Plug, ClipboardPaste, Trash2, Loader2 } from 'lucide-react';
 import { AppShell } from './AppShell';
 import { ThemeConfig } from '../lib/theme';
 import { cn, withAlpha } from '../lib/utils';
@@ -24,6 +24,9 @@ const MASK = '••••••••';
 // signs in through its own program and stores no key here. The field only ever offered
 // a second, unused way in. The backend still honours a providers.openai key if
 // one is ever set by hand — this just stops the UI asking for one.
+/** Every key button on this tab, the same shape as the other Integrations tabs'. */
+const KEY_BUTTON = 'inline-flex min-h-[40px] items-center justify-center gap-1.5 rounded-[var(--shape-control)] border px-3 text-xs font-semibold disabled:opacity-50';
+
 const API_PROVIDERS: { key: string; name: string; tag: 'free' | 'paid'; placeholder: string; hint: string; url: string }[] = [
   { key: 'anthropic', name: 'Anthropic', tag: 'paid', placeholder: 'sk-ant-…', hint: 'Optional. Adds what this key can see to the Claude picker; the Claude lane itself uses Claude Code\'s own sign-in', url: 'https://console.anthropic.com/settings/keys' },
   { key: 'groq', name: 'Groq', tag: 'free', placeholder: 'gsk_…', hint: 'Also used to turn your voice notes into text', url: 'https://console.groq.com/keys' },
@@ -57,6 +60,9 @@ export function ProvidersApp({ onClose, themeConfig, themeMode, embedded }: Prov
   // are tested as stored; a typed one is tested as typed, before saving.
   const [checks, setChecks] = useState<Record<string, KeyCheckResult | undefined>>({});
   const [checking, setChecking] = useState<string | null>(null);
+  // Remove asks once and then deletes for real.
+  const [confirmRemove, setConfirmRemove] = useState<string | null>(null);
+  const [removing, setRemoving] = useState<string | null>(null);
   const pasteWorks = canReadClipboard();
 
   const [codexSignedIn, setCodexSignedIn] = useState<boolean | null>(null);
@@ -144,6 +150,58 @@ export function ProvidersApp({ onClose, themeConfig, themeMode, embedded }: Prov
     }
   }
 
+  async function removeKey(provider: string) {
+    setRemoving(provider);
+    setMessage(null);
+    setError(null);
+    try {
+      const res = await apiFetch(`/api/preferences/providers/${encodeURIComponent(provider)}`, { method: 'DELETE' });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data?.error || 'Could not remove that key');
+      if (provider === 'ollama') {
+        setOllamaSaved(false);
+        setOllamaKey('');
+      } else {
+        setSavedKeys((k) => ({ ...k, [provider]: false }));
+        setKeys((k) => ({ ...k, [provider]: '' }));
+      }
+      setChecks((c) => ({ ...c, [provider]: undefined }));
+      setMessage(data?.stillSet ? 'Removed here, but the server still has one set in its environment.' : 'Key removed.');
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Could not remove that key');
+    } finally {
+      setRemoving(null);
+      setConfirmRemove(null);
+    }
+  }
+
+  function removeButton(provider: string, saved: boolean) {
+    if (!saved) return null;
+    if (confirmRemove !== provider) {
+      return (
+        <button type="button" onClick={() => setConfirmRemove(provider)} className={cn(KEY_BUTTON, colors.panelBorder, colors.textMain)}>
+          <Trash2 size={12} /> Remove
+        </button>
+      );
+    }
+    return (
+      <>
+        <button
+          type="button"
+          onClick={() => void removeKey(provider)}
+          disabled={removing === provider}
+          className={KEY_BUTTON}
+          style={{ color: colors.accent, borderColor: colors.accent }}
+        >
+          {removing === provider ? <Loader2 size={12} className="animate-spin" /> : <Trash2 size={12} />} Remove key
+        </button>
+        <button type="button" onClick={() => setConfirmRemove(null)} className={cn(KEY_BUTTON, colors.panelBorder, colors.textMain)}>
+          Keep it
+        </button>
+      </>
+    );
+  }
+
   async function testProviderKey(provider: string) {
     const typed = keys[provider];
     const draft = typed && !typed.startsWith('•') ? typed : undefined;
@@ -186,7 +244,7 @@ export function ProvidersApp({ onClose, themeConfig, themeMode, embedded }: Prov
 
   const card = cn('rounded-2xl border p-3 mb-3', colors.panelBg, colors.panelBorder);
   const fieldLabel = cn('text-[11px] mb-1', colors.textMuted);
-  const input = cn('w-full rounded-lg border px-2.5 py-2 text-xs bg-transparent', colors.panelBorder, colors.textMain);
+  const input = cn('w-full rounded-[var(--shape-control)] border px-2.5 py-2 text-xs bg-transparent', colors.panelBorder, colors.textMain);
 
   function tag(t: 'free' | 'paid') {
     return (
@@ -239,7 +297,7 @@ export function ProvidersApp({ onClose, themeConfig, themeMode, embedded }: Prov
             </p>
 
             {/* Ollama */}
-            <div className={cn('rounded-xl border p-3 mb-2', colors.panelBorder)}>
+            <div className={cn('rounded-[var(--shape-surface)] border p-3 mb-2', colors.panelBorder)}>
               <div className="flex items-center gap-2 mb-2">
                 <span className={cn('text-sm font-semibold', colors.textMain)}>Ollama</span>
                 {tag('free')}
@@ -281,7 +339,7 @@ export function ProvidersApp({ onClose, themeConfig, themeMode, embedded }: Prov
                   <button
                     type="button"
                     onClick={() => void pasteOllamaKey()}
-                    className={cn('inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-lg border', colors.panelBorder, colors.textMuted)}
+                    className={cn('inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-[var(--shape-control)] border', colors.panelBorder, colors.textMuted)}
                     title="Paste from clipboard"
                     aria-label="Paste Ollama key from clipboard"
                   >
@@ -290,15 +348,16 @@ export function ProvidersApp({ onClose, themeConfig, themeMode, embedded }: Prov
                 )}
               </div>
               {(ollamaKey || ollamaSaved) && (
-                <div className="mt-1 flex">
+                <div className="mt-2 flex flex-wrap gap-2">
                   <button
                     type="button"
                     onClick={() => void testOllamaKey()}
                     disabled={checking === 'ollama'}
-                    className={cn('ml-auto inline-flex min-h-[36px] items-center rounded-lg border px-3 text-[11px] font-semibold disabled:opacity-50', colors.panelBorder, colors.textMain)}
+                    className={cn(KEY_BUTTON, colors.panelBorder, colors.textMain)}
                   >
                     Test
                   </button>
+                  {removeButton('ollama', ollamaSaved)}
                 </div>
               )}
               <KeyCheckLine result={checks.ollama ?? null} checking={checking === 'ollama'} colors={colors} />
@@ -309,12 +368,12 @@ export function ProvidersApp({ onClose, themeConfig, themeMode, embedded }: Prov
               const value = keys[prov.key] || '';
               const saved = !!savedKeys[prov.key];
               return (
-                <div key={prov.key} className={cn('rounded-xl border p-3 mb-2 last:mb-0', colors.panelBorder)}>
+                <div key={prov.key} className={cn('rounded-[var(--shape-surface)] border p-3 mb-2 last:mb-0', colors.panelBorder)}>
                   <div className="flex items-center gap-2 mb-2">
                     <span className={cn('text-sm font-semibold', colors.textMain)}>{prov.name}</span>
                     {tag(prov.tag)}
                     {saved && (
-                      <span className="ml-auto text-[10px] font-semibold uppercase tracking-wider" style={{ color: colors.accent }}>Saved</span>
+                      <span className="ml-auto shrink-0 rounded-[var(--shape-chip)] px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider" style={{ background: withAlpha(colors.accent, 0.13), color: colors.accentInk }}>Saved</span>
                     )}
                   </div>
                   <label htmlFor={`provider-key-${prov.key}`} className={cn(fieldLabel, 'block')}>API Key</label>
@@ -341,7 +400,7 @@ export function ProvidersApp({ onClose, themeConfig, themeMode, embedded }: Prov
                       <button
                         type="button"
                         onClick={() => void pasteProviderKey(prov.key)}
-                        className={cn('inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-lg border', colors.panelBorder, colors.textMuted)}
+                        className={cn('inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-[var(--shape-control)] border', colors.panelBorder, colors.textMuted)}
                         title="Paste from clipboard"
                         aria-label={`Paste ${prov.name} key from clipboard`}
                       >
@@ -349,20 +408,24 @@ export function ProvidersApp({ onClose, themeConfig, themeMode, embedded }: Prov
                       </button>
                     )}
                   </div>
-                  <div className="mt-1 flex flex-wrap items-center gap-x-2">
-                    <span className={cn('text-[11px]', colors.textMuted)}>{prov.hint}</span>
-                    <GetKeyLink url={prov.url} colors={colors} />
-                    {(value || saved) && (
+                  {/* The same bottom as every key card in Integrations: the note on its own line, Get a key under it at the left,
+                      then the buttons in a row at the left, shaped like the others. */}
+                  <p className={cn('mt-2 text-[11px] leading-snug', colors.textMuted)}>{prov.hint}</p>
+                  {/* -ml-1 lines the link's text up with the note above it. */}
+                  <div className="mt-1 -ml-1 flex"><GetKeyLink url={prov.url} colors={colors} /></div>
+                  {(value || saved) && (
+                    <div className="mt-2 flex flex-wrap gap-2">
                       <button
                         type="button"
                         onClick={() => void testProviderKey(prov.key)}
                         disabled={checking === prov.key}
-                        className={cn('ml-auto inline-flex min-h-[36px] items-center rounded-lg border px-3 text-[11px] font-semibold disabled:opacity-50', colors.panelBorder, colors.textMain)}
+                        className={cn(KEY_BUTTON, colors.panelBorder, colors.textMain)}
                       >
                         Test
                       </button>
-                    )}
-                  </div>
+                      {removeButton(prov.key, saved)}
+                    </div>
+                  )}
                   <KeyCheckLine result={checks[prov.key] ?? null} checking={checking === prov.key} colors={colors} />
                 </div>
               );

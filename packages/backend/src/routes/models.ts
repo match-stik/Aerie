@@ -11,6 +11,7 @@ import { filterByAccess, isOllamaCloud, needsCheck, readAccess, refreshAccess } 
 import { heartbeatLaneModelState } from '../services/heartbeat/supervisor.js';
 import { cliKnowsModels, ListingError, readModelListing } from '../services/claude-model-check.js';
 import { getConfig, setConfig } from '../services/db/config.js';
+import { loadProviderConfig } from '../services/router.js';
 import { installedVersion, latestVersion, readState, startInstall, updaterReady, UpdateRefused, VERSION_RE } from '../services/claude-code-update.js';
 import {
   asModelInfo,
@@ -71,7 +72,12 @@ function withCodexCapabilities(model: ModelInfo, caps: Map<string, CodexModelCap
  */
 router.get('/models', authMiddleware, async (_req, res) => {
   const config = getAerieConfig();
-  const providers = config.providers || {};
+  // The keys, read the way the router reads them: the sealed store first,
+  // then any copy an older build left in aerie.yaml. Reading only the file
+  // went blind the day the Providers save moved the keys into the store, and
+  // the Ollama account check went off with it, so the picker offered models
+  // their plan can't run.
+  const providers = (await loadProviderConfig()) as any;
   const models: ModelInfo[] = [];
 
   // --- Claude models on the CLI lane (warm interactive Claude Code session,
@@ -90,8 +96,9 @@ router.get('/models', authMiddleware, async (_req, res) => {
   if (providers.ollama?.base_url) {
     try {
       const baseUrl = providers.ollama.base_url.replace(/\/+$/, '');
+      const ollamaKey = providers.ollama.api_key || '';
       const headers: Record<string, string> = {};
-      if (providers.ollama.api_key) headers['Authorization'] = `Bearer ${providers.ollama.api_key}`;
+      if (ollamaKey) headers['Authorization'] = `Bearer ${ollamaKey}`;
 
       let ollamaModels: string[] = [];
 
@@ -116,9 +123,9 @@ router.get('/models', authMiddleware, async (_req, res) => {
       // Ollama Cloud lists its whole catalog to everybody; show only what this
       // account can run (services/ollama-access.ts), and ask again in the
       // background when the record is a day old or the catalog grew.
-      if (isOllamaCloud(baseUrl) && providers.ollama.api_key && ollamaModels.length) {
+      if (isOllamaCloud(baseUrl) && ollamaKey && ollamaModels.length) {
         const access = readAccess();
-        if (needsCheck(ollamaModels, access)) void refreshAccess(baseUrl, providers.ollama.api_key, ollamaModels);
+        if (needsCheck(ollamaModels, access)) void refreshAccess(baseUrl, ollamaKey, ollamaModels);
         ollamaModels = filterByAccess(ollamaModels, access);
       }
 
@@ -272,9 +279,14 @@ router.get('/models', authMiddleware, async (_req, res) => {
 /**
  * GET /api/models/status — quick check of which providers are connected
  */
-router.get('/models/status', authMiddleware, (_req, res) => {
+router.get('/models/status', authMiddleware, async (_req, res) => {
   const config = getAerieConfig();
-  const providers = config.providers || {};
+  // The keys, read the way the router reads them: the sealed store first,
+  // then any copy an older build left in aerie.yaml. Reading only the file
+  // went blind the day the Providers save moved the keys into the store, and
+  // the Ollama account check went off with it, so the picker offered models
+  // their plan can't run.
+  const providers = (await loadProviderConfig()) as any;
 
   const status: Record<string, { configured: boolean; url?: string }> = {
     ollama: { configured: !!providers.ollama?.base_url, url: providers.ollama?.base_url },

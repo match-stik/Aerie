@@ -271,7 +271,7 @@ export function formatBlocksForPrompt(scopes: string[], override?: WallLoadOverr
     const list = skipped.map((b) => `${b.scope}/${b.label} (${b.content.length.toLocaleString('en-US')} characters)`).join(', ');
     output +=
       `Walls not loaded into this room, by the load dial: ${list}. They are current and yours to read whenever you need them: ` +
-      'GET /api/memory/blocks/<scope>/<label> on the public port, or search for what you need. Edit them the same way as the others.\n\n';
+      'read one with the core_memory_view tool (scope and label) when you have it, otherwise GET /api/memory/blocks/<scope>/<label> on the public port while logged in, or search for what you need. Edit them the same way as the others.\n\n';
   }
   for (const block of blocks) {
     output += `## [${block.scope}] ${block.label}\n`;

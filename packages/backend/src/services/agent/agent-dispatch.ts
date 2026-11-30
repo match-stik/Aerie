@@ -7,7 +7,7 @@ import { getAerieConfig } from '../../config.js';
 import { formatBlocksForPrompt, SHARED_SCOPE } from '../memory-blocks.js';
 import { getThreadCompanions, getDefaultCompanionForThread, listCompanions, getCompanion } from '../db/companions.js';
 import { loadCompanionIdentity } from '../companion-identity.js';
-import { effectiveAgentProvider, resolveCompatibleAgentRoute, type AgentRouting } from './agent-route-selection.js';
+import { effectiveAgentProvider, resolveCompatibleAgentRoute, threadModelRoute, type AgentRouting } from './agent-route-selection.js';
 import { isHeartbeatLaneWarm } from '../heartbeat/supervisor.js';
 import { persistAgentSetting } from '../agent-settings.js';
 import crypto from 'crypto';
@@ -359,7 +359,12 @@ export async function dispatchAgentTurn(
     : (cfg.agent.routing || 'cli');
   const resolvedRoute = resolveCompatibleAgentRoute(model, requestedRouting);
   let routingMode = resolvedRoute.routing;
-  if (resolvedRoute.corrected) {
+  // A correction made for a thread's own model is this turn's only: writing
+  // it back would move the whole house onto that thread's road.
+  const onThreadModel = !!threadModel && model === threadModel;
+  if (resolvedRoute.corrected && onThreadModel) {
+    console.log(`[Agent] Thread ${threadId} on ${model} rides ${routingMode} this turn (${resolvedRoute.reason}); the house's road is unchanged`);
+  } else if (resolvedRoute.corrected) {
     console.warn(`[Agent] Corrected incompatible route ${requestedRouting} → ${routingMode}: ${resolvedRoute.reason}`);
     // The guard is also the migration for installs carrying an old split
     // model/route pair. Put its answer back in all three config witnesses so
@@ -372,6 +377,15 @@ export async function dispatchAgentTurn(
     } catch (err) {
       // Persistence must never turn a safely-routed request into a failed one.
       console.warn(`[Agent] Could not persist corrected ${isAutonomous ? 'autonomous ' : ''}route:`, err);
+    }
+  }
+  // A thread on somebody else's model (Ollama and the like) goes to the
+  // router for this turn only; the house's own road is untouched.
+  if (onThreadModel) {
+    const threadRoute = threadModelRoute(model, routingMode);
+    if (threadRoute !== routingMode) {
+      console.log(`[Agent] Thread ${threadId} is on ${model}, which Claude Code cannot run; this turn goes to the router`);
+      routingMode = threadRoute;
     }
   }
   if (routingMode === 'sdk') {

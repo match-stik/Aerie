@@ -206,9 +206,9 @@ export function SecretsManager({ themeConfig, themeMode, onGoTo, only, heading =
 
   const setCount = shown.filter((s) => s.hasValue).length;
   const panel = cn('rounded-2xl border p-3 backdrop-blur-md', colors.panelBg, colors.panelBorder);
-  const card = cn('rounded-2xl border p-3', colors.panelBg, colors.panelBorder);
+  const card = cn('rounded-[var(--shape-surface)] border p-3', colors.panelBg, colors.panelBorder);
   const quietButton = cn(
-    'inline-flex min-h-[40px] items-center justify-center gap-1.5 rounded-lg border px-3 text-xs font-semibold disabled:opacity-50',
+    'inline-flex min-h-[40px] items-center justify-center gap-1.5 rounded-[var(--shape-control)] border px-3 text-xs font-semibold disabled:opacity-50',
     colors.panelBorder,
     colors.textMain,
   );
@@ -218,7 +218,7 @@ export function SecretsManager({ themeConfig, themeMode, onGoTo, only, heading =
     const on = s.hasValue;
     return (
       <span
-        className="shrink-0 rounded-full px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider"
+        className="shrink-0 rounded-[var(--shape-chip)] px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider"
         style={{ background: on ? withAlpha(colors.accent, 0.13) : 'transparent', color: on ? colors.accentInk : undefined, opacity: on ? 1 : 0.6 }}
       >
         {label}
@@ -313,7 +313,7 @@ export function SecretsManager({ themeConfig, themeMode, onGoTo, only, heading =
                       }}
                       enterKeyHint="done"
                       className={cn(
-                        'min-h-[44px] min-w-0 flex-1 bg-transparent focus:outline-none text-sm px-3 rounded-lg border',
+                        'min-h-[44px] min-w-0 flex-1 bg-transparent focus:outline-none text-sm px-3 rounded-[var(--shape-control)] border',
                         colors.panelBorder,
                         colors.textMain,
                       )}
@@ -322,7 +322,7 @@ export function SecretsManager({ themeConfig, themeMode, onGoTo, only, heading =
                       <button
                         type="button"
                         onClick={() => void paste(s.name)}
-                        className={cn('inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-lg border', colors.panelBorder, colors.textMuted)}
+                        className={cn('inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-[var(--shape-control)] border', colors.panelBorder, colors.textMuted)}
                         title="Paste from clipboard"
                         aria-label={`Paste ${s.label} from clipboard`}
                       >
@@ -334,10 +334,15 @@ export function SecretsManager({ themeConfig, themeMode, onGoTo, only, heading =
                     <p className={cn('text-[11px] mt-1', colors.textMuted)}>Couldn't read the clipboard here. Long-press the box and choose Paste.</p>
                   )}
 
-                  <div className="mt-1 flex flex-wrap items-center gap-x-2">
-                    {s.hint && <p className={cn('text-[11px] opacity-80', colors.textMuted)}>{s.hint}</p>}
-                    <GetKeyLink url={s.url} colors={colors} />
-                  </div>
+                  {/* The note on its own line and Get a key under it at the left,
+                      the same on every card, so neither shoves the other around
+                     . */}
+                  {s.hint && <p className={cn('mt-2 text-[11px] leading-snug opacity-80', colors.textMuted)}>{s.hint}</p>}
+                  {s.url && (
+                    <div className="mt-1 -ml-1 flex">
+                      <GetKeyLink url={s.url} colors={colors} />
+                    </div>
+                  )}
 
                   <div className="mt-2 flex flex-wrap gap-2">
                     {hasDraft && (
@@ -346,7 +351,7 @@ export function SecretsManager({ themeConfig, themeMode, onGoTo, only, heading =
                           type="button"
                           onClick={() => void save(s.name)}
                           disabled={rowBusy}
-                          className="inline-flex min-h-[40px] items-center justify-center gap-1.5 rounded-lg px-4 text-xs font-semibold disabled:opacity-50"
+                          className="inline-flex min-h-[40px] items-center justify-center gap-1.5 rounded-[var(--shape-control)] px-4 text-xs font-semibold disabled:opacity-50"
                           style={{ background: 'var(--aerie-selected-fill)', color: 'var(--aerie-on-accent)' }}
                         >
                           {rowBusy && <Loader2 size={12} className="animate-spin" />} Save
@@ -373,7 +378,7 @@ export function SecretsManager({ themeConfig, themeMode, onGoTo, only, heading =
                             type="button"
                             onClick={() => void clear(s.name)}
                             disabled={rowBusy}
-                            className="inline-flex min-h-[40px] items-center justify-center gap-1.5 rounded-lg border px-3 text-xs font-semibold disabled:opacity-50"
+                            className="inline-flex min-h-[40px] items-center justify-center gap-1.5 rounded-[var(--shape-control)] border px-3 text-xs font-semibold disabled:opacity-50"
                             style={{ color: colors.accent, borderColor: colors.accent }}
                           >
                             {rowBusy ? <Loader2 size={12} className="animate-spin" /> : <Trash2 size={12} />} Remove key

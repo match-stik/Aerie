@@ -43,7 +43,25 @@ export function effectiveAgentProvider(
     if (isClaudeModelId(model)) return 'anthropic';
     if (isCodexModelId(model)) return 'codex';
   }
+  // Anthropic serves only Claude models. A house set to Anthropic asked for
+  // somebody else's model (a thread on an Ollama model)
+  // lets the router read the provider off the model instead of sending an
+  // Ollama model to Anthropic.
+  if (configuredProvider === 'anthropic' && !isClaudeModelId(model)) return undefined;
   return configuredProvider;
+}
+
+/**
+ * The road for a thread's own model. A thread picked onto
+ * a model that is neither Claude nor Codex (an Ollama Cloud model, say) cannot
+ * ride Claude Code: it went there anyway, Claude Code refused the name, and
+ * the shared room fell over with it. Such a model goes to the router, which
+ * works out its provider. Only for a THREAD's model, and never written back
+ * into the house's setting: one thread's pick must not move everybody's road.
+ */
+export function threadModelRoute(model: string, requested: AgentRouting): AgentRouting {
+  if ((requested === 'cli' || requested === 'sdk') && !isClaudeModelId(model) && !isCodexModelId(model)) return 'api';
+  return requested;
 }
 
 /**

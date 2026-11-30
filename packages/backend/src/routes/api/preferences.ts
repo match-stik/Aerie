@@ -9,7 +9,7 @@ import { findConfigPath } from '../../services/agent-settings.js';
 import { getAerieConfig, updateConfigValue } from '../../config.js';
 import { resolveCompatibleAgentRoute } from '../../services/agent/agent-route-selection.js';
 import { shutdownAllHeartbeats } from '../../services/heartbeat/supervisor.js';
-import { getSecret, setSecret } from '../../services/secrets.js';
+import { deleteSecret, getSecret, setSecret } from '../../services/secrets.js';
 import { normalizeSecretValue } from '../../services/secret-checks.js';
 
 // Providers whose only secret is an API key. Their keys live in the sealed
@@ -337,6 +337,52 @@ router.put('/preferences', (req, res) => {
   } catch (err) {
     console.error('Failed to save preferences:', err);
     res.status(500).json({ error: 'Failed to save preferences' });
+  }
+});
+
+/**
+ * DELETE /api/preferences/providers/:provider — take a provider's key off for
+ * real. The sealed store's
+ * copy goes, any copy an older build left in aerie.yaml goes, and the running
+ * house forgets the copy it read from that file at startup, so nothing keeps
+ * answering with a key they removed. Ollama keeps its address; only its key
+ * goes. Groq's key is also the voice transcriber's, so voice re-reads.
+ */
+router.delete('/preferences/providers/:provider', (req, res) => {
+  const provider = String(req.params.provider);
+  if (provider !== 'ollama' && !(API_KEY_PROVIDERS as readonly string[]).includes(provider)) {
+    res.status(400).json({ error: `There is no ${provider} key to remove.` });
+    return;
+  }
+  try {
+    deleteSecret(`${provider}_api_key`);
+    if (provider === 'ollama') deleteSecret('ollama_api_key_pending');
+
+    const configPath = findConfigPath();
+    if (configPath) {
+      const parsed = (yaml.load(readFileSync(configPath, 'utf-8')) as Record<string, any>) || {};
+      const inFile = parsed.providers?.[provider];
+      if (inFile && typeof inFile === 'object' && 'api_key' in inFile) {
+        const { api_key: _gone, ...rest } = inFile;
+        if (provider === 'ollama' || Object.keys(rest).length) parsed.providers[provider] = rest;
+        else delete parsed.providers[provider];
+        writeFileSync(configPath, yaml.dump(parsed, { lineWidth: -1, quoteStyle: 'double', forceQuotes: true }), 'utf-8');
+      }
+    }
+
+    const running = getAerieConfig().providers as Record<string, Record<string, unknown> | undefined> | undefined;
+    const live = running?.[provider];
+    if (running && live && 'api_key' in live) {
+      const { api_key: _forgotten, ...rest } = live;
+      if (provider === 'ollama' || Object.keys(rest).length) running[provider] = rest;
+      else delete running[provider];
+    }
+
+    if (provider === 'groq') (req.app.locals.voiceService as { refresh?: () => void } | undefined)?.refresh?.();
+    res.json({ ok: true, provider, stillSet: !!getSecret(`${provider}_api_key`) });
+  } catch (err) {
+    console.error('Failed to remove provider key:', err);
+    res.status(500).json({ error: 'Could not remove that key' });
   }
 });
 

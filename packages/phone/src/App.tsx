@@ -1,5 +1,5 @@
 // Copyright 2026 Aerie Systems. Licensed under the Apache License 2.0. Porting code from here? Keep this line, and credit Aerie in your NOTICE file for this and anything ported before.
-import React, { useState, useEffect, useLayoutEffect, useRef, useMemo } from 'react';
+import React, { useState, useEffect, useLayoutEffect, useRef, useMemo, useCallback } from 'react';
 import { isBackSwipe } from './lib/edge-swipe';
 import { runBackHandler } from './lib/back-stack';
 import { useBrowserBack } from './lib/use-browser-back';
@@ -316,6 +316,17 @@ export default function App() {
 
   const isLoading = ksLoadingThread || (ksConnection !== 'connected' && ksMessages.length === 0);
   const [isSending, setIsSending] = useState(false);
+  // Their own dots: up while they type, down after a
+  // pause or once the draft is empty or sent, up again with the next key.
+  const HER_TYPING_PAUSE_MS = 6000;
+  const [herTyping, setHerTyping] = useState(false);
+  const herTypingTimer = useRef<number | null>(null);
+  const noteHerTyping = useCallback((typing: boolean) => {
+    if (herTypingTimer.current) window.clearTimeout(herTypingTimer.current);
+    herTypingTimer.current = null;
+    setHerTyping(typing);
+    if (typing) herTypingTimer.current = window.setTimeout(() => setHerTyping(false), HER_TYPING_PAUSE_MS);
+  }, []);
   const [error, setError] = useState<string | null>(null);
   const [showExport, setShowExport] = useState(false);
   const [replyTo, setReplyTo] = useState<Message | null>(null);
@@ -941,6 +952,18 @@ export default function App() {
       setTimeout(() => scrollToBottom(true, true), 1200); 
     }
   }, [ksActiveThreadId, chatOn, isLoaded]); // Explicitly do NOT depend on message lengths here to avoid fighting the user scroll
+
+  // Their dots come up into view as they appear. The keyboard is still
+  // sliding up when they arrive, so follow the bottom again once it settles,
+  // but only if they were at the newest message to begin with.
+  useEffect(() => {
+    if (!herTyping || !chatOn) return;
+    if (!(pinnedToBottom.current || isNearBottom())) return;
+    const first = requestAnimationFrame(() => scrollToBottom(false, true));
+    const settled = window.setTimeout(() => scrollToBottom(false, true), 400);
+    return () => { cancelAnimationFrame(first); window.clearTimeout(settled); };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [herTyping, chatOn]);
 
   // Keep the thread pinned to the newest message as it streams in.
   useEffect(() => {
@@ -2352,7 +2375,7 @@ export default function App() {
               {activeThread ? activeThread.name : isTreehouseThread ? 'The Treehouse' : archivedOpen && archivedOpen.id === ksActiveThreadId ? `${archivedOpen.name} · archived` : 'No thread'}
               <ChevronLeft size={12} className="-rotate-90 opacity-60" />
             </button>
-            <ModelPill themeConfig={activeTheme} themeMode={theme.mode} threadModel={activeThread?.model ?? null} />
+            <ModelPill themeConfig={activeTheme} themeMode={theme.mode} threadModel={activeThread?.model ?? null} threadId={activeThread?.id ?? null} />
             <RateLimitBanner themeConfig={activeTheme} themeMode={theme.mode} />
             <ContextIndicator themeConfig={activeTheme} themeMode={theme.mode} />
           </div>
@@ -2433,6 +2456,28 @@ export default function App() {
                       : [activeTheme.palette.day.primary, activeTheme.palette.day.secondary, activeTheme.palette.day.spark]) : undefined}
                   />
                 )}
+
+                {/* Their own dots on their side while they type, gone after a
+                    pause, back when they type again. Only
+                    on their own screen; the house never hears about it. */}
+                {herTyping && !isSending && (
+                  <TypingIndicator
+                    key="their-typing-indicator"
+                    mine
+                    themeConfig={activeTheme}
+                    themeMode={theme.mode}
+                    // Their Dots setting, same as ours: House is their own color,
+                    // Theme is the theme's three.
+                    companions={bubbleLookOf(theme).dotColors ? [{ slug: '', color: appSettings.userAvatarColor || '#f97316' }] : []}
+                    faces={appSettings.userAvatar && bubbleLookOf(theme).faces ? [{ slug: 'you', color: appSettings.userAvatarColor || null, avatar_url: appSettings.userAvatar }] : []}
+                    themeRing={bubbleLookOf(theme).rings === 'theme'}
+                    motion={bubbleLookOf(theme).dotMotion}
+                    accent={resolveThemeColors(colors).accent}
+                    themeColors={activeTheme.palette ? (theme.mode === 'dark'
+                      ? [activeTheme.palette.night.primary, activeTheme.palette.night.secondary, activeTheme.palette.night.spark]
+                      : [activeTheme.palette.day.primary, activeTheme.palette.day.secondary, activeTheme.palette.day.spark]) : undefined}
+                  />
+                )}
               </AnimatePresence>
             </div>
           )}
@@ -2451,6 +2496,7 @@ export default function App() {
 
       {/* Input Area */}
       <ChatInput
+        onTyping={noteHerTyping}
         onSend={sendMessage}
         onError={(err) => {
           setError(err);
@@ -2505,6 +2551,7 @@ export default function App() {
         themeConfig={activeTheme}
         themeMode={theme.mode}
         companions={dbCompanions}
+        onRosterChanged={() => setCompanionsVersion((v) => v + 1)}
         ourUnread={switcherUnread.byRoom}
         fromRight={desk.on && desk.chat === 'right'}
       />

@@ -51,9 +51,15 @@ import type { OrchestratorTaskStatus } from '@aerie/shared';
 import { olog } from './orchestrator-log.js';
 export { imageBackendClause, shouldDeferConditionalWake, getDefaultWakePrompts, CUSTOM_WAKE_TYPE_RE, readUserPresence, describeUserPresence, wakeOutcomeContract } from './orchestrator-wakes.js';
 export type { UserPresenceFacts, WakePromptEntry, WakePromptReport } from './orchestrator-wakes.js';
+import { describePersonWeather } from './person-weather.js';
 import { shouldDeferConditionalWake, getDefaultWakePrompts, CUSTOM_WAKE_TYPE_RE, listCustomWakeTypes, saveCustomWakeTypes, wakeCompanionsFor, describeUserPresence, describeConversation, wakeOutcomeContract, parseWakePromptsFile } from './orchestrator-wakes.js';
 import type { WakePromptEntry, WakePromptReport } from './orchestrator-wakes.js';
 import { clampDiceGap, fittedDiceGap, spreadDiceMinutes, DICE_GAP_DEFAULT_MIN, DICE_GAP_CONFIG_KEY } from './dice-spacing.js';
+
+/** A weather line with the spacing a wake prompt wants, or nothing. */
+function weatherLine(line: string): string {
+  return line ? `${line}\n\n` : '';
+}
 
 // --- Orchestrator log ---
 
@@ -859,6 +865,9 @@ export class Orchestrator {
       const fullPrompt =
         `[WAKE: ${wakeType} — scheduled autonomous turn from the orchestrator. ${userName} did not send this.]\n` +
         `[Presence — measured, not inferred: ${describeUserPresence(userName)} Do not assert where ${userName} is or whether they spoke; this line is the only evidence you have, and a journal entry that guesses becomes the record.]\n\n` +
+        // A selfie bell dresses us for their sky when their phone measured it
+        // recently (services/person-weather.ts); an old or missing reading adds nothing.
+        (wakeType === 'spontaneous' ? weatherLine(describePersonWeather(userName)) : '') +
         `${prompt}\n\n` +
         outcomeContract;
 

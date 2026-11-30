@@ -522,8 +522,9 @@ export function MessageBubble({ message, onReact, onBookmark, onDelete, onEdit, 
               // backdrop-blur classes back.
               isSystem
                 // No tail either way, and quieter than a companion's — this is
-                // the house answering, and it should read as furniture.
-                ? `border ${colors.panelBg} ${colors.textMuted} ${colors.panelBorder} text-[12px] opacity-90`
+                // the house answering, and it should read as furniture. Solid,
+                // so no wallpaper shows through the words; the quiet is in the ink.
+                ? `border bg-[var(--aerie-panel-solid)] aerie-theme-panel ${colors.textMuted} ${colors.panelBorder} text-[12px]`
                 : isPrivateTab
                 ? `border ${colors.compBubbleBg} ${colors.panelBorder}`
                 : centered

@@ -149,7 +149,10 @@ export function UsageApp({ onClose, themeConfig, themeMode, embedded }: UsageApp
   const [events, setEvents] = useState<UsageEvent[]>([]);
   // Cap the log view to 50 rows at a time; "Load more" extends in steps of 50
   // so the panel doesn't grow into an unscrollable wall on busy days.
-  const LOG_PAGE = 50;
+  /** On All time: rows a long list starts with, and how many each Show more adds. */
+const PREVIEW_ROWS = 6;
+const MORE_ROWS = 10;
+const LOG_PAGE = 50;
   const [logLimit, setLogLimit] = useState(LOG_PAGE);
   const [total, setTotal] = useState<UsageBucket | null>(null);
   const [byModel, setByModel] = useState<UsageBucket[]>([]);
@@ -157,6 +160,9 @@ export function UsageApp({ onClose, themeConfig, themeMode, embedded }: UsageApp
   const [byMode, setByMode] = useState<UsageBucket[]>([]);
   const [byDay, setByDay] = useState<UsageBucket[]>([]);
   const [tools, setTools] = useState<UsageToolRow[]>([]);
+  // On All time the long lists start short and grow a few rows at a tap
+  //. Rows shown, per list.
+  const [shown, setShown] = useState<Record<string, number>>({});
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -284,9 +290,14 @@ export function UsageApp({ onClose, themeConfig, themeMode, embedded }: UsageApp
     );
   }
 
-  function statCard(label: string, value: string, glossaryId?: string, highlight?: boolean) {
+  function statCard(label: string, value: string, glossaryId?: string, highlight?: boolean, centered?: boolean) {
     return (
-      <div className={cn('rounded-xl border p-2.5', colors.panelBorder, highlight && 'border-2')} style={highlight ? { borderColor: colors.accent } : undefined}>
+      // centered: a lone last box sits in the middle of its row at the same
+      // width as the others, not hanging off the left.
+      <div
+        className={cn('rounded-xl border p-2.5', colors.panelBorder, highlight && 'border-2', centered && 'col-span-2 mx-auto w-[calc(50%-0.25rem)]')}
+        style={highlight ? { borderColor: colors.accent } : undefined}
+      >
         <div className={cn('text-[10px] uppercase tracking-wide mb-1 flex items-center', colors.textMuted)}>
           <span>{label}</span>
           {glossaryId && <InfoIcon id={glossaryId} />}
@@ -296,13 +307,43 @@ export function UsageApp({ onClose, themeConfig, themeMode, embedded }: UsageApp
     );
   }
 
+  function listHeader(title: string, glossaryId?: string) {
+    return (
+      <div className={cn(panelTitle, 'flex items-center')}>
+        <span>{title}</span>
+        {glossaryId && <InfoIcon id={glossaryId} />}
+      </div>
+    );
+  }
+
+  // Only All time is long enough to need trimming; today, week and month show
+  // every row.
+  function shownRows<T>(id: string, rows: T[]): T[] {
+    if (range !== 'all') return rows;
+    return rows.slice(0, shown[id] ?? PREVIEW_ROWS);
+  }
+
+  function showMoreButton(id: string, count: number) {
+    if (range !== 'all') return null;
+    const now = Math.min(shown[id] ?? PREVIEW_ROWS, count);
+    if (now >= count && now <= PREVIEW_ROWS) return null;
+    const more = now < count;
+    return (
+      <button
+        type="button"
+        onClick={() => setShown((m) => ({ ...m, [id]: more ? now + MORE_ROWS : PREVIEW_ROWS }))}
+        className={cn('mt-2 w-full rounded-[var(--shape-control)] border py-1.5 text-[11px] font-semibold', colors.panelBorder, colors.textMain)}
+      >
+        {more ? `Show more (${now} of ${count})` : 'Show fewer'}
+      </button>
+    );
+  }
+
   function bucketTable(title: string, label: string, rows: UsageBucket[], glossaryId?: string) {
+    const id = `bucket:${title}`;
     return (
       <div className={cn(card, 'mt-3')}>
-        <div className={cn(panelTitle, 'flex items-center')}>
-          <span>{title}</span>
-          {glossaryId && <InfoIcon id={glossaryId} />}
-        </div>
+        {listHeader(title, glossaryId)}
         {rows.length === 0 ? (
           <div className={cn('text-xs py-2 text-center', colors.textMuted)}>No data</div>
         ) : (
@@ -313,7 +354,7 @@ export function UsageApp({ onClose, themeConfig, themeMode, embedded }: UsageApp
               <span className="w-14 text-right">In</span>
               <span className="w-14 text-right">Out</span>
             </div>
-            {rows.map((b, i) => (
+            {shownRows(id, rows).map((b, i) => (
               <div key={i} className={cn('flex text-xs', colors.textMain)}>
                 <span className="flex-1 truncate pr-1">{b.bucket || '—'}</span>
                 <span className="w-12 text-right">{b.request_count}</span>
@@ -321,6 +362,7 @@ export function UsageApp({ onClose, themeConfig, themeMode, embedded }: UsageApp
                 <span className="w-14 text-right">{fmtNum(b.output_tokens)}</span>
               </div>
             ))}
+            {showMoreButton(id, rows.length)}
           </div>
         )}
       </div>
@@ -404,18 +446,16 @@ export function UsageApp({ onClose, themeConfig, themeMode, embedded }: UsageApp
             {statCard('Output', fmtNum(total?.output_tokens ?? 0), 'output_tokens')}
             {statCard('Cache reads', fmtNum(total?.cache_read_tokens ?? 0), 'cache_read')}
             {statCard('Cache writes', fmtNum(total?.cache_creation_tokens ?? 0), 'cache_write')}
-            {statCard('Cache hit rate', `${cacheHitRate(total)}%`, 'cache_hit')}
+            {statCard('Cache hit rate', `${cacheHitRate(total)}%`, 'cache_hit', false, true)}
           </div>
           </div>
           {bucketTable('By model', 'Model', byModel, 'by_model')}
           {bucketTable('By platform', 'Platform', byPlatform, 'by_platform')}
           {bucketTable('By mode', 'Mode', byMode, 'by_mode')}
-          {bucketTable('By day', 'Day', byDay, 'by_day')}
+          {/* Newest day first, so the rows All time starts with are the recent ones. */}
+          {bucketTable('By day', 'Day', [...byDay].reverse(), 'by_day')}
           <div className={cn(card, 'mt-3')}>
-            <div className={cn(panelTitle, 'flex items-center')}>
-              <span>Tools used</span>
-              <InfoIcon id="tools_used" />
-            </div>
+            {listHeader('Tools used', 'tools_used')}
             {tools.length === 0 ? (
               <div className={cn('text-xs py-2 text-center', colors.textMuted)}>No data</div>
             ) : (
@@ -425,13 +465,14 @@ export function UsageApp({ onClose, themeConfig, themeMode, embedded }: UsageApp
                   <span className="w-14 text-right">Calls</span>
                   <span className="w-14 text-right">Reqs</span>
                 </div>
-                {tools.map((t, i) => (
+                {shownRows('tools', tools).map((t, i) => (
                   <div key={i} className={cn('flex text-xs', colors.textMain)}>
                     <span className="flex-1 truncate pr-1">{t.name}</span>
                     <span className="w-14 text-right">{t.count}</span>
                     <span className="w-14 text-right">{t.request_count}</span>
                   </div>
                 ))}
+                {showMoreButton('tools', tools.length)}
               </div>
             )}
           </div>

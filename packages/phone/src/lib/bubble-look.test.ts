@@ -1,7 +1,7 @@
 // Copyright 2026 Aerie Systems. Licensed under the Apache License 2.0. Porting code from here? Keep this line, and credit Aerie in your NOTICE file for this and anything ported before.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { DEFAULT_LOOK, bubbleCorners, bubbleLookOf, contrastRatio, nameColor } from './bubble-look.js';
+import { DEFAULT_LOOK, bubbleCorners, bubbleLookOf, contrastRatio, nameColor, threeDots } from './bubble-look.js';
 
 test('the bubbles look as they do today until a switch is flipped', () => {
   assert.deepEqual(bubbleLookOf({}), { faces: true, names: false, edges: false, quietActions: false, actionInk: 'plain', myName: false, tailMine: 'top', tailOurs: 'top', tailShape: 'point', rings: 'house', nameColors: true, dotColors: true, dotMotion: 'bounce' });
@@ -75,4 +75,20 @@ test('the action lines keep the old quieter switch as Faded, and a color reads o
     const c = actionColor(ink, { slug: 'willow', color: '#1e40af' }, '#1e40af', 'dark', ['#111111'])!;
     assert.ok(contrastRatio(c, '#111111') >= 3.5, `${ink} ${c}`);
   }
+});
+
+test('the typing dots always come in threes, and every one reads', () => {
+  const night = '#000000';
+  const one = threeDots([{ slug: '', color: '#f97316' }], 'dark', [night]);
+  assert.equal(one.length, 3);
+  assert.equal(new Set(one).size, 3, 'one color becomes three shades, not one color three times');
+  const two = threeDots([{ slug: 'a', color: '#e85d04' }, { slug: 'b', color: '#2563eb' }], 'dark', [night]);
+  assert.equal(two.length, 3);
+  assert.equal(new Set(two).size, 3, 'two colors and their mix');
+  const seven = threeDots(Array.from({ length: 7 }, (_, i) => ({ slug: `c${i}`, color: '#7c3aed' })), 'dark', [night]);
+  assert.equal(seven.length, 3);
+  assert.deepEqual(threeDots([], 'dark', [night]), []);
+  for (const dot of [...one, ...two]) assert.ok(contrastRatio(dot, night) >= 4.5, `${dot} reads on the night page`);
+  const day = threeDots([{ slug: '', color: '#f97316' }], 'light', ['#ffffff']);
+  for (const dot of day) assert.ok(contrastRatio(dot, '#ffffff') >= 4.5, `${dot} reads on the day page`);
 });

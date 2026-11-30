@@ -46,6 +46,15 @@ export function resolveSize(input: GenerateInput): { guidance: string; apiSize: 
       apiSize: `${w}x${h}`,
     };
   }
+  // A pixel size like 1024x1536 is a shape too: honour it as custom rather than
+  // calling it an unknown ratio and painting a square (Nov 30 2026, five
+  // pictures in a row came out square on OpenArt from exactly this).
+  const pixels = typeof input.size === 'string' ? input.size.match(/^(\d{2,4})\s*[x×]\s*(\d{2,4})$/) : null;
+  if (pixels) {
+    const w = Math.min(Math.max(Number(pixels[1]), 256), 2048);
+    const h = Math.min(Math.max(Number(pixels[2]), 256), 2048);
+    return { guidance: `custom ${w}x${h} pixels`, apiSize: `${w}x${h}` };
+  }
   const settings = getImageGenSettings();
   const key = input.size || settings.size;
   const found = SIZE_MAP[key];
