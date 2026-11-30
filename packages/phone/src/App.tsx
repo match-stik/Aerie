@@ -348,6 +348,15 @@ export default function App() {
   const sideTalk = useSideTable();
   const tableOnDesk = desk.on && sideTalk.tables > 0;
   const chatOn = tableOnDesk ? sideTalk.showChat && osState !== 'locked' : chatShown(desk, osState);
+  // Leaving the chat lets go of its typing box. The chat stays mounted behind
+  // the other screens, so a box still holding the cursor kept the keyboard's
+  // little teardrop handle drawn over the apps screen, right where the box sits
+  // underneath.
+  useEffect(() => {
+    if (chatOn) return;
+    const el = document.activeElement as HTMLElement | null;
+    if (el && (el.tagName === 'TEXTAREA' || el.tagName === 'INPUT' || el.isContentEditable)) el.blur();
+  }, [chatOn]);
   useEffect(() => { sideTable.setDesk(desk.on); }, [desk.on]);
   // With the conversation beside them, a tap that asks for the Messages screen
   // (a notification, a search hit, the dock) has nowhere new to go: the chat is

@@ -35,18 +35,22 @@ export function BingoSetup({ colors }: Props) {
   const [note, setNote] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const inputs = useRef<Record<string, HTMLInputElement | null>>({});
+  // What was last saved, so Save only shows when something has changed.
+  const [savedShape, setSavedShape] = useState('');
 
   function take(data: HouseResponse) {
     setHouse(data);
     const edit: Record<string, string[]> = {};
     for (const c of data.callers) edit[c.slug] = (data.lines[c.slug] ?? []).map(toEdit);
     setLines(edit);
-    setSquares(data.squares.map((s) => ({
+    const sq = data.squares.map((s) => ({
       label: s.label,
       words: (s.words ?? []).join(', '),
       cue: s.cue,
       handWritten: s.words === null,
-    })));
+    }));
+    setSquares(sq);
+    setSavedShape(JSON.stringify([edit, sq]));
   }
 
   useEffect(() => {
@@ -235,13 +239,20 @@ export function BingoSetup({ colors }: Props) {
               )}
             </div>
           ))}
-          <button onClick={() => setSquares([...squares, { label: '', words: '', cue: '', handWritten: false }])} className={addBox}>
-            <Plus size={12} /> Add a square
-          </button>
+          {/* Inside a card like the lines' Add a line, never bare on the wallpaper. */}
+          <div className={panel}>
+            <button onClick={() => setSquares([...squares, { label: '', words: '', cue: '', handWritten: false }])} className={addBox}>
+              <Plus size={12} /> Add a square
+            </button>
+          </div>
         </>
       )}
 
+      {/* Save only when there is something to save; the note and any error
+          still show. */}
+      {(JSON.stringify([lines, squares]) !== savedShape || note || error) && (
       <div className={cn(panel, 'flex flex-wrap items-center gap-2')}>
+        {JSON.stringify([lines, squares]) !== savedShape && (
         <button
           onClick={() => void save()}
           disabled={saving}
@@ -250,9 +261,11 @@ export function BingoSetup({ colors }: Props) {
         >
           {saving && <Loader2 size={12} className="animate-spin" />} Save
         </button>
+        )}
         {note && <span className={cn('text-[11px]', colors.textMuted)}>{note}</span>}
         {error && <span className="text-[11px]" style={{ color: colors.accent }}>{error}</span>}
       </div>
+      )}
     </div>
   );
 }
