@@ -136,6 +136,8 @@ interface ChatInputProps {
   // Optional override for the send-button icon; defaults to a paper plane.
   sendIconId?: string;
   isAtBottom?: boolean;
+  /** The list moved a moment ago; the arrow fades out when this goes false. */
+  jumpAwake?: boolean;
   onJumpToLatest?: () => void;
   generating?: boolean;
   onStopGeneration?: () => void;
@@ -147,7 +149,7 @@ interface ChatInputProps {
 }
 
 
-export function ChatInput({ onSend, onError, giphyApiKey, disabled, themeConfig, themeMode, customEmojis, emojiPacks, replyTo, onCancelReply, threadId, sendIconId, isAtBottom = true, onJumpToLatest, generating = false, onStopGeneration, voiceConversationActive = false, onStartVoiceConversation }: ChatInputProps) {
+export function ChatInput({ onSend, onError, giphyApiKey, disabled, themeConfig, themeMode, customEmojis, emojiPacks, replyTo, onCancelReply, threadId, sendIconId, isAtBottom = true, jumpAwake = true, onJumpToLatest, generating = false, onStopGeneration, voiceConversationActive = false, onStartVoiceConversation }: ChatInputProps) {
   // Resolve once per render; falls back to the paper plane.
   const SendIcon = getSendIcon(sendIconId);
   const [content, setContent] = useState('');
@@ -870,10 +872,13 @@ export function ChatInput({ onSend, onError, giphyApiKey, disabled, themeConfig,
           type="button"
           onClick={onJumpToLatest}
           className={cn(
-            'absolute bottom-full right-4 mb-2 z-40 flex h-9 w-9 items-center justify-center rounded-full border shadow-md',
+            'absolute bottom-full right-4 mb-2 z-40 flex h-9 w-9 items-center justify-center rounded-full border shadow-md transition-opacity duration-500',
             colors.panelBg, colors.panelBorder, colors.textMain,
+            !jumpAwake && 'pointer-events-none opacity-0',
           )}
           aria-label="Jump to latest message"
+          aria-hidden={!jumpAwake || undefined}
+          tabIndex={jumpAwake ? undefined : -1}
         >
           <ChevronDown size={18} />
         </button>

@@ -14,6 +14,7 @@ import { TypingIndicator } from './components/TypingIndicator';
 import { ChatInput } from './components/ChatInput';
 import { Message, AppTheme, ContactProfile, AppSettings, CustomEmoji } from './types';
 import { Loader2, Smartphone, Search, X, Star, Settings, ChevronLeft, ChevronDown, Download, Square, Sun, Moon, Wifi, WifiOff, TreePine } from 'lucide-react';
+import { useScrollAwake } from './lib/use-scroll-awake';
 import { motion, AnimatePresence } from 'motion/react';
 import { cn, haptic, withAlpha } from './lib/utils';
 import { SettingsDashboard } from './components/SettingsDashboard';
@@ -668,6 +669,8 @@ export default function App() {
 
   const scrollContainerRef = useRef<HTMLDivElement>(null);
   const [isAtBottom, setIsAtBottom] = useState(true);
+  // The arrow fades once the chat has sat still a moment (lib/use-scroll-awake.ts).
+  const [jumpAwake, pokeJump] = useScrollAwake();
   // FIRST PAINT, NEWEST FIRST. Walking
   // in, the chat draws only its newest stretch, so the screen is up at once;
   // the rest of the loaded page joins two frames later, below the fold and
@@ -766,6 +769,7 @@ export default function App() {
     const onScroll = () => {
       const atBottom = container.scrollHeight - container.scrollTop - container.clientHeight < 80;
       setIsAtBottom(atBottom);
+      if (!atBottom) pokeJump();
 
       // Within 200px of the top — fire a load-older page (once at a time).
       // Not during a search jump: the page above would shift the whole list
@@ -818,7 +822,7 @@ export default function App() {
     onScroll();
     container.addEventListener('scroll', onScroll, { passive: true });
     return () => container.removeEventListener('scroll', onScroll);
-  }, [osState, ksActiveThreadId, messages.length]);
+  }, [osState, ksActiveThreadId, messages.length, pokeJump]);
 
   const scrollToBottom = (instant?: boolean, force?: boolean) => {
     // A search-jump is mid-flight — its target scroll has priority over
@@ -2457,6 +2461,7 @@ export default function App() {
         // not the newest message, so the arrow stays up until the thread is
         // back to its latest.
         isAtBottom={isAtBottom && !ksIsViewingAround}
+        jumpAwake={jumpAwake}
         // Not on a device with a mouse:
         // End and the baby arrow at the bottom edge take you down there. It
         // stays after a search jump, the one time it does what End cannot,

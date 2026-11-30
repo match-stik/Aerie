@@ -7,6 +7,7 @@ import { cn } from '../lib/utils';
 import { apiFetch, markRead } from '../aerie';
 import { RoomLines, alternatingSides } from './RoomTable';
 import { holdAtBottom, holdMessageInView, searchJumpReporter } from '../lib/hold-message';
+import { useScrollAwake } from '../lib/use-scroll-awake';
 
 interface TreehouseAppProps {
   themeConfig: ThemeConfig;
@@ -68,6 +69,8 @@ export function TreehouseApp({ themeConfig, themeMode, onClose, jumpTo, onJumpTa
   const [hasMore, setHasMore] = useState(true);
   const [loadingMore, setLoadingMore] = useState(false);
   const [isAtBottom, setIsAtBottom] = useState(true);
+  // The arrow fades once the posts have sat still a moment (lib/use-scroll-awake.ts).
+  const [jumpAwake, pokeJump] = useScrollAwake();
   const pendingScrollRestore = useRef<{ prevScrollTop: number; prevHeight: number } | null>(null);
 
   // The talk is drawn on the house's one table (components/RoomTable.tsx; theirs,
@@ -255,6 +258,7 @@ export function TreehouseApp({ themeConfig, themeMode, onClose, jumpTo, onJumpTa
   function handleScroll(e: React.UIEvent<HTMLDivElement>) {
     const el = e.currentTarget;
     checkIsAtBottom();
+    pokeJump();
     if (el.scrollTop < 200 && hasMore && !loadingMore && !holdingRef.current) {
       loadOlderMessages();
     }
@@ -363,12 +367,15 @@ export function TreehouseApp({ themeConfig, themeMode, onClose, jumpTo, onJumpTa
         <button
           onClick={backToLatest}
           className={cn(
-            'absolute bottom-16 right-4 z-40 flex h-9 w-9 items-center justify-center rounded-full border backdrop-blur-md shadow-md',
+            'absolute bottom-16 right-4 z-40 flex h-9 w-9 items-center justify-center rounded-full border backdrop-blur-md shadow-md transition-opacity duration-500',
             colors.panelBg,
             colors.panelBorder,
             colors.textMain,
+            !jumpAwake && 'pointer-events-none opacity-0',
           )}
           aria-label="Jump to latest"
+          aria-hidden={!jumpAwake || undefined}
+          tabIndex={jumpAwake ? undefined : -1}
         >
           <ChevronDown size={18} />
         </button>
