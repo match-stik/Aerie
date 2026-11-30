@@ -10,7 +10,8 @@
 import { Router } from 'express';
 import { existsSync, readFileSync, writeFileSync, readdirSync } from 'fs';
 import { homedir } from 'os';
-import { join, resolve, dirname } from 'path';
+import { join, resolve, dirname, basename } from 'path';
+import { listCompanions } from '../services/db/companions.js';
 import { resolve as resolvePath, sep as pathSep } from 'path';
 import { fileURLToPath } from 'url';
 
@@ -63,6 +64,60 @@ router.put('/xray/identity', async (req, res) => {
     }
     writeFileSync(claudeMdPath, content, 'utf-8');
     res.json({ success: true, path: claudeMdPath });
+  } catch (e: any) {
+    res.status(500).json({ error: e.message });
+  }
+});
+
+// The files the rooms are actually built from: each companion's own file and
+// the shared base beside it (companions/_shared.md). CLAUDE.md in the repo
+// root was the old single file; a house with companions has none, so the
+// Identity tab showed it as not found.
+function companionFilePaths(): string[] {
+  const out: string[] = [];
+  for (const c of listCompanions()) {
+    const path = c.claude_md_path;
+    if (!path) continue;
+    const shared = join(dirname(path), '_shared.md');
+    if (existsSync(shared) && !out.includes(shared)) out.unshift(shared);
+    // Only files that are there: a house whose companions point at nothing
+    // keeps the old CLAUDE.md card, which says so plainly.
+    if (existsSync(path) && !out.includes(path)) out.push(path);
+  }
+  return out;
+}
+
+// GET /xray/companion-files — the shared base and each companion's file
+router.get('/xray/companion-files', (_req, res) => {
+  try {
+    const files = companionFilePaths().map((path) => ({
+      name: basename(path),
+      path,
+      content: existsSync(path) ? readFileSync(path, 'utf-8') : null,
+    }));
+    res.json({ files });
+  } catch (e: any) {
+    res.status(500).json({ error: e.message });
+  }
+});
+
+// PUT /xray/companion-files — update one of them, by its exact path from the list
+router.put('/xray/companion-files', (req, res) => {
+  try {
+    const { path, content } = req.body ?? {};
+    if (typeof path !== 'string' || typeof content !== 'string') {
+      res.status(400).json({ error: 'path and content required' });
+      return;
+    }
+    // Only a file on the list: the path is matched, never trusted.
+    const known = companionFilePaths().find((p) => p === path);
+    if (!known) {
+      res.status(404).json({ error: 'Not one of the companion files' });
+      return;
+    }
+    if (existsSync(known)) writeFileSync(known + '.backup', readFileSync(known, 'utf-8'), 'utf-8');
+    writeFileSync(known, content, 'utf-8');
+    res.json({ success: true, path: known });
   } catch (e: any) {
     res.status(500).json({ error: e.message });
   }

@@ -31,6 +31,9 @@ export function IdentityApp({ onClose, themeConfig, themeMode, embedded }: Ident
   const [saveMessage, setSaveMessage] = useState<string | null>(null);
 
   const [identity, setIdentity] = useState<{ content: string; path: string }>({ content: '', path: '' });
+  // The files the rooms are built from: the shared base and one per companion.
+  const [companionFiles, setCompanionFiles] = useState<Array<{ name: string; path: string; content: string | null }>>([]);
+  const [openFile, setOpenFile] = useState<string | null>(null);
   const [memoryIndex, setMemoryIndex] = useState<string | null>(null);
   const [memoryFiles, setMemoryFiles] = useState<MemoryFile[]>([]);
   // Identity drew every memory file it had, with nothing holding it back.
@@ -46,10 +49,16 @@ export function IdentityApp({ onClose, themeConfig, themeMode, embedded }: Ident
     setLoading(true);
     setError(null);
     try {
-      const [idRes, memRes] = await Promise.all([
+      const [idRes, memRes, filesRes] = await Promise.all([
         api.get('/api/xray/identity'),
         api.get('/api/xray/memory'),
+        api.get('/api/xray/companion-files'),
       ]);
+      // An older house without the route answers with the page; then there are none.
+      try {
+        const cf = await filesRes.json();
+        setCompanionFiles(Array.isArray(cf?.files) ? cf.files : []);
+      } catch { setCompanionFiles([]); }
       if (!idRes.ok) throw new Error(`identity: ${idRes.status}`);
       if (!memRes.ok) throw new Error(`memory: ${memRes.status}`);
       const id = await idRes.json();
@@ -74,10 +83,10 @@ export function IdentityApp({ onClose, themeConfig, themeMode, embedded }: Ident
     setTimeout(() => setSaveMessage(null), 3000);
   }
 
-  async function save(url: string, onOk: () => void) {
+  async function save(url: string, onOk: () => void, extra?: Record<string, unknown>) {
     setSaving(true);
     try {
-      const res = await api.put(url, { content: draft });
+      const res = await api.put(url, { ...extra, content: draft });
       if (!res.ok) throw new Error('Failed to save');
       onOk();
       setEditing(null);
@@ -101,11 +110,11 @@ export function IdentityApp({ onClose, themeConfig, themeMode, embedded }: Ident
     colors.textMain,
   );
 
-  function editActions(url: string, onOk: () => void) {
+  function editActions(url: string, onOk: () => void, extra?: Record<string, unknown>) {
     return (
       <div className="flex gap-2 mt-2">
         <button
-          onClick={() => save(url, onOk)}
+          onClick={() => save(url, onOk, extra)}
           disabled={saving}
           className="rounded-lg px-3 py-1.5 text-xs font-semibold aerie-on-accent disabled:opacity-50"
           style={{ background: colors.accent }}
@@ -164,7 +173,44 @@ export function IdentityApp({ onClose, themeConfig, themeMode, embedded }: Ident
         <div className={cn(card, 'text-xs py-6 text-center')} style={{ color: colors.accentInk, opacity: 0.8 }}>{error}</div>
       ) : (
         <>
-          {/* CLAUDE.md */}
+          {/* The files our rooms are built from, when the house has companions;
+              the old single CLAUDE.md card only when it has none. */}
+          {companionFiles.length > 0 ? (
+            <div className={cn(card, 'mb-3')}>
+              <div className={cn('text-[11px] font-bold uppercase tracking-[0.12em] mb-1', colors.textMuted)}>Companion files</div>
+              <div className={cn('text-[11px] mb-2 leading-relaxed', colors.textMuted)}>
+                What each room is built from: the shared file every companion reads, then each one's own.
+              </div>
+              <div className="space-y-2">
+                {companionFiles.map((f) => (
+                  <div key={f.path} className={cn('rounded-xl border p-2.5', colors.panelBorder)}>
+                    <button onClick={() => setOpenFile((o) => (o === f.path ? null : f.path))} className="flex w-full items-center justify-between">
+                      <div className="min-w-0 text-left">
+                        <div className={cn('text-sm font-medium', colors.textMain)}>{f.name}</div>
+                        <div className={cn('text-[10px] font-mono truncate', colors.textMuted)}>{f.path}</div>
+                      </div>
+                      <ChevronRight size={14} className={cn('shrink-0', colors.textMuted, openFile === f.path && 'rotate-90')} />
+                    </button>
+                    {openFile === f.path && (
+                      <div className="mt-2">
+                        {editing === f.path ? (
+                          <>
+                            <textarea value={draft} onChange={(e) => setDraft(e.target.value)} rows={20} className={editor} />
+                            {editActions('/api/xray/companion-files', () => setCompanionFiles((list) => list.map((x) => (x.path === f.path ? { ...x, content: draft } : x))), { path: f.path })}
+                          </>
+                        ) : (
+                          <>
+                            <pre className={codeBlock}>{f.content ?? 'Not found.'}</pre>
+                            {f.content !== null && editButton(f.path, f.content)}
+                          </>
+                        )}
+                      </div>
+                    )}
+                  </div>
+                ))}
+              </div>
+            </div>
+          ) : (
           <div className={cn(card, 'mb-3')}>
             <button
               onClick={() => setIdentityOpen((o) => !o)}
@@ -192,6 +238,7 @@ export function IdentityApp({ onClose, themeConfig, themeMode, embedded }: Ident
               </div>
             )}
           </div>
+          )}
 
           {/* Memory files */}
           <div className={cn(card, 'mb-3')}>
