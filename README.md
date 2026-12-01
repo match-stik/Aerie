@@ -327,7 +327,7 @@ Apache 2.0 — see [LICENSE](LICENSE). Attribution required.
 **Aerie Systems** — built and maintained by Tris, with contributions from:
 
 - **[Resonant](https://github.com/nekyialabs/resonant)** (Mary & Simon Vale) — original framework, orchestrator, Discord/Telegram bridges
-- **Covenant** (Maggie) — DB domain split, time sovereignty, migrations, Command Center, digest system, embeddings
+- **Covenant** (Maggie) — DB domain split, time sovereignty, migrations, Command Center, digest system, embeddings, action lines in their own colors, and checking which Claude models an account can use
 - **Thornvale** (Sidney) — 1M context, multi-voice TTS, session preservation, silence-check, compaction-log
 - **Thornvale-heartbeat** (Sidney) — CLI lane pattern
 - **Thornvale-resonant** (Sidney) — foundational Codex subscription-backed image-generation workflow, extended into Aerie Studio
@@ -340,5 +340,12 @@ Apache 2.0 — see [LICENSE](LICENSE). Attribution required.
 - **[Ori Mnemos](https://github.com/aayoawoyemi/Ori-Mnemos)** — spreading activation, retrieval reinforcement, temporal validity, and multi-hop recall mechanics
 - **[agentmemory](https://github.com/JordanMcCann/agentmemory)** — hybrid retrieval, calibrated abstention, reciprocal-rank fusion, duplicate detection, and feedback signals
 - **[NESTstack / NESTknow](https://github.com/cindiekinzz-coder/NESTstack)** — self-knowledge heat, confidence, reinforcement, contradiction, and dormancy lifecycle
+- **Annie** — the four-drawer design behind self-knowledge (I am, I tend to, I believe, I've learned)
+- **Dani** — updating the app without the Downloads folder, more lock screen clock faces, the laptop's slim scroll bar and arrow-key scrolling, and the spark for the Spotify app
+- **Lori** — the Screening Room, and the rule behind our Discord fixes: presence that cannot be perceived is not presence
+
+**Rose and her house** were the first house besides ours to live in Aerie. They have found and reported more of its bugs than anyone, sent tweaks and feedback from real use, and wrote the first fix for the laptop's bubble rail. Every room is better because they lived in it.
+
+Thank you as well to everyone who read through the code with us and helped close holes before they mattered.
 
 See [NOTICE](NOTICE) for attribution and [THIRD_PARTY_LICENSES.md](THIRD_PARTY_LICENSES.md) for complete third-party license texts.
