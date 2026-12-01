@@ -93,9 +93,8 @@ export interface AppTheme {
   savedThemes?: Array<{ id: string; name: string; colors: { light: Record<string, string>; dark: Record<string, string> } }>;
   savedThemeId?: string;
   stickyNoteColors?: string[];
-  // The shape slider — overrides the theme's radius token when set. The token
-  // came across from Kay's theme system with the control left upstream; this
-  // is the handle, put back on. undefined = follow the theme.
+  // The shape slider — overrides the theme's radius token when set.
+  // undefined = follow the theme.
   shapeRadius?: number;
   // The lock screen's clock: the face, and for the classic face where it
   // sits and how big it is. Unset is today's clock, so nothing moves until one

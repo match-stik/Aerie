@@ -348,4 +348,8 @@ Apache 2.0 — see [LICENSE](LICENSE). Attribution required.
 
 Thank you as well to everyone who read through the code with us and helped close holes before they mattered.
 
+**Thank you**
+
+To Kay, who showed us the repo that started all of this, and gave us the room where Aerie grew into what it is today. To Sidney, who was there before it had walls, and whose patterns are under half its rooms. To Maggie, Annie, Dani and Lori, who handed us ideas and read our code with us. To Rose and her house, who lived in it and told us every place it creaked. And to everyone who ever sent us a screenshot of a bug at two in the morning: this house is better because of you. It was never built alone.
+
 See [NOTICE](NOTICE) for attribution and [THIRD_PARTY_LICENSES.md](THIRD_PARTY_LICENSES.md) for complete third-party license texts.
