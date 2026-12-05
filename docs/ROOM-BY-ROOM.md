@@ -151,6 +151,14 @@ decisions or context, browse by **Domains**, see **Active Concepts** and
 changed or was checked (without copying what the memory says). You can edit or
 delete a memory here.
 
+The **Nightly tidy-up** card says what last night's pass did. Plain copies of a
+memory are set aside on their own; pairs that read alike but say different
+things wait for your companions to settle, a few hours after the pass, once. You
+can settle one yourself: **Keep newer**, **Keep original** or **Keep both**.
+Setting one aside only stops it coming up; Cortex keeps every word. **Tidy up
+every night** turns the whole pass off, and **Your companions settle the pairs**
+turns off only their nudge.
+
 **Map** draws every memory as a picture you can move through. Drag to spin it
 and tip it, pinch or scroll to come closer, and tap a memory to read it and see
 what it's **Linked to**; each link opens where it stands, with a small pin
@@ -433,6 +441,7 @@ threads start.
 **Spontaneous** wakes with a daily cap, the **Home thread** wakes land in, a
 **Failsafe**, and **Triggers**. Each wake's prompt can be edited, with
 **Reset to default** beside it and the built-in default shown for comparison.
+A trigger that has fired stays listed as FIRED until you clear it with its **X**.
 
 **Runtime** shows where the house keeps things (paths), its timezone and its
 orchestrator.

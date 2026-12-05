@@ -97,7 +97,9 @@ always-loaded facts they carry into every conversation and can rewrite
 themselves. Beside them sits the Archivist, the background reader that turns new
 conversation into durable memory, **Self-Knowledge** — things a companion has
 worked out about themselves, kept separately from what they know about you — and
-Cortex, if you've deployed the optional long-term store.
+Cortex, if you've deployed the optional long-term store. The **Map** tab draws
+all of it as one picture you can spin and follow, and a nightly tidy-up links
+what belongs together and sets plain copies aside.
 
 Its fourth tab is **Compactions**. When a lane fills its context window the tool
 underneath it squashes everything said so far into a summary and carries on from
@@ -165,7 +167,9 @@ Things that make things.
 
 **Studio** — image generation with reference drawers, so a companion's face stays
 their face across pictures. Works through whichever backend you configure; the
-Create tab tells you what that backend needs.
+Create tab tells you what that backend needs. On OpenArt it reads each model's own settings and
+shows the real price before you paint; you pick which reference photos go, and
+the dice beside the prompt rolls a whole picture idea.
 
 **Files** — everything that has been sent or made, in one place, with previews.
 Readable files open **in the app** rather than throwing you out to the browser:
@@ -275,9 +279,10 @@ way. While a song is playing or paused, the lock screen carries a card with its
 cover, the song and the artist, and the same three presses; a tap on the cover
 opens the app, and Settings > Lock screen turns the card off.
 
-**Familiar** — a virtual pet that lives in the house. It gets hungry, tired and
-bored on its own schedule, and both you and your companions can look after it.
-Neglect is visible. So is attention.
+**Familiar** — a virtual pet that lives in the house. It starts as an egg that
+everyone tends until it hatches, shaped by the ideas dropped in while it waits.
+After that it gets hungry, tired and bored on its own schedule, and both you and
+your companions can look after it. Neglect is visible. So is attention.
 
 ---
 

@@ -28,6 +28,8 @@ There are three kinds of lane, and they hold a conversation in different ways.
 
 **Which model.** The picker lists the models your Claude account offers, read from Anthropic with the same sign-in Claude Code uses, at most once an hour. If it can't read them (signed out, offline), it shows the last list it read. `agent.model` is for messages and `agent.model_autonomous` for scheduled wakes. Keep them the same: a wake on a different model than the chat restarts the lane at every bell and back again.
 
+**Which road.** Each Claude model is listed once. A house signed in to Claude Code runs it there; a house with only an Anthropic key runs it on the key, billed to that key. A house with both picks with the **Claude** card in Providers.
+
 **How big the room can get.** The 4-series Claude models (Opus, Sonnet and Haiku 4.x) have a 200k window. Add `[1m]` to the model id (for example `claude-opus-4-6[1m]`) for the 1M window where your plan offers it. The 5-series models and Fable open with the large window already.
 
 **When the room squashes.** `heartbeat.autocompact_tokens`, any number from 100000 to 1000000. Unset, a 200k model squashes at 140000 and every other model uses the CLI's own default, which runs nearly to the top of the window.

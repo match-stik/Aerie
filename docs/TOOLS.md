@@ -181,6 +181,8 @@ caller that is genuinely local, and `404` to anything relayed.
 | `POST /api/internal/orchestrator` | Schedule management |
 | `POST /api/internal/timer` | Timer CRUD |
 | `POST /api/internal/trigger` | Impulse/watcher CRUD |
+| `GET /api/internal/tidy` | The nightly tidy-up's look-alike memory pairs, both memories' words |
+| `POST /api/internal/tidy/:id` | Settle one: `{action: keep_newer \| keep_original \| keep_both, by}` |
 | `POST /api/internal/telegram-send` | Send to Telegram |
 | `POST /api/internal/search-semantic` | Semantic search |
 | `POST /api/internal/embed-backfill` | Embedding backfill |
