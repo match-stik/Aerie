@@ -71,6 +71,8 @@ export function galleryItemToImage(item: any): GeneratedImage {
       ? item.castSource
       : undefined,
     mediaType: item.mediaType === 'video' ? 'video' : 'image',
+    spent: item.spent && typeof item.spent.amount === 'number' && (item.spent.unit === 'credits' || item.spent.unit === 'gems') ? item.spent : undefined,
+    settings: item.settings && typeof item.settings === 'object' ? item.settings : undefined,
   };
 }
 

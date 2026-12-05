@@ -2,7 +2,7 @@
 import { Router } from 'express';
 import { readFileSync } from 'fs';
 import { isLocalhost } from './local.js';
-import { startGenerateJob, getJobStatus } from '../../services/image-gen.js';
+import { startGenerateJob, getJobStatus, recordGalleryMeta } from '../../services/image-gen.js';
 import { saveFile } from '../../services/files.js';
 import { enhanceWithCodex } from '../../services/studio-enhance.js';
 import type { GenerateInput } from '../../services/image-gen/common.js';
@@ -72,6 +72,15 @@ router.post('/internal/paint', async (req, res) => {
         const ext = result.filename.split('.').pop()?.toLowerCase() || 'png';
         const mime = ext === 'jpg' || ext === 'jpeg' ? 'image/jpeg' : ext === 'webp' ? 'image/webp' : ext === 'gif' ? 'image/gif' : 'image/png';
         painted.set(jobId, saveFile(readFileSync(result.path), `painted.${ext}`, mime).fileId);
+        // Record which painter did it, as the Studio's own route does: without this the Studio shows its
+        // fallback label, and a picture from another painter is labelled CODEX.
+        void recordGalleryMeta(result.filename, {
+          createdAt: new Date().toISOString(),
+          prompt: prompt.trim(),
+          model: result.model,
+          backend: result.backend,
+          aspectRatio: typeof size === 'string' ? size.slice(0, 20) : undefined,
+        }).catch(() => undefined);
       },
       (error) => { failed.set(jobId, error); },
     );

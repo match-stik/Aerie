@@ -396,7 +396,7 @@ export default function App() {
   const lockUnread = useLockUnread(lockThreads, osState === 'locked' && lockShowOf(theme.lockShow) !== 'nothing');
   // The home screen's Messages badge counts the same way, only what we said to
   // their person: it read every room's raw counter, so a listening cafe ran it into the
-  // hundreds, the lock card's fault on another surface (Oct 22 2026).
+  // hundreds, the lock card's fault on another surface.
   const homeUnread = useLockUnread(lockThreads, (osState === 'home' && !showSettings) || (desk.rail && !chatOn && osState !== 'locked'));
   // And the thread list's number on each room, while the list is open.
   const switcherUnread = useLockUnread(lockThreads, showThreadSwitcher);
@@ -1389,6 +1389,15 @@ export default function App() {
 
   useBrowserBack(osState, showSettings, setShowSettings, setOsState, closeApp);
 
+  // Settings is a sheet over Home, so a room opened from anywhere else while
+  // it is up (the Studio's paintbrush, a notification) has to take it down,
+  // or the room draws underneath it and the two show through each other
+  //. The lock screen is left alone, so unlocking
+  // comes back to where it was.
+  useEffect(() => {
+    if (showSettings && osState !== 'home' && osState !== 'locked') setShowSettings(false);
+  }, [osState, showSettings]);
+
   // Slideshow Effect moved to AppBackground component
 
   // Bookmark filter only — the search input drives the server-side search
@@ -1803,7 +1812,13 @@ export default function App() {
     if (livePalette) {
       for (const [k, v] of Object.entries(paletteVars(livePalette, theme.mode))) root.style.setProperty(k, v);
       root.dataset.palette = livePalette.id;
-      const tiles = PALETTE_TILES[livePalette.id]?.[theme.mode];
+      // Their own app icon and tile colors on Custom, the same hook a palette's tiles use.
+      const ownMode = theme.id === 'custom' ? theme.customColors?.[theme.mode] : undefined;
+      const ownHex = (v?: string) => (v && /^#[0-9a-f]{6}([0-9a-f]{2})?$/i.test(v) ? v : undefined);
+      const ownTiles = ownHex(ownMode?.tileInk) || ownHex(ownMode?.tileBg)
+        ? { ink: ownHex(ownMode?.tileInk) ?? 'var(--aerie-accent)', bg: ownHex(ownMode?.tileBg) } as { ink: string; bg?: string; accent?: string }
+        : undefined;
+      const tiles = PALETTE_TILES[livePalette.id]?.[theme.mode] ?? ownTiles;
       if (tiles) { root.style.setProperty('--aerie-tile-ink', tiles.ink); if (tiles.bg) root.style.setProperty('--aerie-tile-bg', tiles.bg); else root.style.removeProperty('--aerie-tile-bg'); if (tiles.accent) { root.style.setProperty('--aerie-accent', tiles.accent); root.style.setProperty('--pal-primary', tiles.accent); } }
       else { root.style.removeProperty('--aerie-tile-ink'); root.style.removeProperty('--aerie-tile-bg'); }
       // Each palette's own ink in its bubbles, lifted toward white at night or
@@ -2339,17 +2354,16 @@ export default function App() {
                     // Tappable on purpose: when this pill is on screen the user is
                     // already waiting behind it, and closing the whole app was
                     // the only way to ask for a retry sooner than the backoff.
+                    // Just the crossed-out signal, the same size as the buttons beside it, so it never pushes them out of
+                    // the frame; it pulses while it is trying again.
                     <button
                       onClick={() => proveAliveOrReconnect()}
-                      className={cn(
-                        'flex items-center gap-1 rounded-[var(--shape-control)] border px-2 py-1 text-[10px] font-bold uppercase tracking-wider transition-opacity active:opacity-60',
-                        colors.panelBorder,
-                      )}
+                      className={cn('p-2 sm:p-2.5 rounded-full transition-opacity active:opacity-60', ksConnection === 'reconnecting' && 'animate-pulse')}
                       style={{ color: colors.accentInk }}
-                      title={`WebSocket: ${ksConnection} — tap to reconnect now`}
+                      title={`${ksConnection === 'reconnecting' ? 'Reconnecting' : 'Offline'}: tap to reconnect now`}
+                      aria-label={`${ksConnection === 'reconnecting' ? 'Reconnecting' : 'Offline'}, tap to reconnect now`}
                     >
-                      <WifiOff size={11} />
-                      {ksConnection === 'reconnecting' ? '…' : 'offline'}
+                      <WifiOff size={20} strokeWidth={1.5} />
                     </button>
                   )}
                   <button

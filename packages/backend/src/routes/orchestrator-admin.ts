@@ -469,7 +469,7 @@ router.delete('/orchestrator/wake-prompts/:wakeType', (req, res) => {
 function laneLabel(routing: AgentRouting): string {
   switch (routing) {
     case 'cli': return 'Warm Claude CLI heartbeat (subscription lane)';
-    case 'codex-cli': return 'Codex daemon (warm CLI)';
+    case 'codex-cli': return 'Codex, on the house\'s ChatGPT plan (codex exec)';
     case 'sdk': return 'Retired SDK routing — rides the warm Claude CLI lane';
     case 'api': return 'Provider router (direct API)';
     case 'auto': return 'Auto-routed (router decides per turn)';
@@ -558,7 +558,7 @@ router.get('/orchestrator/runtime', (_req, res) => {
             : config.agent.archivist_provider === 'codex'
             ? 'Codex daemon (warm CLI)'
             : config.agent.archivist_provider === 'sdk'
-              ? 'Claude Agent SDK (subscription-backed; not in the picker)'
+              ? 'Claude, on the house\'s Claude plan (Agent SDK)'
               : `Provider router (${config.agent.archivist_provider})`,
         },
       ],

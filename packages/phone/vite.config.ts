@@ -12,12 +12,13 @@ const excalidrawFontsDir = path.resolve(__dirname, '../../node_modules/@excalidr
 // production build. This follows the package's self-hosting contract without
 // committing 14 MB of generated dependency assets into Aerie's source tree.
 function excalidrawAssets() {
+  let outDir = path.resolve(__dirname, 'dist');
   return {
     name: 'aerie-excalidraw-assets',
     configureServer(server: any) {
       server.middlewares.use('/excalidraw-assets', (req: any, res: any, next: () => void) => {
         try {
-          const relative = decodeURIComponent((req.url || '/').split('?')[0]).replace(/^\/+/, '');
+          const relative = decodeURIComponent((req.url || '/').split('?')[0]).replace(/^\/+/, '').replace(/^fonts\//, '');
           const candidate = path.resolve(excalidrawFontsDir, relative);
           if (!candidate.startsWith(`${excalidrawFontsDir}${path.sep}`) || !existsSync(candidate) || !statSync(candidate).isFile()) {
             next();
@@ -31,9 +32,17 @@ function excalidrawAssets() {
         }
       });
     },
+    configResolved(config) {
+      outDir = path.resolve(config.root, config.build.outDir);
+    },
     closeBundle() {
       if (!existsSync(excalidrawFontsDir)) return;
-      cpSync(excalidrawFontsDir, path.resolve(__dirname, 'dist/excalidraw-assets'), {recursive: true});
+      // Into whichever folder this build writes (dist.next for the safe build), never straight into the live app.
+      // Excalidraw 0.18 asks for <asset path>/fonts/<family>/<file>, so the fonts go under fonts/. They
+      // used to sit one level up, every request missed and got the app's own page back, and the
+      // fallback to esm.sh is refused by the house's font rule, so text never had its hand-drawn font
+      //.
+      cpSync(excalidrawFontsDir, path.join(outDir, 'excalidraw-assets', 'fonts'), {recursive: true});
     },
   };
 }

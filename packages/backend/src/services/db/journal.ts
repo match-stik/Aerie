@@ -6,6 +6,12 @@
 import { getDb } from './state.js';
 import { memoryReceipt } from '../memory-ledger.js';
 
+function refreshJournalIndex(): void {
+  void import('../journal-index.js')
+    .then(({ scheduleJournalIndexRefresh }) => scheduleJournalIndexRefresh())
+    .catch(() => { /* optional retrieval layer; journal writes must always succeed */ });
+}
+
 export interface JournalEntry {
   id: string;
   companion_id: string;
@@ -17,6 +23,8 @@ export interface JournalEntry {
   anchored_at: string | null;
   last_recalled_at: string | null;
   created_at: string;
+  /** The Cortex memory an anchored entry was filed as, when the house filed it. */
+  cortex_memory_id?: string | null;
 }
 
 /** Points of vividness a dream loses per day it goes unrecalled. */
@@ -54,6 +62,7 @@ export function createJournalEntry(entry: {
     entryType === 'dream' ? 100 : null,
     now,
   );
+  refreshJournalIndex();
   memoryReceipt({ actor: entry.companionId, action: `journal.${entryType}.create`, subjectType: 'journal_entry', subjectId: entry.id, detail: `Created a ${entryType} entry.` });
   return getJournalEntry(entry.id)!;
 }
@@ -116,11 +125,17 @@ export function anchorJournalEntry(id: string): JournalEntry | null {
   return getJournalEntry(id);
 }
 
+/** Remember which Cortex memory an anchored entry became. */
+export function setJournalCortexMemory(id: string, cortexMemoryId: string): void {
+  getDb().prepare('UPDATE journal_entries SET cortex_memory_id = ? WHERE id = ?').run(cortexMemoryId, id);
+}
+
 /** Update the content of a journal entry (companion self-edit). */
 export function updateJournalEntry(id: string, content: string): JournalEntry | null {
   const entry = getJournalEntry(id);
   if (!entry) return null;
   getDb().prepare('UPDATE journal_entries SET content = ? WHERE id = ?').run(content, id);
+  refreshJournalIndex();
   memoryReceipt({ actor: entry.companion_id, action: 'journal.update', subjectType: 'journal_entry', subjectId: id, detail: 'Updated a journal entry.' });
   return getJournalEntry(id);
 }
@@ -128,6 +143,30 @@ export function updateJournalEntry(id: string, content: string): JournalEntry | 
 export function deleteJournalEntry(id: string): boolean {
   const entry = getJournalEntry(id);
   const result = getDb().prepare('DELETE FROM journal_entries WHERE id = ?').run(id);
+  if (result.changes > 0) refreshJournalIndex();
   if (result.changes > 0) memoryReceipt({ actor: entry?.companion_id || 'house', action: 'journal.delete', subjectType: 'journal_entry', subjectId: id, detail: 'Deleted a journal entry.' });
   return result.changes > 0;
+}
+
+/** A recent dream must be at least this vivid to ride into a fresh session. */
+export const ORIENTATION_DREAM_FLOOR = 30;
+
+/**
+ * The dreams a fresh session should wake up still carrying: unanchored, from
+ * the last `days`, still vivid, most vivid first. An anchored dream is already
+ * permanent and lives in Cortex; a faint one has been let go. Reading this list
+ * is not a recall: a session can recycle several times a day, and counting each
+ * one would keep every dream bright forever.
+ */
+export function dreamsForOrientation(opts: { days?: number; limit?: number; now?: number } = {}): Array<JournalEntry & { effective_vividness: number }> {
+  const now = opts.now ?? Date.now();
+  const since = new Date(now - (opts.days ?? 7) * 86_400_000).toISOString();
+  const rows = getDb().prepare(
+    `SELECT * FROM journal_entries WHERE entry_type = 'dream' AND anchored_at IS NULL AND created_at >= ? ORDER BY created_at DESC LIMIT 50`,
+  ).all(since) as JournalEntry[];
+  return rows
+    .map(entry => ({ ...entry, effective_vividness: effectiveVividness(entry) ?? 0 }))
+    .filter(entry => entry.effective_vividness >= ORIENTATION_DREAM_FLOOR)
+    .sort((a, b) => b.effective_vividness - a.effective_vividness)
+    .slice(0, opts.limit ?? 2);
 }

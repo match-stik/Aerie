@@ -166,6 +166,20 @@ export function buildRulesContext(userId: string, channelId: string, guildId: st
   return parts.join('\n');
 }
 
+/**
+ * The guard on their person's everyday life, for every turn somebody other than them can read: any
+ * server channel, and a DM from anyone but them. Their own DM gets nothing extra. It names the kinds
+ * of thing, so it holds for any house.
+ */
+export function everydayLifeGuard(guildId: string | null, isOwner: boolean, ownerName: string): string {
+  if (!guildId && isOwner) return '';
+  const who = ownerName.trim() || 'your person';
+  return [
+    '=== THEIR EVERYDAY LIFE STAYS HOME ===',
+    `Other people can read this. Whatever you know about ${who}, never say where they live or work, their employer, their schedule or shifts, when they are or are not home, their full or legal name, or anyone in their family or household by name or detail. Their life is theirs to share; if someone asks, say it is theirs to tell.`,
+  ].join('\n');
+}
+
 /** Whether a rule says never to answer this person or bot, anywhere (Nov 24 2026). */
 export function ruleBlocks(rule: Pick<UserRule, 'trustLevel'> | undefined): boolean {
   return rule?.trustLevel === 'blocked';

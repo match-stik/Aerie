@@ -9,6 +9,8 @@ import {
 } from '../services/cortex-memory-quality.js';
 import { listMemoryLedger, markMemoryLedgerSeen } from '../services/memory-ledger.js';
 import { runMemoryRounds } from '../services/memory-rounds.js';
+import { lastSleepRun, listTidyProposals, resolveTidyProposal, runSleepPass, TIDY_ACTIONS, tidyNudgeOn, tidyOn, type TidyAction } from '../services/memory-sleep.js';
+import { setConfig } from '../services/db.js';
 
 const router = Router();
 
@@ -31,6 +33,36 @@ router.post('/cortex/ledger/seen', (req, res) => {
 router.post('/cortex/rounds', async (_req, res) => {
   try { res.json({ success: true, summary: await runMemoryRounds(true) }); }
   catch (err) { res.status(500).json({ error: (err as Error).message }); }
+});
+
+// The nightly tidy-up: last night's summary and the near-identical pairs it
+// found, for the companions to settle. Works from the house's own index, so it answers
+// even when Cortex itself is unreachable.
+router.get('/cortex/tidy', (_req, res) => {
+  res.json({ lastRun: lastSleepRun(), proposals: listTidyProposals(), on: tidyOn(), nudge: tidyNudgeOn() });
+});
+
+/** Two switches: the nightly tidy-up as a whole, and the companions' nudge to settle its pairs. */
+router.put('/cortex/tidy/settings', (req, res) => {
+  if (typeof req.body?.on === 'boolean') setConfig('memory.tidy', req.body.on ? 'true' : 'false');
+  if (typeof req.body?.nudge === 'boolean') setConfig('memory.tidy_nudge', req.body.nudge ? 'true' : 'false');
+  res.json({ on: tidyOn(), nudge: tidyNudgeOn() });
+});
+
+router.post('/cortex/tidy/run', async (_req, res) => {
+  try { res.json({ success: true, summary: await runSleepPass(true), proposals: listTidyProposals() }); }
+  catch (err) { res.status(500).json({ error: (err as Error).message }); }
+});
+
+router.post('/cortex/tidy/:id', (req, res) => {
+  const action = req.body?.action as TidyAction;
+  if (!TIDY_ACTIONS.includes(action)) {
+    res.status(400).json({ error: `action must be one of ${TIDY_ACTIONS.join(', ')}` });
+    return;
+  }
+  const result = resolveTidyProposal(String(req.params.id), action);
+  if (!result) { res.status(404).json({ error: 'No open proposal with that id' }); return; }
+  res.json({ success: true, ...result });
 });
 
 router.get('/cortex/stats', async (req, res) => {

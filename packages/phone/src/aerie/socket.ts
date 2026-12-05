@@ -467,6 +467,13 @@ function handleMessage(event: MessageEvent): void {
       }));
       break;
 
+    // A companion wrote or edited a journal entry. An open Journal re-reads
+    // itself, so a dream written while it is open appears without a close
+    // and reopen.
+    case 'journal_entry':
+      window.dispatchEvent(new CustomEvent('aerie:journal-update'));
+      break;
+
     // A companion's lane asked for their person's toys. aerie/toy-remote.ts decides,
     // and only on a phone that can reach toys; everywhere else it is ignored.
     case 'toy_command':

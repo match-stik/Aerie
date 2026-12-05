@@ -11,8 +11,10 @@ import { ambientRecall, unfiledNoticings } from './whisper.js';
 import { readShelf, stickerShelfBlock } from './sticker-shelf.js';
 import { ownerReactionsBlock } from './owner-reactions.js';
 import { ownerStatusBlock } from './owner-status.js';
+import { ownerNotesBlock } from './owner-notes.js';
 import { ourStatusBlock } from './our-status.js';
 import { roomAgeBlock } from './room-age.js';
+import { tidyNudge } from '../memory-sleep.js';
 import type { RoomVoices } from './room-voices.js';
 
 export interface TurnExtrasInput {
@@ -41,14 +43,18 @@ export interface TurnExtras {
   stickers: string;
   reactions: string;
   ownerStatus: string;
+  /** A note their person pinned on the board since the lane last heard (owner-notes.ts); '' otherwise. */
+  ownerNotes: string;
   /** A nudge when one of our statuses has gone stale (our-status.ts); '' otherwise. */
   ourStatus: string;
   roomAge: string;
+  /** The nightly tidy's look-alike pairs, once per run a few hours after it finished (memory-sleep.ts); '' otherwise. */
+  tidy: string;
 }
 
 /** Each block fails alone and silently: nothing here may delay or stop a turn. */
 export async function buildTurnExtras(input: TurnExtrasInput): Promise<TurnExtras> {
-  const out: TurnExtras = { whisper: '', unfiled: '', stickers: '', reactions: '', ownerStatus: '', ourStatus: '', roomAge: '' };
+  const out: TurnExtras = { whisper: '', unfiled: '', stickers: '', reactions: '', ownerStatus: '', ownerNotes: '', ourStatus: '', roomAge: '', tidy: '' };
   if (input.guest) return out;
   try { out.whisper = await ambientRecall(input.prompt, input.laneKey, input.fresh, { archive: input.archive }); } catch { /* never delay a turn */ }
   try { out.unfiled = unfiledNoticings(); } catch { /* never delay a turn */ }
@@ -57,14 +63,16 @@ export async function buildTurnExtras(input: TurnExtrasInput): Promise<TurnExtra
     try { out.reactions = ownerReactionsBlock(input.threadId, input.reactionsSince, input.now ?? new Date().toISOString()); } catch { /* never delay a turn */ }
   }
   try { out.ownerStatus = ownerStatusBlock(getAerieConfig().identity.timezone); } catch { /* never delay a turn */ }
+  try { out.ownerNotes = ownerNotesBlock(); } catch { /* never delay a turn */ }
   try { out.ourStatus = ourStatusBlock(input.roomVoices); } catch { /* never delay a turn */ }
   if (input.ioDir) {
     try { out.roomAge = roomAgeBlock(input.ioDir); } catch { /* never delay a turn */ }
   }
+  try { out.tidy = tidyNudge(); } catch { /* never delay a turn */ }
   return out;
 }
 
 /** In the order the Claude lane has always handed them. */
 export function joinTurnExtras(x: TurnExtras): string {
-  return x.whisper + x.unfiled + x.stickers + x.reactions + x.ownerStatus + x.ourStatus + x.roomAge;
+  return x.whisper + x.unfiled + x.stickers + x.reactions + x.ownerStatus + x.ownerNotes + x.ourStatus + x.roomAge + x.tidy;
 }

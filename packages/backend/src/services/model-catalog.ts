@@ -107,7 +107,6 @@ export const CODEX_MODELS: ModelInfo[] = [
 // Codex CLI — the same models routed through the warm daemon session.
 export const CODEX_CLI_MODELS: ModelInfo[] = CODEX_MODELS.map(m => ({
   ...m,
-  name: `${m.name} (Warm)`,
   provider: 'codex-cli',
   tier: 'included' as const,
 }));

@@ -2,6 +2,7 @@
 import { Router } from 'express';
 import { listProposals, getProposal, resolveProposal, countPending } from '../../services/memory-proposals.js';
 import { resolve } from 'path';
+import { listTidyProposals, resolveTidyProposal, TIDY_ACTIONS } from '../../services/memory-sleep.js';
 
 const router = Router();
 
@@ -10,6 +11,26 @@ const router = Router();
 // onto the blocks. These endpoints let a companion see what is waiting and
 // close one out after deciding — filed (they wrote it in their own words) or
 // dropped (it does not belong on the wall).
+
+// --- Look-alike memories the nightly tidy-up could not settle by itself ----
+// These wait on the companions, not on their person.
+router.get('/internal/tidy', (_req, res) => {
+  try { res.json({ success: true, proposals: listTidyProposals(50) }); }
+  catch (err) { res.status(500).json({ success: false, error: err instanceof Error ? err.message : String(err) }); }
+});
+
+router.post('/internal/tidy/:id', (req, res) => {
+  try {
+    const action = req.body?.action;
+    if (!TIDY_ACTIONS.includes(action)) return res.status(400).json({ success: false, error: `action must be one of ${TIDY_ACTIONS.join(', ')}` });
+    const by = typeof req.body?.by === 'string' && req.body.by.trim() ? req.body.by.trim() : 'companion';
+    const result = resolveTidyProposal(String(req.params.id), action, by);
+    if (!result) return res.status(404).json({ success: false, error: 'No open pair with that id' });
+    res.json({ success: true, ...result });
+  } catch (err) {
+    res.status(500).json({ success: false, error: err instanceof Error ? err.message : String(err) });
+  }
+});
 
 router.get('/internal/memory-proposals', (req, res) => {
   try {

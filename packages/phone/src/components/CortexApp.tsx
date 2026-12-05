@@ -8,6 +8,7 @@ import { Paginator, usePaged } from './Paginator';
 import { cn, withAlpha } from '../lib/utils';
 import { ComboInput } from './ComboInput';
 import { CortexUrl } from './CortexUrl';
+import { CortexTidy } from './CortexTidy';
 import { askConfirm } from '../lib/ask-confirm';
 
 interface CortexAppProps {
@@ -384,6 +385,8 @@ export function CortexApp({ onClose, themeConfig, themeMode, embedded }: CortexA
           </div>
 
           <CortexUrl themeConfig={themeConfig} themeMode={themeMode} onSaved={fetchStats} />
+
+          <CortexTidy themeConfig={themeConfig} themeMode={themeMode} />
 
           {stats && (
             <>

@@ -61,7 +61,7 @@ const PROVIDER_LABEL: Record<string, string> = {
   anthropic: 'Anthropic',
   'claude-cli': 'CLI',
   codex: 'Codex',
-  'codex-cli': 'GPT CLI',
+  'codex-cli': 'Codex',
   ollama: 'Ollama',
   huggingface: 'HF',
 };
@@ -354,7 +354,9 @@ export function ModelPill({ themeConfig, themeMode, threadModel, threadId }: Mod
     // but it does not carry the interactive authored-thought contract.
     if (isClaudeCliLane && routing !== 'cli') updates.push({ key: 'agent.routing', value: 'cli' });
     else if (isCodexProvider && routing !== 'codex-cli') updates.push({ key: 'agent.routing', value: 'codex-cli' });
-    else if (!isClaudeCliLane && !isCodexCliLane && m.provider === 'anthropic' && routing !== 'sdk') updates.push({ key: 'agent.routing', value: 'sdk' });
+    // Claude on the house's Anthropic key (a house with no Claude Code sign-in, or the Providers switch) runs on the
+    // router's own Anthropic road; the old SDK road only ever redirected to the Claude Code lane.
+    else if (!isClaudeCliLane && !isCodexCliLane && m.provider === 'anthropic' && routing !== 'api') updates.push({ key: 'agent.routing', value: 'api' });
     else if (!isClaude && !isCodexProvider && (routing === 'sdk' || routing === 'cli')) updates.push({ key: 'agent.routing', value: 'auto' });
     console.log('[ModelPill] selectModel updates:', updates);
     // The banner and the context readout belong to the model being left

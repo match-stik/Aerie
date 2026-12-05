@@ -13,7 +13,9 @@ import { initDb, deleteExpiredSessions, getAllConfig } from './services/db.js';
 import { loadVectorCache } from './services/vector-cache.js';
 import { startCortexMemoryIndex } from './services/cortex-memory-index.js';
 import { refreshSelfKnowledgeIndex } from './services/self-knowledge-index.js';
+import { refreshJournalIndex } from './services/journal-index.js';
 import { startMemoryRounds } from './services/memory-rounds.js';
+import { startMemorySleep } from './services/memory-sleep.js';
 import { createWebSocketServer, setVoiceService, setGatewayServices, registry } from './services/ws.js';
 import { Orchestrator } from './services/orchestrator.js';
 import { AgentService } from './services/agent.js';
@@ -102,7 +104,9 @@ for (const [key, value] of Object.entries(dbConfig)) {
 loadVectorCache();
 startCortexMemoryIndex();
 void refreshSelfKnowledgeIndex();
+void refreshJournalIndex();
 startMemoryRounds();
+startMemorySleep();
 
 
 // Create Express app
@@ -159,6 +163,7 @@ for (const origin of config.cors.origins) {
   connectSrc.push(wsOrigin);
 }
 if (IS_DEV) connectSrc.push(`ws://localhost:${PORT}`);
+
 
 // Security middleware
 app.use(helmet({
@@ -395,6 +400,7 @@ import bingoRoutes from './routes/bingo.js';
 app.use('/api/games/cards', cardRoutes);
 app.use('/api/games/bingo', bingoRoutes);
 import memoryBlocksRoutes from './routes/memory-blocks.js';
+import memoryGraphRoutes from './routes/memory-graph.js';
 import treehouseRoutes from './routes/treehouse.js';
 import handoffRoutes from './routes/handoff.js';
 import { initMemoryBlocks, seedDefaultBlocks, ensureCompanionBlocks } from './services/memory-blocks.js';
@@ -421,6 +427,7 @@ try {
 
 // New services routes
 app.use('/api', memoryBlocksRoutes);
+app.use('/api', memoryGraphRoutes);
 app.use('/api', treehouseRoutes);
 app.use('/api', handoffRoutes);
 

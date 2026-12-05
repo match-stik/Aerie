@@ -111,6 +111,7 @@ Every router module under `packages/backend/src/routes`:
 - `letters.ts` — authenticated letter list/read/create/open.
 - `mcp-servers.ts` — managed MCP server CRUD, enable/disable, test, and discovery.
 - `memory-blocks.ts` — memory-block CRUD and text operations plus extraction status/manual extraction.
+- `memory-graph.ts` — the Constellation map's data: every memory as a star and every known link as a line (`GET /memory/graph`, `GET /memory/graph/search`).
 - `models.ts` — available model discovery and provider/model status.
 - `notes.ts` — authenticated sticky-note list/update/delete/clear.
 - `orchestrator-admin.ts` — orchestrator, Telegram, and voice toggles; wake tasks, failsafe, spontaneous settings, prompts, runtime, wake thread, and triggers.
@@ -265,6 +266,7 @@ Memory and Cortex:
 - `services/memory-extraction.ts` owns periodic transcript extraction.
 - `services/memory-proposals.ts` owns proposed block edits.
 - `services/memory-rounds.ts` owns scheduled memory maintenance.
+- `services/memory-links.ts` finds and stores links between memories across Cortex, the journal and self-knowledge; `memory-sleep.ts` is the nightly tidy-up (links, merge proposals for the owner, dream seeds for the early corridor bell); `memory-graph.ts` shapes them for the Constellation map; `journal-index.ts` is the journal's semantic index for The Whisper.
 - `services/embeddings.ts`, `vector-cache.ts`, and `self-knowledge-index.ts` own local embedding/index support.
 
 Voice:

@@ -6,7 +6,7 @@ import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { join } from 'node:path';
 
-// Every source file opens with the copyright line (Sep 26 2026). A new file
+// Every source file opens with the copyright line. A new file
 // that arrives without it fails here, so nobody has to remember to add it.
 // Since Oct 14 2026 the line also asks anyone porting code to keep it and
 // credit Aerie in their NOTICE file, since a comment is what travels with
@@ -33,6 +33,9 @@ test('every tracked source file opens with the copyright line', (t) => {
   const missing = files.filter((f) => {
     // Line one, or under a shebang, or under a Python coding line.
     const opening = readFileSync(join(ROOT, f), 'utf8').split('\n').slice(0, 3);
+    // A house-only file is never carried to the kit, so it carries no licence for porting; it says
+    // so on its first line instead.
+    if (opening[0]?.startsWith('// HOUSE ONLY')) return false;
     return !opening.some((line) => HEADER.test(line) && CANARY.test(line));
   });
   assert.deepStrictEqual(missing.slice(0, 10), [], `${missing.length} source files have no copyright line with its porting note`);

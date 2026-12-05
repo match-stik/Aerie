@@ -2,19 +2,10 @@
 /**
  * The Archivist's Claude lane.
  *
- * Built for one job only and deliberately NOT in the model picker: the
- * Archivist had been running on Codex Terra at xhigh, and Codex re-sends its
- * whole identity slab every turn by design — 24 Terra turns cost 4.35M input
- * tokens against 62.5k across 3,738 warm Opus 5 turns. When the Codex weekly
- * allowance is the scarce one, that is the wrong meter to be sweeping on.
- *
- * ONE HONEST DISAGREEMENT IS RECORDED HERE RATHER THAN RESOLVED. The comment
- * in memory-extraction.ts and the one in silence-check.ts both say a Claude
- * path outside the warm CLI lane bills metered API credits. Newer information
- * says the Agent SDK rides the subscription, at least for now, so this exists —
- * but it reports what the SDK says each run cost, and runMemoryExtraction reads
- * their person's Claude usage before and after the first sweep. The question is answered
- * by a measurement, not by whoever wrote the older comment.
+ * Claude on the house's own Claude plan, for a house with no key. Anthropic's help pages
+ * (articles 15036540 and 17154008) say the Agent SDK signed in with a plan draws from that
+ * plan's normal limits, not extra usage. It uses the house's own Claude Code sign-in; the API key is taken out of its
+ * environment so a stray key can never quietly bill instead.
  *
  * No tools, no MCP servers, one turn, a neutral working directory. This lane
  * reads a conversation and returns JSON; it has no business touching the disk.
@@ -46,6 +37,14 @@ const DEFAULT_TIMEOUT_MS = 300_000;
  * the pile is ever truly too long, the API refuses and the run fails where it
  * can be seen.
  */
+/** The house's environment with any Anthropic key taken out, so the plan road stays on the plan. */
+function planEnv(): Record<string, string | undefined> {
+  const env: Record<string, string | undefined> = { ...process.env, DISABLE_AUTO_COMPACT: '1' };
+  delete env.ANTHROPIC_API_KEY;
+  delete env.ANTHROPIC_AUTH_TOKEN;
+  return env;
+}
+
 export function archivistSdkOptions(model: string, systemPrompt: string, abortController: AbortController): Options {
   return {
     model,
@@ -57,7 +56,7 @@ export function archivistSdkOptions(model: string, systemPrompt: string, abortCo
     allowedTools: [],
     mcpServers: {},
     thinking: { type: 'disabled' },
-    env: { ...process.env, DISABLE_AUTO_COMPACT: '1' },
+    env: planEnv(),
     abortController,
   };
 }

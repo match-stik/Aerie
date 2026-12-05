@@ -73,8 +73,10 @@ export function markWatcherFired(id: string, firedAt: string): void {
   stmt.run(firedAt, id);
 }
 
+/** Cancel a trigger that has not fired yet, or clear one that has (an impulse that fired stays on
+ *  the list as FIRED until it is cleared). */
 export function cancelTrigger(id: string): boolean {
-  const stmt = getDb().prepare("UPDATE triggers SET status = 'cancelled' WHERE id = ? AND status IN ('pending', 'waiting')");
+  const stmt = getDb().prepare("UPDATE triggers SET status = 'cancelled' WHERE id = ? AND status IN ('pending', 'waiting', 'fired')");
   const result = stmt.run(id);
   return result.changes > 0;
 }

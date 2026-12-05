@@ -1,5 +1,5 @@
 // Copyright 2026 Aerie Systems. Licensed under the Apache License 2.0. Porting code from here? Keep this line, and credit Aerie in your NOTICE file for this and anything ported before.
-import { Download, Image as ImageIcon, Edit3, Copy, Maximize2 } from 'lucide-react';
+import { Download, Image as ImageIcon, Edit3, Copy, Maximize2, Clapperboard } from 'lucide-react';
 import { cn } from '../../lib/utils';
 import type { GenerationResultsProps } from './types';
 import { ACCENT_TEXT_COLOR_BY_THEME } from './constants';
@@ -11,6 +11,7 @@ export function GenerationResults({
   setViewingImage,
   handleDownload,
   setPrompt,
+  onOpenTools,
 }: GenerationResultsProps) {
   return (
     <div className={cn("rounded-xl border overflow-hidden min-h-[200px] flex items-center justify-center backdrop-blur-md", colors.panelBg, colors.panelBorder)}>
@@ -50,6 +51,16 @@ export function GenerationResults({
             >
               <Download className="w-4 h-4" />
             </button>
+            {onOpenTools && (
+              <button
+                onClick={() => onOpenTools(currentImage)}
+                className="p-1.5 rounded-full transition-colors"
+                style={{ background: 'var(--aerie-selected-fill)', color: 'var(--aerie-on-accent)' }}
+                title={currentImage.mediaType === 'video' ? 'Video tools' : 'Depth map'}
+              >
+                <Clapperboard className="w-4 h-4" />
+              </button>
+            )}
             <button
               onClick={() => setPrompt(currentImage.prompt || '')}
               className="p-1.5 rounded-full transition-colors"
@@ -61,7 +72,10 @@ export function GenerationResults({
           </div>
           <div className="absolute bottom-0 left-0 right-0 p-3 bg-gradient-to-t from-black/70 to-transparent">
             <p className="text-white text-xs truncate">{currentImage.prompt}</p>
-            <p className="text-white/60 text-[10px] uppercase tracking-wide">{currentImage.backend} · {currentImage.model.split('/').pop()}</p>
+            <p className="text-white/60 text-[10px] uppercase tracking-wide">
+              {currentImage.backend} · {currentImage.model.split('/').pop()}
+              {currentImage.spent ? ` · ${currentImage.spent.amount} ${currentImage.spent.unit}` : ''}
+            </p>
           </div>
         </div>
       ) : (

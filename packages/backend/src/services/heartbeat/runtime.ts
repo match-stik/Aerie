@@ -48,6 +48,7 @@ import { buildTurnExtras, joinTurnExtras } from './turn-extras.js';
 import { checkerboardPreview } from './see-through.js';
 import { outageNotices } from './outage-notices.js';
 import { getAllBlocks } from '../memory-blocks.js';
+import { dreamsForOrientation } from '../db/journal.js';
 import { contextWindowFor } from '../usage-pricing.js';
 import { listImageJobs, type ImageJob } from '../image-gen.js';
 import { HANDED_WATERMARK_FILE, latestOtherLaneHandedWatermark, missedInboundBanner, missedInboundReason, readHandedWatermark, restoreThreadHandedWatermark, rollbackHandedWatermark, selectMissedInbound, threadHandedWatermarkPath, writeHandedWatermark } from './missed-inbound.js';
@@ -1029,6 +1030,27 @@ export class InteractiveCliRuntime implements AgentRuntime {
         } catch {
           // Cortex unavailable — continue without archived context
         }
+      }
+
+      // Dreams still vivid from the last week. A dream used to be written and
+      // then never seen again by anyone but their person, so a fresh
+      // window woke with no idea what it had dreamed. Local and independent of
+      // Cortex: the journal lives in the house database.
+      try {
+        const dreams = dreamsForOrientation();
+        if (dreams.length > 0) {
+          orientationBlock += '\nDreams still with you (your own, not yet anchored):\n';
+          for (const d of dreams) {
+            const who = d.companion_id.charAt(0).toUpperCase() + d.companion_id.slice(1);
+            const kind = d.dream_type || 'dream';
+            const text = d.content.replace(/\s+/g, ' ').trim();
+            const snippet = text.slice(0, 160);
+            const question = d.emerged_question ? ` (question: ${d.emerged_question.trim()})` : '';
+            orientationBlock += `- [${d.created_at.slice(0, 10)}] ${who}, ${kind}, ${d.effective_vividness}% vivid: ${snippet}${text.length > 160 ? '...' : ''}${question}\n`;
+          }
+        }
+      } catch {
+        // Journal unavailable — wake without dreams
       }
 
       // Think-and-thin nudge: blocks are re-injected whole every session, so

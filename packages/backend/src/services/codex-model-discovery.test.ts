@@ -23,10 +23,10 @@ test('the picker gets what the account has, without the two nobody picks', () =>
   );
 });
 
-test('the warm lane gets the same models under its own provider and suffix', () => {
+test('the warm lane gets the same models under its own provider', () => {
   const warm = codexModelsFromCache(CACHE, 'codex-cli');
   assert.deepEqual(warm.map(m => m.id), ['gpt-6-astra', 'gpt-5.6-terra']);
-  assert.equal(warm[0].name, 'GPT-6-Astra (Warm)');
+  assert.equal(warm[0].name, 'GPT-6-Astra');
   assert.equal(warm[0].provider, 'codex-cli');
   assert.equal(warm[0].tier, 'included');
 });

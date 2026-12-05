@@ -1050,11 +1050,12 @@ export function OrchestratorApp({ onClose, themeConfig, themeMode, embedded }: O
                   <span className={cn('rounded-[var(--shape-control)] px-1.5 py-0.5 text-[10px] uppercase', colors.textMuted)} style={{ background: 'rgba(127,127,127,0.15)' }}>
                     {trigger.status}
                   </span>
-                  {(trigger.status === 'pending' || trigger.status === 'waiting') && (
+                  {(trigger.status === 'pending' || trigger.status === 'waiting' || trigger.status === 'fired') && (
                     <button
                       onClick={() => cancelTrigger(trigger.id)}
                       className={cn('rounded-md p-1 hover:opacity-70', colors.textMuted)}
-                      title="Cancel"
+                      title={trigger.status === 'fired' ? 'Clear' : 'Cancel'}
+                      aria-label={trigger.status === 'fired' ? `Clear ${trigger.label}` : `Cancel ${trigger.label}`}
                     >
                       <X size={14} />
                     </button>

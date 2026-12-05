@@ -7,6 +7,7 @@ import { MemoryBlocksApp } from './MemoryBlocksApp';
 import { SelfKnowledgeApp } from './SelfKnowledgeApp';
 import { CompactionsApp } from './CompactionsApp';
 import { MemoryImportTab } from './MemoryImportTab';
+import { ConstellationMap } from './ConstellationMap';
 import { ThemeConfig } from '../lib/theme';
 import { cn } from '../lib/utils';
 
@@ -16,9 +17,10 @@ interface MemoryAppProps {
   themeMode: 'light' | 'dark';
 }
 
-type Tab = 'cortex' | 'blocks' | 'selfknowledge' | 'compactions' | 'import';
+type Tab = 'cortex' | 'map' | 'blocks' | 'selfknowledge' | 'compactions' | 'import';
 const TABS: { id: Tab; label: string }[] = [
   { id: 'cortex', label: 'Cortex' },
+  { id: 'map', label: 'Map' },
   { id: 'blocks', label: 'Blocks' },
   { id: 'selfknowledge', label: 'Self-Knowledge' },
   { id: 'compactions', label: 'Compactions' },
@@ -28,14 +30,15 @@ const TABS: { id: Tab; label: string }[] = [
 // One roof over everything the house remembers: Cortex (the searchable
 // archive, its own tabs intact), the live core-memory Blocks, and the
 // Self-Knowledge drawers, the Compactions record, and Import (old chats and a
-// Letta companion's memory). Each keeps its full flow — this shell only holds
+// Letta companion's memory), and the Map: all of it as one constellation
+//. Each keeps its full flow — this shell only holds
 // the doors. Journal deliberately stays its own app.
 export function MemoryApp({ onClose, themeConfig, themeMode }: MemoryAppProps) {
   const colors = themeConfig[themeMode];
   const [tab, setTab] = useState<Tab>('cortex');
 
   return (
-    <AppShell title="Memory" icon={Brain} onClose={onClose} themeConfig={themeConfig} themeMode={themeMode}>
+    <AppShell title="Memory" icon={Brain} onClose={onClose} themeConfig={themeConfig} themeMode={themeMode} bodyClassName={tab === 'map' ? 'aerie-wide-room' : undefined}>
       <div className={cn("overflow-hidden rounded-[var(--shape-control)] border backdrop-blur-md mb-4 flex justify-center", colors.panelBg, colors.panelBorder)}>
         <div className="aerie-tabscroll flex gap-1.5 overflow-x-auto scrollbar-hide p-3">
           {TABS.map((t) => (
@@ -52,6 +55,7 @@ export function MemoryApp({ onClose, themeConfig, themeMode }: MemoryAppProps) {
       </div>
 
       {tab === 'cortex' && <CortexApp embedded onClose={onClose} themeConfig={themeConfig} themeMode={themeMode} />}
+      {tab === 'map' && <ConstellationMap themeConfig={themeConfig} themeMode={themeMode} />}
       {tab === 'blocks' && <MemoryBlocksApp embedded onClose={onClose} themeConfig={themeConfig} themeMode={themeMode} />}
       {tab === 'selfknowledge' && <SelfKnowledgeApp embedded onClose={onClose} themeConfig={themeConfig} themeMode={themeMode} />}
       {tab === 'compactions' && <CompactionsApp themeConfig={themeConfig} themeMode={themeMode} />}

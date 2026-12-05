@@ -24,6 +24,21 @@ import { MessageSegments } from './MessageSegments';
 import { BubbleSkin, SKINNED } from './BubbleSkin';
 import { HouseFileLink } from './HouseFileLink';
 import { LongPressImage } from './LongPressImage';
+import { noteImageShown } from '../lib/slow-image';
+
+/** A sticker in a bubble, timed by the slow-picture recorder like the pictures are. */
+function StickerImage({ src, alt }: { src: string; alt: string }) {
+  const drawnAt = React.useRef(performance.now());
+  return (
+    <img
+      src={src}
+      alt={alt}
+      className="!inline-block !my-0 max-h-32 w-auto align-bottom"
+      referrerPolicy="no-referrer"
+      onLoad={(e) => noteImageShown(e.currentTarget, drawnAt.current, 'sticker')}
+    />
+  );
+}
 import { ImageLightbox } from './ImageLightbox';
 import { resolveStickerRef, useStickerVersion, apiFetch, requestMessageTts, requestMessageTtsStream, isMessageTtsStreamUnavailable, playVoiceSequence, stopVoicePlayback, unlockVoicePlayback } from '../aerie';
 import { copyToClipboard } from '../lib/clipboard';
@@ -768,6 +783,7 @@ export function MessageBubble({ message, onReact, onBookmark, onDelete, onEdit, 
                                   alt="Media content"
                                   className={cn("max-w-full h-auto rounded-lg object-cover max-h-[300px] bg-black/20 cursor-zoom-in")}
                                   onLoad={onMediaLoad}
+                                  timedAs="picture-in-text"
                                   onShortTap={(s: string) => setLightboxState({ images: [s], index: 0 })}
                                 />
                               </span>
@@ -803,12 +819,7 @@ export function MessageBubble({ message, onReact, onBookmark, onDelete, onEdit, 
                           // src is the resolved /stickers/<pack>/<file> URL.
                           if (alt?.startsWith('sticker:') && src) {
                             return (
-                              <img
-                                src={src}
-                                alt={alt.slice('sticker:'.length)}
-                                className="!inline-block !my-0 max-h-32 w-auto align-bottom"
-                                referrerPolicy="no-referrer"
-                              />
+                              <StickerImage src={src} alt={alt.slice('sticker:'.length)} />
                             );
                           }
                           // Bridged Discord emote — alt is "demoji:name", src the Discord CDN url.
@@ -942,6 +953,7 @@ export function MessageBubble({ message, onReact, onBookmark, onDelete, onEdit, 
                         'w-full h-auto object-cover min-h-[180px] bg-black/20 cursor-zoom-in rounded-[var(--shape-surface)]',
                       )}
                       onLoad={onMediaLoad}
+                      timedAs="picture"
                       onShortTap={() => setLightboxState({ images: sources, index: 0 })}
                     />
                   </div>
@@ -960,6 +972,7 @@ export function MessageBubble({ message, onReact, onBookmark, onDelete, onEdit, 
                       )}
                       loading="lazy"
                       onLoad={onMediaLoad}
+                      timedAs="picture-grid"
                       onShortTap={() => setLightboxState({ images: sources, index: i })}
                     />
                   ))}

@@ -63,8 +63,8 @@ export function JournalApp({ onClose, themeConfig, themeMode, embedded }: Journa
   const [loading, setLoading] = useState(true);
   const [recalling, setRecalling] = useState<string | null>(null);
 
-  async function load() {
-    setLoading(true);
+  async function load(quiet = false) {
+    if (!quiet) setLoading(true);
     try {
       const params = new URLSearchParams();
       if (filter === 'dreams') params.set('type', 'dream');
@@ -85,6 +85,14 @@ export function JournalApp({ onClose, themeConfig, themeMode, embedded }: Journa
 
   useEffect(() => {
     load();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [filter]);
+
+  // A companion wrote while the Journal is open: re-read quietly, no spinner.
+  useEffect(() => {
+    const onUpdate = () => { void load(true); };
+    window.addEventListener('aerie:journal-update', onUpdate);
+    return () => window.removeEventListener('aerie:journal-update', onUpdate);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [filter]);
 

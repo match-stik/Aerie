@@ -1,7 +1,8 @@
 // Copyright 2026 Aerie Systems. Licensed under the Apache License 2.0. Porting code from here? Keep this line, and credit Aerie in your NOTICE file for this and anything ported before.
 import { useState, useRef, useEffect, useCallback, type ChangeEvent, type MouseEvent, type TouchEvent } from 'react';
 import { apiFetch } from '../../aerie';
-import { DRAW_CANVAS_BACKGROUND_BY_THEME, clampDimension, PROMPT_DIRECTIVES } from './constants';
+import { DRAW_CANVAS_BACKGROUND_BY_THEME, clampDimension, PROMPT_DIRECTIVES, LEGACY_SIZE } from './constants';
+import { usePainterOptions } from './use-painter-options';
 import { galleryItemToImage } from './gallery-utils';
 import { saveHref } from '../../lib/download';
 import { swapOnToggle, type PendingSwap } from '../../lib/studio-name-swap';
@@ -58,6 +59,16 @@ function parseBackendStatus(data: unknown): StudioBackendStatus[] {
   return parsed;
 }
 
+/** A painter's refusal in words you can read at a glance. */
+export function plainFailure(error: string): string {
+  if (/safety system|content policy|content safety/i.test(error)) return 'The painter\'s safety filter said no.';
+  if (/rejected as invalid|openart_model_form_get/i.test(error)) return 'The painter would not take the request as sent.';
+  if (/timed out/i.test(error)) return 'It took too long and was stopped.';
+  if (/not enough|insufficient|credits/i.test(error)) return 'Not enough credits.';
+  const cut = error.replace(/^OpenArt (generation failed|openart_generate_image):\s*/i, '').trim();
+  return cut.length > 140 ? `${cut.slice(0, 140)}…` : (cut || 'No reason given.');
+}
+
 export function useStudioState({
   themeMode,
   codexModels,
@@ -67,6 +78,16 @@ export function useStudioState({
 }: UseStudioStateParams) {
   const [drawers, setDrawers] = useState<RefDrawer[]>([]);
   const [selectedSubjects, setSelectedSubjects] = useState<string[]>([]);
+  // Which photos of each drawer to send. Kept on the phone; a drawer with none picked sends as it always has.
+  const [refPicks, setRefPicksState] = useState<Record<string, string[]>>(() => {
+    try { return JSON.parse(localStorage.getItem('aerie-studio-ref-picks') || '{}'); } catch { return {}; }
+  });
+  const setRefPicks = (slug: string, names: string[]) => setRefPicksState((prev) => {
+    const next = { ...prev };
+    if (names.length) next[slug] = names; else delete next[slug];
+    try { localStorage.setItem('aerie-studio-ref-picks', JSON.stringify(next)); } catch { /* private mode */ }
+    return next;
+  });
   const [backendStatus, setBackendStatus] = useState<StudioBackendStatus[]>([]);
   const [windowWarning, setWindowWarning] = useState<StudioWindowWarning | null>(null);
 
@@ -94,7 +115,7 @@ export function useStudioState({
   }, []);
 
   // Generation state
-  const [size, setSize] = useState<AspectRatioValue>('square');
+  const [size, setSize] = useState<AspectRatioValue>('1:1');
   const [customWidth, setCustomWidth] = useState(1024);
   const [customHeight, setCustomHeight] = useState(1024);
   const [prompt, setPrompt] = useState('');
@@ -102,6 +123,17 @@ export function useStudioState({
   const [selectedDirective, setSelectedDirective] = useState('');
   const [generating, setGenerating] = useState(false);
   const [activeJobs, setActiveJobs] = useState<Array<{ id: string; status: string; prompt: string }>>([]);
+  // Pictures that did not paint stay listed with their reason until somebody
+  // clears them.
+  const [failedJobs, setFailedJobs] = useState<Array<{ id: string; prompt: string; model: string; reason: string; at: number }>>([]);
+  const clearFailed = useCallback((ids: string[]) => {
+    try {
+      const cleared = new Set<string>(JSON.parse(localStorage.getItem('aerie-studio-failed-cleared') || '[]'));
+      for (const id of ids) cleared.add(id);
+      localStorage.setItem('aerie-studio-failed-cleared', JSON.stringify([...cleared].slice(-200)));
+    } catch { /* private mode */ }
+    setFailedJobs((prev) => prev.filter((j) => !ids.includes(j.id)));
+  }, []);
   const [enhancing, setEnhancing] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -155,7 +187,12 @@ export function useStudioState({
   const [creatingDrawer, setCreatingDrawer] = useState(false);
   const refInputRefs = useRef<Record<string, HTMLInputElement | null>>({});
 
-  const currentOpenartModel = openartModels.find(m => m.key === openartModel);
+  const painter = usePainterOptions({
+    backend, openartKey: openartModel, setOpenartKey: setOpenartModel, typedOpenArt: openartModels,
+    size, setSize, customWidth, customHeight,
+    subjects: selectedSubjects, sketchId: sketchRef?.id ?? null, refPicks, history,
+  });
+  const currentOpenartModel = painter.currentOpenArt;
 
   const reloadRecent = useCallback(async () => {
     const response = await apiFetch('/api/studio/gallery?limit=30');
@@ -219,6 +256,18 @@ export function useStudioState({
         const active = jobs.filter((job: any) => job.status === 'pending' || job.status === 'running');
         setGenerating(active.length > 0);
         setActiveJobs(active.map((job: any) => ({ id: job.id, status: job.status, prompt: job.prompt || '' })));
+        let cleared = new Set<string>();
+        try { cleared = new Set(JSON.parse(localStorage.getItem('aerie-studio-failed-cleared') || '[]')); } catch { /* private mode */ }
+        const dayAgo = Date.now() - 24 * 60 * 60 * 1000;
+        setFailedJobs(jobs
+          .filter((job: any) => job.status === 'failed' && !cleared.has(job.id) && (job.completedAt || job.createdAt || 0) > dayAgo)
+          .map((job: any) => ({
+            id: job.id,
+            prompt: job.sourcePrompt || job.prompt || '',
+            model: String(job.model || job.backend || ''),
+            reason: plainFailure(String(job.error || '')),
+            at: job.completedAt || job.createdAt || 0,
+          })));
 
         // Find newly completed jobs and add to history. The jobs list is
         // newest-first, so the first collected image is the latest one.
@@ -243,6 +292,8 @@ export function useStudioState({
               castSource: job.castSource || undefined,
               aspectRatio: job.aspectRatio || undefined,
               mediaType: job.mediaType || 'image',
+              spent: job.spent && typeof job.spent.amount === 'number' ? job.spent : undefined,
+              settings: job.settings && typeof job.settings === 'object' ? job.settings : undefined,
             };
             setHistory(prev => {
               // Don't add if already in history (by id/filename)
@@ -546,10 +597,11 @@ export function useStudioState({
           backend,
           ...(backend === 'codex' ? { codexModel } : {}),
           ...(backend === 'openart' && currentOpenartModel
-            ? { openartModel: currentOpenartModel.id, openartMedia: currentOpenartModel.media }
+            ? { openartModel: currentOpenartModel.id, openartMedia: currentOpenartModel.media, openartSettings: painter.picked }
             : {}),
           ...(size === 'custom' ? { customWidth: clampDimension(customWidth), customHeight: clampDimension(customHeight) } : {}),
           ...(sketchRef ? { sketchIds: [sketchRef.id] } : {}),
+          ...(selectedSubjects.some((s) => refPicks[s]?.length) ? { refPicks: Object.fromEntries(selectedSubjects.filter((s) => refPicks[s]?.length).map((s) => [s, refPicks[s]])) } : {}),
         }),
       });
 
@@ -596,13 +648,18 @@ export function useStudioState({
     a.click();
   };
 
-  const selectFromHistory = (img: GeneratedImage) => {
+  // Tapping through the pictures only shows them. Reuse setup is the one that loads a picture's
+  // painter, model, shape and people into the pickers.
+  const selectFromHistory = (img: GeneratedImage) => setCurrentImage(img);
+
+  const reuseSetupFrom = (img: GeneratedImage) => {
     setCurrentImage(img);
     // Load the image's settings into the pickers
     if (img.aspectRatio) {
-      const validSizes: AspectRatioValue[] = ['square', 'portrait', 'landscape', '16:9', '9:16', '21:9', '2:3', '3:2', '4:5', '5:4', '3:4', '4:3', 'custom'];
-      if (validSizes.includes(img.aspectRatio as AspectRatioValue)) {
-        setSize(img.aspectRatio as AspectRatioValue);
+      const validSizes: AspectRatioValue[] = ['1:1', '16:9', '9:16', '21:9', '9:21', '2:3', '3:2', '4:5', '5:4', '3:4', '4:3', 'custom'];
+      const shape = LEGACY_SIZE[img.aspectRatio] ?? img.aspectRatio;
+      if (validSizes.includes(shape as AspectRatioValue)) {
+        setSize(shape as AspectRatioValue);
         if (img.aspectRatio === 'custom') {
           if (Number.isFinite(img.width) && img.width > 0) setCustomWidth(img.width);
           if (Number.isFinite(img.height) && img.height > 0) setCustomHeight(img.height);
@@ -618,9 +675,8 @@ export function useStudioState({
       // Set the appropriate model based on backend
       if (img.backend === 'codex') setCodexModel(img.model);
       else if (img.backend === 'openart') {
-        // Meta stores the OpenArt model id; the picker keys on id + media
-        const match = openartModels.find(m => m.id === img.model && (!img.mediaType || m.media === img.mediaType));
-        if (match) setOpenartModel(match.key);
+        // Meta stores the OpenArt model id; the picker keys on media + id
+        setOpenartModel(`${img.mediaType === 'video' ? 'video' : 'image'}:${img.model}`);
       }
     }
     const replayDrawers = img.referenceDrawers ?? img.references ?? [];
@@ -692,7 +748,33 @@ export function useStudioState({
     );
     ctx.restore();
 
-    const newSrc = canvas.toDataURL('image/png');
+    // Keep the edit in the house, not only in this phone's memory. The gallery takes it as a
+    // picture of its own; a house that predates that door gets it as a file instead, which saves the same way.
+    let dataUrl = canvas.toDataURL('image/png');
+    if (dataUrl.length > 7_500_000) dataUrl = canvas.toDataURL('image/jpeg', 0.92);
+    let newSrc = dataUrl;
+    const fromMatch = /\/api\/studio\/gallery\/([^?#]+)/.exec(currentImage.src);
+    try {
+      const res = await apiFetch('/api/studio/gallery/edited', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ dataUrl, from: fromMatch ? decodeURIComponent(fromMatch[1]) : undefined }),
+      });
+      const body = res.ok ? await res.json().catch(() => null) : null;
+      if (body && typeof body.url === 'string' && body.url.startsWith('/api/studio/gallery/')) {
+        newSrc = body.url;
+      } else {
+        const blob = await (await fetch(dataUrl)).blob();
+        const form = new FormData();
+        form.append('file', blob, `edit-${Date.now()}.${blob.type === 'image/jpeg' ? 'jpg' : 'png'}`);
+        const up = await apiFetch('/api/files', { method: 'POST', body: form });
+        const meta = up.ok ? await up.json().catch(() => null) : null;
+        if (meta?.fileId) newSrc = `/api/files/${meta.fileId}`;
+        else setError("The edit is on screen but didn't save to the house, so it can't be downloaded yet.");
+      }
+    } catch {
+      setError("The edit is on screen but didn't save to the house, so it can't be downloaded yet.");
+    }
     const newImage: GeneratedImage = {
       ...currentImage,
       id: Date.now().toString(),
@@ -882,16 +964,20 @@ export function useStudioState({
     windowWarning,
     drawers, setDrawers,
     selectedSubjects, setSelectedSubjects,
+    refPicks, setRefPicks,
     viewMode, setViewMode,
     codexModel, setCodexModel,
     openartModel, setOpenartModel,
     size, setSize,
+    painter,
     customWidth, setCustomWidth,
     customHeight, setCustomHeight,
     prompt, setPrompt,
     selectedStyle, setSelectedStyle,
     generating, setGenerating,
     activeJobs,
+    failedJobs,
+    clearFailed,
     enhancing, setEnhancing,
     error, setError,
     currentImage, setCurrentImage,
@@ -949,6 +1035,7 @@ export function useStudioState({
     handleEnhance,
     handleDownload,
     selectFromHistory,
+    reuseSetupFrom,
     clearHistory,
     deleteFromHistory,
     onCropComplete,

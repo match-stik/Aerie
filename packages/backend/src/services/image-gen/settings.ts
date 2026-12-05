@@ -50,6 +50,7 @@ export const VIDEO_EXTS = new Set(['.mp4', '.webm', '.mov']);
 
 export const SIZE_MAP: Record<string, { guidance: string; apiSize: string }> = {
   square: { guidance: 'square, roughly 1024x1024 pixels', apiSize: '1024x1024' },
+  '1:1': { guidance: 'square, roughly 1024x1024 pixels', apiSize: '1024x1024' },
   portrait: { guidance: 'portrait (taller than wide), roughly 1024x1536 pixels', apiSize: '1024x1536' },
   landscape: { guidance: 'landscape (wider than tall), roughly 1536x1024 pixels', apiSize: '1536x1024' },
   '16:9': { guidance: 'widescreen 16:9 aspect ratio, roughly 1536x864 pixels', apiSize: '1536x864' },
@@ -61,6 +62,7 @@ export const SIZE_MAP: Record<string, { guidance: string; apiSize: string }> = {
   '5:4': { guidance: '5:4 aspect ratio, roughly 1280x1024 pixels', apiSize: '1280x1024' },
   '3:4': { guidance: '3:4 aspect ratio, roughly 1152x1536 pixels', apiSize: '1152x1536' },
   '4:3': { guidance: '4:3 aspect ratio, roughly 1536x1152 pixels', apiSize: '1536x1152' },
+  '9:21': { guidance: 'tall ultrawide 9:21 aspect ratio, roughly 658x1536 pixels', apiSize: '658x1536' },
 };
 
 /** Every named ratio, for anyone who needs to say what the real options are. */
@@ -74,7 +76,8 @@ const VALID_QUALITY: Quality[] = ['auto', 'low', 'medium', 'high'];
 export interface ImageGenSettings {
   enabled: boolean;
   backend: 'codex' | 'openai' | 'openart';
-  size: 'square' | 'portrait' | 'landscape';
+  /** A key of SIZE_MAP: a ratio, or the older square/portrait/landscape words. */
+  size: string;
   quality: Quality;
   openaiModel: string;
   openartModel: string;

@@ -25,6 +25,7 @@ import { IMAGE_GEN_ENGINE, JOBS_FILE, getImageGenSettings } from './image-gen/se
 import { GenerateInput, GenerateResult, ImageGenError } from './image-gen/common.js';
 import { generateViaCodex } from './image-gen/codex.js';
 import { generateViaOpenArt } from './image-gen/openart.js';
+import { isVideoTool, runOpenArtVideoTool } from './image-gen/openart-tools.js';
 import { generateViaOpenAi } from './image-gen/openai.js';
 import { cancelHooks, clearRunningJob, onRunningJobCancel, setRunningJob } from './image-gen/cancel.js';
 
@@ -35,6 +36,7 @@ export * from './image-gen/gallery.js';
 export * from './image-gen/common.js';
 export * from './image-gen/codex.js';
 export * from './image-gen/openart.js';
+export * from './image-gen/openart-tools.js';
 export * from './image-gen/openai.js';
 /** Only the metered backend is capped, and only when their person has set a figure. */
 export function budgetApplies(backend: string, monthlyBudgetUsd: number): boolean {
@@ -73,6 +75,14 @@ export async function generateImage(input: GenerateInput): Promise<GenerateResul
   if (budgetApplies(settings.backend, settings.monthlyBudgetUsd)) {
     const refusal = budgetRefusal(await monthlySpendUsd(), settings.monthlyBudgetUsd);
     if (refusal) throw new ImageGenError(refusal);
+  }
+
+  // A video tool runs on OpenArt or nowhere: no other painter has it, so it
+  // never walks the fallback chain.
+  if (input.videoTool) {
+    const { tool, source, choices, subjects } = input.videoTool;
+    if (!isVideoTool(tool)) throw new ImageGenError(`OpenArt has no tool called ${tool}.`);
+    return runOpenArtVideoTool(input, { tool, source, choices, subjects });
   }
 
   // Use request backend override if provided, otherwise use settings
@@ -201,6 +211,13 @@ export function cancelImageJob(id: string): { ok: boolean; status?: ImageJob['st
   if (!job) return { ok: false, reason: 'not found' };
   if (job.status !== 'pending' && job.status !== 'running') return { ok: false, status: job.status, reason: 'already finished' };
   const wasRunning = job.status === 'running';
+  // OpenArt keeps painting, and charges for it, once a job is in its hands, so stopping one there only threw
+  // away a picture already being paid for. It is left to arrive; a job still waiting in the queue can always be
+  // stopped, at no cost.
+  const painter = job.input.backend ?? getImageGenSettings().backend;
+  if (wasRunning && painter === 'openart') {
+    return { ok: false, status: job.status, reason: 'painter-cannot-stop' };
+  }
   job.status = 'cancelled';
   job.error = 'Cancelled.';
   job.completedAt = Date.now();

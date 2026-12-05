@@ -23,9 +23,9 @@ export const CODEX_MODELS = [
   // upgrade), so none of the three is offered here any more.
 ];
 
-// OpenArt models — key is the picker value (kling-3-omni appears twice, once
-// per media). Credit costs are list price at default config; MCP-originated
-// generations get the account's 10% discount.
+// OpenArt models as they were typed by hand. Now the picker reads
+// OpenArt's own live list (use-painter-options.ts); this one only stands in
+// until that answers, or if it cannot, and its prices are not kept current.
 export const OPENART_MODELS: Array<{ key: string; id: string; media: 'image' | 'video'; name: string; desc: string }> = [
   // Images
   { key: 'nano-banana-2-lite', id: 'nano-banana-2-lite', media: 'image', name: 'Nano Banana 2 Lite', desc: 'Fast 1K · 15cr' },
@@ -136,21 +136,27 @@ export const PROMPT_STYLES = [
   { name: 'Zine', style: 'raw stylized hand-drawn illustration in a dark indie pop-surrealism style, spooky-cute aesthetic, scratchy graphite pencil and fine-liner ink textures, loose cross-hatching, minimalist background, prominent oversized deeply shaded expressive eyes, long slender neck, delicate features, melancholic expression, high contrast, sharp angular details mixed with organic curves, gothic whimsy, lowbrow art style, zine illustration' },
 ];
 
+// Plain ratios only: Square was 1:1, Portrait was 2:3 and
+// Landscape was 3:2, the same pictures under two names. The words still work
+// for the bells and for old pictures; they just are not buttons. With OpenArt
+// picked, only the shapes that model paints are shown.
 export const SIZE_PRESETS: { label: string; value: AspectRatioValue; dims?: string }[] = [
-  { label: 'Square', value: 'square', dims: '1024×1024' },
-  { label: 'Portrait', value: 'portrait', dims: '1024×1536' },
-  { label: 'Landscape', value: 'landscape', dims: '1536×1024' },
-  { label: '16:9', value: '16:9', dims: '1536×864' },
-  { label: '9:16', value: '9:16', dims: '864×1536' },
-  { label: '21:9', value: '21:9', dims: '1536×658' },
-  { label: '2:3', value: '2:3', dims: '1024×1536' },
-  { label: '3:2', value: '3:2', dims: '1536×1024' },
+  { label: '1:1', value: '1:1', dims: '1024×1024' },
   { label: '4:5', value: '4:5', dims: '1024×1280' },
-  { label: '5:4', value: '5:4', dims: '1280×1024' },
   { label: '3:4', value: '3:4', dims: '1152×1536' },
+  { label: '2:3', value: '2:3', dims: '1024×1536' },
+  { label: '9:16', value: '9:16', dims: '864×1536' },
+  { label: '9:21', value: '9:21', dims: '658×1536' },
+  { label: '5:4', value: '5:4', dims: '1280×1024' },
   { label: '4:3', value: '4:3', dims: '1536×1152' },
+  { label: '3:2', value: '3:2', dims: '1536×1024' },
+  { label: '16:9', value: '16:9', dims: '1536×864' },
+  { label: '21:9', value: '21:9', dims: '1536×658' },
   { label: 'Custom', value: 'custom' },
 ];
+
+/** The older words, read as the ratio they always painted. */
+export const LEGACY_SIZE: Record<string, AspectRatioValue> = { square: '1:1', portrait: '2:3', landscape: '3:2' };
 
 export const DRAW_COLORS = [
   '#ffffff', '#ff4444', '#44ff44', '#4444ff',

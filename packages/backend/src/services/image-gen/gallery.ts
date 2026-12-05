@@ -207,6 +207,10 @@ export interface GalleryMeta {
   /** Absent means unclassified; an empty array explicitly means no people. */
   cast?: GalleryPersonTag[];
   castSource?: GalleryCastSource;
+  /** What the painter charged, in its own money, when it said. */
+  spent?: { amount: number; unit: 'credits' | 'gems' };
+  /** The model settings it was painted with (resolution, quality, length...). */
+  settings?: Record<string, unknown>;
 }
 
 /**
@@ -406,6 +410,10 @@ export interface GalleryItem {
   referenceDrawers?: string[];
   cast?: GalleryPersonTag[];
   castSource?: GalleryCastSource;
+  /** What the painter charged, in its own money, when it said. */
+  spent?: { amount: number; unit: 'credits' | 'gems' };
+  /** The model settings it was painted with (resolution, quality, length...). */
+  settings?: Record<string, unknown>;
 }
 
 export async function listGallery(limit = Number.POSITIVE_INFINITY): Promise<GalleryItem[]> {
@@ -442,6 +450,8 @@ export async function listGallery(limit = Number.POSITIVE_INFINITY): Promise<Gal
         referenceDrawers,
         cast,
         castSource,
+        ...(meta.spent ? { spent: meta.spent } : {}),
+        ...(meta.settings ? { settings: meta.settings } : {}),
       };
     }),
   );

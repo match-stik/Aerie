@@ -4,6 +4,19 @@ import { isLocalhost } from './local.js';
 import crypto from 'crypto';
 import { getCompanionBySlug, createJournalEntry, listJournalEntries, recallJournalEntry, anchorJournalEntry, updateJournalEntry, effectiveVividness } from '../../services/db.js';
 import { registry } from '../../services/ws.js';
+import * as cortex from '../../services/cortex.js';
+import { extractMemoryId } from '../../services/cortex-memory-quality.js';
+import { setJournalCortexMemory, getJournalEntry, type JournalEntry } from '../../services/db/journal.js';
+
+/** What an anchored entry is filed to Cortex as: who, what kind, when, and the
+ *  words, so the memory reads on its own wherever it surfaces. */
+export function anchoredMemoryText(entry: JournalEntry): string {
+  const who = entry.companion_id.charAt(0).toUpperCase() + entry.companion_id.slice(1);
+  const when = entry.created_at.slice(0, 10);
+  const kind = entry.entry_type === 'dream' ? `dream${entry.dream_type ? ` (${entry.dream_type})` : ''}` : 'journal entry';
+  const question = entry.emerged_question ? `\nThe question it left: ${entry.emerged_question}` : '';
+  return `${who}'s ${kind}, ${when}, anchored: ${entry.content}${question}`;
+}
 
 const router = Router();
 
@@ -80,9 +93,13 @@ router.post('/internal/journal/:id/recall', (req, res) => {
   res.json({ success: true, entry: { ...entry, effective_vividness: effectiveVividness(entry) } });
 });
 
-// Anchor an entry — freezes it as permanent. The companion should then
-// file it to Cortex (POST /api/cortex/remember) in the same breath.
-router.post('/internal/journal/:id/anchor', (req, res) => {
+// Anchor an entry — freezes it as permanent and files it to Cortex in the same
+// step. It used to leave the filing to the companion "in the same
+// breath", and nothing tied the two together afterwards, so an anchored dream
+// and its Cortex memory were strangers. The entry now keeps the memory's id.
+// Already filed, or Cortex not set up or unreachable: it stays anchored and the
+// answer says it was not filed, so the companion can file it by hand.
+router.post('/internal/journal/:id/anchor', async (req, res) => {
   if (!isLocalhost(req)) {
     res.status(403).json({ error: 'Localhost only' });
     return;
@@ -93,7 +110,27 @@ router.post('/internal/journal/:id/anchor', (req, res) => {
     res.status(404).json({ error: 'Entry not found' });
     return;
   }
-  res.json({ success: true, entry });
+  let filedToCortex: string | null = entry.cortex_memory_id ?? null;
+  let filingNote = filedToCortex ? 'Already filed to Cortex.' : '';
+  if (!filedToCortex) {
+    if (!cortex.isConfigured()) {
+      filingNote = 'Cortex is not set up, so this was not filed.';
+    } else {
+      try {
+        const result = await cortex.rememberThought(anchoredMemoryText(entry), entry.entry_type === 'dream' ? 'dreams' : 'journal');
+        filedToCortex = extractMemoryId(result);
+        if (filedToCortex) {
+          setJournalCortexMemory(entry.id, filedToCortex);
+          filingNote = 'Filed to Cortex. No need to file it again.';
+        } else {
+          filingNote = 'Cortex took it but gave no id back, so the link was not kept.';
+        }
+      } catch (error) {
+        filingNote = `Cortex could not be reached, so this was not filed: ${error instanceof Error ? error.message.slice(0, 120) : String(error)}`;
+      }
+    }
+  }
+  res.json({ success: true, entry: getJournalEntry(entry.id) ?? entry, filedToCortex, filingNote });
 });
 
 // Update an entry — companion self-edit of content

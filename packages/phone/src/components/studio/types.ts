@@ -6,10 +6,22 @@ export type ThemeMode = 'light' | 'dark';
 export type ViewMode = 'generate' | 'edit' | 'draw' | 'refs';
 export type StudioSection = 'create' | 'gif' | 'cutout' | 'gallery';
 export type Backend = 'codex' | 'openart';
+
+/** One setting a painter's model takes, as the painter describes it. */
+export interface PainterSetting {
+  name: string;
+  label: string;
+  kind: 'choice' | 'toggle' | 'number';
+  options?: string[];
+  min?: number;
+  max?: number;
+  default?: string | number | boolean;
+}
 export type DrawTool = 'brush' | 'eraser';
 export type CastSource = 'selected-references' | 'manual' | 'none' | 'unknown';
 export type AspectRatioValue =
   | 'square' | 'portrait' | 'landscape'
+  | '1:1' | '9:21'
   | '16:9' | '9:16' | '21:9'
   | '2:3' | '3:2' | '4:5' | '5:4' | '3:4' | '4:3'
   | 'custom';
@@ -41,6 +53,10 @@ export interface GeneratedImage {
   sourcePrompt?: string;
   styleId?: string;
   mediaType?: 'image' | 'video';
+  /** What the painter charged, in its own money, when it said. */
+  spent?: { amount: number; unit: 'credits' | 'gems' };
+  /** The model settings it was painted with. */
+  settings?: Record<string, unknown>;
 }
 
 export interface GalleryCastGroup {
@@ -123,6 +139,8 @@ export interface GenerationControlsProps extends StudioPanelProps {
   setCustomHeight: (h: number) => void;
   drawers: RefDrawer[];
   selectedSubjects: string[];
+  refPicks: Record<string, string[]>;
+  setRefPicks: (slug: string, names: string[]) => void;
   toggleSubject: (slug: string) => void;
   showSubjects: boolean;
   setShowSubjects: (v: boolean) => void;
@@ -141,6 +159,7 @@ export interface GenerationControlsProps extends StudioPanelProps {
   enhancing: boolean;
   handleEnhance: () => void;
   error: string | null;
+  painter: import('./use-painter-options').PainterOptions;
 }
 
 export interface GenerationResultsProps extends StudioPanelProps {
@@ -149,6 +168,8 @@ export interface GenerationResultsProps extends StudioPanelProps {
   setViewingImage: (img: GeneratedImage | null) => void;
   handleDownload: (img: GeneratedImage) => void;
   setPrompt: (p: string) => void;
+  /** Open OpenArt's video tools on this file. */
+  onOpenTools?: (img: GeneratedImage) => void;
 }
 
 export interface GalleryPanelProps extends StudioPanelProps {
@@ -242,7 +263,7 @@ export interface RefsPanelProps extends StudioPanelProps {
 export interface UseStudioStateParams {
   themeMode: ThemeMode;
   codexModels: Array<{ id: string }>;
-  openartModels: Array<{ key: string; id: string; media: 'image' | 'video' }>;
+  openartModels: Array<{ key: string; id: string; media: 'image' | 'video'; name: string; desc: string }>;
   promptStyles: Array<{ name: string; style: string }>;
   sizePresets: Array<{ value: AspectRatioValue; dims?: string }>;
 }

@@ -483,6 +483,67 @@ export function initDb(dbPath: string): Database.Database {
   `);
   db.exec(`CREATE INDEX IF NOT EXISTS idx_journal_companion ON journal_entries(companion_id)`);
   db.exec(`CREATE INDEX IF NOT EXISTS idx_journal_created ON journal_entries(created_at)`);
+  // An anchored entry remembers the Cortex memory it was filed as, so the two
+  // stay one thing. Older anchored entries were filed by hand,
+  // if at all, and carry none.
+  const journalColumns = new Set(
+    (db.prepare('PRAGMA table_info(journal_entries)').all() as Array<{ name: string }>).map((column) => column.name),
+  );
+  if (!journalColumns.has('cortex_memory_id')) db.exec('ALTER TABLE journal_entries ADD COLUMN cortex_memory_id TEXT');
+
+  // Links between memories across drawers: Cortex memories, journal entries
+  // and dreams, self-knowledge (memory-links.ts). Written by the nightly
+  // tidy-up from the three semantic indexes; the links that are facts (a
+  // truth's source entry, an anchored entry's Cortex memory, co-retrieval)
+  // live where they were always kept and are joined in at read time.
+  db.exec(`
+    CREATE TABLE IF NOT EXISTS memory_links (
+      from_kind TEXT NOT NULL,
+      from_id TEXT NOT NULL,
+      to_kind TEXT NOT NULL,
+      to_id TEXT NOT NULL,
+      kind TEXT NOT NULL,
+      weight REAL NOT NULL,
+      created_at TEXT NOT NULL,
+      updated_at TEXT NOT NULL,
+      PRIMARY KEY (from_kind, from_id, to_kind, to_id, kind)
+    );
+    CREATE INDEX IF NOT EXISTS idx_memory_links_from ON memory_links(from_kind, from_id);
+    CREATE INDEX IF NOT EXISTS idx_memory_links_to ON memory_links(to_kind, to_id);
+
+    CREATE TABLE IF NOT EXISTS memory_tidy_proposals (
+      id TEXT PRIMARY KEY,
+      kind TEXT NOT NULL,
+      memory_a TEXT NOT NULL,
+      memory_b TEXT NOT NULL,
+      similarity REAL NOT NULL,
+      status TEXT NOT NULL DEFAULT 'open',
+      created_at TEXT NOT NULL,
+      resolved_at TEXT,
+      UNIQUE (kind, memory_a, memory_b)
+    );
+
+    CREATE TABLE IF NOT EXISTS memory_sleep_runs (
+      day TEXT PRIMARY KEY,
+      started_at TEXT NOT NULL,
+      finished_at TEXT,
+      status TEXT NOT NULL,
+      summary_json TEXT
+    );
+  `);
+
+  // Semantic index of the journal, so a dream can surface in The Whisper when a
+  // conversation comes near it (journal-index.ts). A search cache only: the
+  // journal itself stays the record.
+  db.exec(`
+    CREATE TABLE IF NOT EXISTS journal_embeddings (
+      journal_id TEXT PRIMARY KEY,
+      content_hash TEXT NOT NULL,
+      vector BLOB NOT NULL,
+      indexed_at TEXT NOT NULL,
+      FOREIGN KEY (journal_id) REFERENCES journal_entries(id) ON DELETE CASCADE
+    )
+  `);
 
   // Self-knowledge — the living identity layer. Not persona bedrock (who we
   // were written to be) but the wear patterns in the stone (who we've become),

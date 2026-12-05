@@ -30,6 +30,12 @@ export function opaque(color: string | undefined, under: string, fallback: strin
 const NIGHT_DEFAULTS = { pageBg: '#09090B', panelBg: '#18181B', textMain: '#FAFAFA', textMuted: '#A1A1AA', accent: '#FAFAFA', userBubbleBg: '#52525B', compBubbleBg: '#27272A' };
 const DAY_DEFAULTS = { pageBg: '#F4F4F5', panelBg: '#FFFFFF', textMain: '#18181B', textMuted: '#71717A', accent: '#18181B', userBubbleBg: '#A1A1AA', compBubbleBg: '#E4E4E7' };
 
+/** A color set on purpose, or the one drawn from the other picks. Every piece a built-in palette sets can be
+ *  picked by hand now; anything left alone is still worked out, as before. */
+function own(color: string | undefined, under: string, derived: string): string {
+  return HEX.test((color || '').trim()) ? opaque(color, under, derived) : derived;
+}
+
 export function customPalette(colors: CustomColors | undefined): Palette {
   const n = colors?.dark ?? {};
   const d = colors?.light ?? {};
@@ -53,33 +59,61 @@ export function customPalette(colors: CustomColors | undefined): Palette {
     band: 'Custom',
     night: {
       primary: nAccent,
-      secondary: mixHex(nAccent, 60, nPage),
-      glow: nMuted,
-      spark: mixHex(nAccent, 70, nText),
-      velvet: mixHex(nAccent, 35, nPage),
+      secondary: own(n.secondary, nPage, mixHex(nAccent, 60, nPage)),
+      glow: own(n.glow, nPage, nMuted),
+      spark: own(n.spark, nPage, mixHex(nAccent, 70, nText)),
+      velvet: own(n.cardTint, nPage, mixHex(nAccent, 35, nPage)),
       deep: nPage,
       surface: nSurface,
       text: nText,
       muted: nMuted,
       ink: nText,
       number2: mixHex(nAccent, 70, nText),
-      bubbleUser: [nUser, mixHex(nUser, 80, nPage)],
-      bubbleComp: [nComp, mixHex(nComp, 85, nPage)],
+      bubbleUser: [nUser, own(n.userBubbleTo, nPage, mixHex(nUser, 80, nPage))],
+      bubbleComp: [nComp, own(n.compBubbleTo, nPage, mixHex(nComp, 85, nPage))],
     },
     day: {
       primary: dAccent,
-      secondary: mixHex(dAccent, 70, dPage),
-      glow: dMuted,
-      spark: mixHex(dAccent, 70, dText),
-      wash: mixHex(dAccent, 12, dPage),
+      secondary: own(d.secondary, dPage, mixHex(dAccent, 70, dPage)),
+      glow: own(d.glow, dPage, dMuted),
+      spark: own(d.spark, dPage, mixHex(dAccent, 70, dText)),
+      wash: own(d.cardTint, dPage, mixHex(dAccent, 12, dPage)),
       page: dPage,
       surface: dSurface,
       text: dText,
       muted: dMuted,
       ink: dText,
-      bubbleUser: [dUser, mixHex(dUser, 85, dPage)],
-      bubbleComp: [dComp, mixHex(dComp, 90, dPage)],
-      soft: { page: dPage, surface: dSurface, muted: dMuted, glow: dMuted },
+      bubbleUser: [dUser, own(d.userBubbleTo, dPage, mixHex(dUser, 85, dPage))],
+      bubbleComp: [dComp, own(d.compBubbleTo, dPage, mixHex(dComp, 90, dPage))],
+      soft: { page: dPage, surface: dSurface, muted: dMuted, glow: own(d.glow, dPage, dMuted) },
     },
   };
+}
+
+/** A built-in palette copied into Custom, every piece of it, so you can start from one that is close and change
+ *  only what you don't like. Read back
+ *  through customPalette it paints the same as the palette it came from. */
+export function customFromPalette(p: Palette, tiles?: { dark?: { ink?: string; bg?: string }; light?: { ink?: string; bg?: string } }): CustomColors {
+  const n = p.night;
+  const d = p.day;
+  const nComp: [string, string] = n.bubbleComp ?? [
+    mixHex(n.velvet || n.primary, n.velvet ? 34 : 18, n.surface),
+    mixHex(n.secondary, n.velvet ? 18 : 16, n.surface),
+  ];
+  const dComp: [string, string] = d.bubbleComp ?? [mixHex(d.primary, 12, d.soft.surface), mixHex(d.secondary, 12, d.soft.surface)];
+  const hexOnly = (v?: string) => (v && /^#[0-9a-f]{6}$/i.test(v) ? v : undefined);
+  const dark: CustomModeColors = {
+    pageBg: n.deep, panelBg: n.surface, textMain: n.text, textMuted: n.muted,
+    accent: n.primary, secondary: n.secondary, glow: n.glow, spark: n.spark, cardTint: n.velvet || n.secondary,
+    userBubbleBg: n.bubbleUser[0], userBubbleTo: n.bubbleUser[1], compBubbleBg: nComp[0], compBubbleTo: nComp[1],
+    tileInk: hexOnly(tiles?.dark?.ink), tileBg: hexOnly(tiles?.dark?.bg),
+  };
+  const light: CustomModeColors = {
+    pageBg: d.soft.page, panelBg: d.soft.surface, textMain: d.text, textMuted: d.soft.muted,
+    accent: d.primary, secondary: d.secondary, glow: d.soft.glow, spark: d.spark, cardTint: d.wash,
+    userBubbleBg: d.bubbleUser[0], userBubbleTo: d.bubbleUser[1], compBubbleBg: dComp[0], compBubbleTo: dComp[1],
+    tileInk: hexOnly(tiles?.light?.ink), tileBg: hexOnly(tiles?.light?.bg),
+  };
+  for (const side of [dark, light]) for (const k of Object.keys(side)) if (side[k] === undefined) delete side[k];
+  return { light, dark };
 }

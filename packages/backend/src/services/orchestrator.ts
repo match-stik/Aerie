@@ -53,6 +53,7 @@ export { imageBackendClause, shouldDeferConditionalWake, getDefaultWakePrompts, 
 export type { UserPresenceFacts, WakePromptEntry, WakePromptReport } from './orchestrator-wakes.js';
 import { describePersonWeather } from './person-weather.js';
 import { shouldDeferConditionalWake, getDefaultWakePrompts, CUSTOM_WAKE_TYPE_RE, listCustomWakeTypes, saveCustomWakeTypes, wakeCompanionsFor, describeUserPresence, describeConversation, wakeOutcomeContract, parseWakePromptsFile } from './orchestrator-wakes.js';
+import { wakeMemoryMaterial } from './memory-sleep.js';
 import type { WakePromptEntry, WakePromptReport } from './orchestrator-wakes.js';
 import { clampDiceGap, fittedDiceGap, spreadDiceMinutes, DICE_GAP_DEFAULT_MIN, DICE_GAP_CONFIG_KEY } from './dice-spacing.js';
 
@@ -858,6 +859,9 @@ export class Orchestrator {
       // so the banner has to say what this actually is. Scheduled wakes may
       // pass quietly; spontaneous wakes have a standing visible-selfie contract.
       const outcomeContract = wakeOutcomeContract(wakeType);
+      // The corridor bell carries last night's dream seeds and the Sunday bell
+      // the week's integrating dreams, from the nightly tidy-up.
+      const memoryMaterial = wakeMemoryMaterial(wakeType);
       // A wake used to be told only that the user "may be away", so a session with
       // no way to check guessed — and guessed them asleep while they were sitting
       // in the room. The registry knows. Hand over the facts and let the wake
@@ -869,6 +873,7 @@ export class Orchestrator {
         // recently (services/person-weather.ts); an old or missing reading adds nothing.
         (wakeType === 'spontaneous' ? weatherLine(describePersonWeather(userName)) : '') +
         `${prompt}\n\n` +
+        (memoryMaterial ? `${memoryMaterial}\n\n` : '') +
         outcomeContract;
 
       // Targeting: wherever the user actually is (active in the last 2h),

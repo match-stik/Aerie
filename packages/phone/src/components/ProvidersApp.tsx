@@ -28,7 +28,7 @@ const MASK = '••••••••';
 const KEY_BUTTON = 'inline-flex min-h-[40px] items-center justify-center gap-1.5 rounded-[var(--shape-control)] border px-3 text-xs font-semibold disabled:opacity-50';
 
 const API_PROVIDERS: { key: string; name: string; tag: 'free' | 'paid'; placeholder: string; hint: string; url: string }[] = [
-  { key: 'anthropic', name: 'Anthropic', tag: 'paid', placeholder: 'sk-ant-…', hint: 'Optional. Adds what this key can see to the Claude picker; the Claude lane itself uses Claude Code\'s own sign-in', url: 'https://console.anthropic.com/settings/keys' },
+  { key: 'anthropic', name: 'Anthropic', tag: 'paid', placeholder: 'sk-ant-…', hint: 'Optional. With Claude Code signed in, it adds what this key can see to the Claude picker; with no sign-in, Claude runs on this key, billed to it', url: 'https://console.anthropic.com/settings/keys' },
   { key: 'groq', name: 'Groq', tag: 'free', placeholder: 'gsk_…', hint: 'Also used to turn your voice notes into text', url: 'https://console.groq.com/keys' },
   { key: 'huggingface', name: 'HuggingFace', tag: 'free', placeholder: 'hf_…', hint: 'A read token is enough', url: 'https://huggingface.co/settings/tokens' },
   { key: 'openrouter', name: 'OpenRouter', tag: 'paid', placeholder: 'sk-or-…', hint: 'One key for many models', url: 'https://openrouter.ai/keys' },
@@ -66,6 +66,15 @@ export function ProvidersApp({ onClose, themeConfig, themeMode, embedded }: Prov
   const pasteWorks = canReadClipboard();
 
   const [codexSignedIn, setCodexSignedIn] = useState<boolean | null>(null);
+  // Claude's road.
+  const [claudeRoad, setClaudeRoad] = useState<{ signedIn: boolean; hasKey: boolean; choice: 'auto' | 'cli' | 'key'; road: 'cli' | 'key' } | null>(null);
+  useEffect(() => {
+    apiFetch('/api/models/claude-road').then((r) => (r.ok ? r.json() : null)).then((d) => { if (d && typeof d.road === 'string') setClaudeRoad(d); }).catch(() => {});
+  }, [savedKeys.anthropic]);
+  const pickClaudeRoad = (road: 'cli' | 'key') => {
+    apiFetch('/api/models/claude-road', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ road }) })
+      .then((r) => (r.ok ? r.json() : null)).then((d) => { if (d && typeof d.road === 'string') setClaudeRoad(d); }).catch(() => {});
+  };
 
   async function loadProviders() {
     try {
@@ -289,6 +298,43 @@ export function ProvidersApp({ onClose, themeConfig, themeMode, embedded }: Prov
               codex program itself.
             </p>
           </div>
+
+          {/* Claude: which road it runs on */}
+          {claudeRoad && (
+            <div className={cn('rounded-2xl border p-3 backdrop-blur-md mb-3', colors.panelBg, colors.panelBorder)}>
+              <div className="flex items-center justify-between mb-2">
+                <span className={cn('text-sm font-semibold', colors.textMain)}>Claude</span>
+                <span className="rounded-[var(--shape-control)] px-2 py-0.5 text-[10px] font-semibold" style={{ background: `${colors.accent}26`, color: colors.accentInk }}>
+                  {claudeRoad.road === 'key' ? 'On your Anthropic key' : claudeRoad.signedIn ? 'On Claude Code' : 'Not set up'}
+                </span>
+              </div>
+              {claudeRoad.signedIn && claudeRoad.hasKey ? (
+                <>
+                  <p className={cn('text-[11px] leading-relaxed mb-2', colors.textMuted)}>
+                    You have both, so pick where Claude runs. Claude Code uses its own sign-in and your plan; your Anthropic key bills the key. The model list stays the same either way.
+                  </p>
+                  <div className="flex gap-2">
+                    {(['cli', 'key'] as const).map((r) => (
+                      <button key={r} onClick={() => pickClaudeRoad(r)} aria-pressed={claudeRoad.road === r}
+                        className={cn('flex-1 rounded-[var(--shape-control)] border px-3 py-2 text-xs', claudeRoad.road === r ? 'border-transparent' : cn(colors.panelBorder, colors.textMuted))}
+                        style={claudeRoad.road === r ? { background: 'var(--aerie-selected-fill)', color: 'var(--aerie-on-accent)' } : undefined}>
+                        {r === 'cli' ? 'Claude Code' : 'Anthropic key'}
+                      </button>
+                    ))}
+                  </div>
+                  <p className={cn('text-[11px] leading-relaxed mt-2', colors.textMuted)}>After switching, pick the model again in the model picker so the house moves over.</p>
+                </>
+              ) : (
+                <p className={cn('text-[11px] leading-relaxed', colors.textMuted)}>
+                  {claudeRoad.signedIn
+                    ? 'Claude runs on Claude Code, with its own sign-in and your plan. Add an Anthropic key below if you would rather run it on a key.'
+                    : claudeRoad.hasKey
+                      ? 'Claude runs on your Anthropic key below, billed to it. Signing in to Claude Code on the computer the house runs on adds the other road.'
+                      : 'Sign in to Claude Code on the computer the house runs on, or add an Anthropic key below, and Claude appears in the model picker.'}
+                </p>
+              )}
+            </div>
+          )}
 
           {/* All providers in one panel */}
           <div className={cn('rounded-2xl border p-3 backdrop-blur-md', colors.panelBg, colors.panelBorder)}>

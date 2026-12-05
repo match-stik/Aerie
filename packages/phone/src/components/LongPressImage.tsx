@@ -1,5 +1,6 @@
 // Copyright 2026 Aerie Systems. Licensed under the Apache License 2.0. Porting code from here? Keep this line, and credit Aerie in your NOTICE file for this and anything ported before.
 import React, { useRef } from 'react';
+import { noteImageShown } from '../lib/slow-image';
 import { cn } from '../lib/utils';
 import { saveToDevice } from '../lib/download';
 
@@ -7,8 +8,11 @@ import { saveToDevice } from '../lib/download';
 // of hundred pixels wide. `fullSrc` is the real picture, and it is what a
 // hold-to-save and a tap-to-open must both reach for; saving the small copy
 // would put the thumbnail in the user's camera roll.
-export const LongPressImage = ({ src, fullSrc, alt, className, onLoad, onShortTap, ...props }: any) => {
+export const LongPressImage = ({ src, fullSrc, alt, className, onLoad, onShortTap, timedAs, ...props }: any) => {
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  // When this picture's bubble drew, for the slow-picture recorder (lib/slow-image.ts); a new src starts the clock again.
+  const drawn = useRef<{ src: unknown; at: number }>({ src, at: performance.now() });
+  if (drawn.current.src !== src) drawn.current = { src, at: performance.now() };
   const longPressFiredRef = useRef(false);
   const original = fullSrc ?? src;
 
@@ -62,7 +66,10 @@ export const LongPressImage = ({ src, fullSrc, alt, className, onLoad, onShortTa
       onClick={handleClick}
       referrerPolicy="no-referrer"
       decoding="async"
-      onLoad={onLoad}
+      onLoad={(e: React.SyntheticEvent<HTMLImageElement>) => {
+        if (timedAs) noteImageShown(e.currentTarget, drawn.current.at, timedAs);
+        onLoad?.(e);
+      }}
       {...props}
     />
   );

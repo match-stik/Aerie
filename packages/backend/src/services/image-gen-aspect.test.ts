@@ -49,12 +49,16 @@ const phoneSource = readFileSync(
 // bug — which is a test that only ever catches the fault it was written for.
 // Nine other ratios could go missing under it. Compare the whole set.
 test('the phone offers exactly the ratios the backend can render', () => {
-  const backendKeys = [...backendSource.matchAll(/^\s*'?([\w:]+)'?: \{ guidance:/gm)].map((m) => m[1]).sort();
+  // square, portrait and landscape stay in SIZE_MAP so the bells and old
+  // pictures keep working, but they are 1:1, 2:3 and 3:2 under other names and
+  // are no longer buttons.
+  const legacyWords = new Set(['square', 'portrait', 'landscape']);
+  const backendKeys = [...backendSource.matchAll(/^\s*'?([\w:]+)'?: \{ guidance:/gm)].map((m) => m[1]).filter((k) => !legacyWords.has(k)).sort();
   // 'custom' is a phone-side affordance — the user types their own dimensions — and
   // has no SIZE_MAP row by design.
   const phoneKeys = [...phoneSource.matchAll(/value: '([\w:]+)'/g)]
     .map((m) => m[1]).filter((k) => k !== 'custom').sort();
-  assert.ok(backendKeys.length >= 12, `only found ${backendKeys.length} ratios in SIZE_MAP — the reader is broken, not the list`);
+  assert.ok(backendKeys.length >= 11, `only found ${backendKeys.length} ratios in SIZE_MAP — the reader is broken, not the list`);
   assert.deepEqual(
     phoneKeys, backendKeys,
     'the picker and the renderer have drifted: a ratio is selectable and unrenderable, or renderable and unreachable',

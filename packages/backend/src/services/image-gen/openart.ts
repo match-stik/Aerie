@@ -26,7 +26,7 @@ function openartMode(media: 'image' | 'video', model: string, hasRefs: boolean):
   return OPENART_NO_ELEMENT.has(model) ? 'image2video' : 'element2video';
 }
 
-function contentTypeFor(file: string): string {
+export function contentTypeFor(file: string): string {
   const ext = extname(file).toLowerCase();
   if (ext === '.jpg' || ext === '.jpeg') return 'image/jpeg';
   if (ext === '.webp') return 'image/webp';
@@ -85,7 +85,7 @@ async function openartAuth(): Promise<{ url: string; token: string }> {
 }
 
 /** One MCP tools/call round-trip; returns the joined text content. */
-async function openartCall(name: string, args: Record<string, unknown>): Promise<string> {
+export async function openartCall(name: string, args: Record<string, unknown>): Promise<string> {
   const { url, token } = await openartAuth();
   const resp = await fetch(url, {
     method: 'POST',
@@ -123,7 +123,7 @@ export async function openartAccountText(): Promise<string> {
 }
 
 /** Tool replies mix a JSON payload with prose instructions; dig the JSON out. */
-function parseFirstJson(text: string): Record<string, unknown> | null {
+export function parseFirstJson(text: string): Record<string, unknown> | null {
   try { return JSON.parse(text); } catch { /* fall through to per-line */ }
   for (const line of text.split('\n')) {
     const t = line.trim();
@@ -192,6 +192,277 @@ function collectFormProps(form: Record<string, unknown> | null, mode: string): {
   return { props, required };
 }
 
+// ─── What OpenArt offers, read off OpenArt itself ─────────────────────
+//
+// The picker used to be a list typed into the phone, with prices typed beside
+// it; in time it was missing about twenty models OpenArt offers and some
+// prices were four times too high. It is now read off openart_model_list, and
+// each model's own settings off its form, so a model OpenArt adds turns up on
+// its own and every price is OpenArt's.
+
+const STANDARD_MODES = new Set(['text2image', 'image2image', 'text2video', 'image2video', 'element2video']);
+
+export interface OpenArtCatalogEntry {
+  /** Picker key: media and id, since one model can paint both. */
+  key: string;
+  id: string;
+  media: 'image' | 'video';
+  name: string;
+  description: string;
+  /** The cheapest of its modes at the default settings, in credits. */
+  credits: number | null;
+  modes: string[];
+}
+
+let catalogCache: { at: number; list: OpenArtCatalogEntry[] } | null = null;
+
+/** Turn openart_model_list's answer into one entry per model and media. */
+export function parseOpenArtCatalog(body: Record<string, unknown> | null): OpenArtCatalogEntry[] {
+  const out: OpenArtCatalogEntry[] = [];
+  const models = Array.isArray(body?.models) ? body!.models as Array<Record<string, unknown>> : [];
+  for (const m of models) {
+    if (typeof m.id !== 'string') continue;
+    const modesByMedia = (m.modes ?? {}) as Record<string, Array<{ mode?: string; totalCredits?: number }>>;
+    for (const media of ['image', 'video'] as const) {
+      const modes = (modesByMedia[media] ?? []).filter((x) => typeof x.mode === 'string' && STANDARD_MODES.has(x.mode));
+      if (!modes.length) continue;
+      const prices = modes.map((x) => x.totalCredits).filter((n): n is number => typeof n === 'number');
+      out.push({
+        key: `${media}:${m.id}`,
+        id: m.id,
+        media,
+        name: typeof m.displayName === 'string' ? m.displayName : m.id,
+        description: typeof m.description === 'string' ? m.description : '',
+        credits: prices.length ? Math.min(...prices) : null,
+        modes: modes.map((x) => x.mode!),
+      });
+    }
+  }
+  return out;
+}
+
+/** OpenArt's live model list, cached ten minutes. */
+export async function openartCatalog(): Promise<OpenArtCatalogEntry[]> {
+  if (catalogCache && Date.now() - catalogCache.at < 10 * 60_000) return catalogCache.list;
+  const list = parseOpenArtCatalog(parseFirstJson(await openartCall('openart_model_list', {})));
+  if (!list.length) throw new ImageGenError('OpenArt answered with no models.');
+  catalogCache = { at: Date.now(), list };
+  return list;
+}
+
+/** The mode a request runs in, from the modes the model actually has. The
+ *  typed sets above are the answer only when the catalog cannot be read. */
+export function pickOpenArtMode(modes: string[] | null, media: 'image' | 'video', model: string, hasRefs: boolean): string {
+  if (!modes?.length) return openartMode(media, model, hasRefs);
+  const has = (m: string) => modes.includes(m);
+  if (media === 'image') return hasRefs && has('image2image') ? 'image2image' : has('text2image') ? 'text2image' : 'image2image';
+  if (hasRefs) return has('element2video') ? 'element2video' : has('image2video') ? 'image2video' : 'text2video';
+  return has('text2video') ? 'text2video' : 'image2video';
+}
+
+async function catalogModes(model: string, media: 'image' | 'video'): Promise<string[] | null> {
+  try {
+    return (await openartCatalog()).find((e) => e.id === model && e.media === media)?.modes ?? null;
+  } catch { return null; }
+}
+
+/** Form fields the house fills itself, so they are never shown as settings. */
+const SETTING_SKIP = new Set([
+  'prompt', 'visualReferences', 'startFrame', 'endFrame', 'imageCount', 'videoCount',
+  'aspectRatio', 'customWidth', 'customHeight', 'lockAspectRatio', 'outputCompression',
+  'outputFormat', 'seed', 'autoEnhancePrompt', 'negativePrompt', 'creationMode', 'multiShot',
+  // A series paints several pictures and the house keeps one, so it stays off.
+  'resultType', 'seriesAmount',
+]);
+
+const SETTING_LABELS: Record<string, string> = {
+  resolution: 'Resolution', resolutionTier: 'Resolution', quality: 'Quality',
+  duration: 'Length (seconds)', generateAudio: 'Sound', mode: 'Speed',
+  model_id: 'Version', thinking_level: 'Thinking', prompt_extend: 'Expand my words',
+  web_search: 'Web search', image_search: 'Image search',
+};
+
+export interface OpenArtSetting {
+  name: string;
+  label: string;
+  kind: 'choice' | 'toggle' | 'number';
+  options?: string[];
+  min?: number;
+  max?: number;
+  default?: string | number | boolean;
+}
+
+/** The settings a form offers that are left to choose. */
+export function formSettings(props: Record<string, Record<string, unknown>>, skip: Set<string> = SETTING_SKIP): OpenArtSetting[] {
+  const out: OpenArtSetting[] = [];
+  for (const [name, schema] of Object.entries(props)) {
+    if (skip.has(name) || schema.const !== undefined) continue;
+    const label = SETTING_LABELS[name] ?? name.replace(/_/g, ' ').replace(/([a-z])([A-Z])/g, '$1 $2').replace(/^./, (c) => c.toUpperCase());
+    const dflt = schema.default as string | number | boolean | undefined;
+    if (Array.isArray(schema.enum) && schema.enum.length > 1) {
+      out.push({ name, label, kind: 'choice', options: schema.enum.map((o) => String(o)), ...(dflt !== undefined ? { default: dflt } : {}) });
+    } else if (schema.type === 'boolean') {
+      out.push({ name, label, kind: 'toggle', ...(dflt !== undefined ? { default: dflt } : {}) });
+    } else if ((schema.type === 'integer' || schema.type === 'number') && typeof schema.minimum === 'number' && typeof schema.maximum === 'number' && schema.maximum - schema.minimum <= 60) {
+      out.push({ name, label, kind: 'number', min: schema.minimum, max: schema.maximum, ...(dflt !== undefined ? { default: dflt } : {}) });
+    }
+  }
+  return out;
+}
+
+/** Keep only what the form takes, in the type it takes it. Anything else is
+ *  dropped rather than sent, so a stale pick can never fail a picture. */
+export function cleanSettings(props: Record<string, Record<string, unknown>>, raw: unknown, skip: Set<string> = SETTING_SKIP): Record<string, unknown> {
+  const out: Record<string, unknown> = {};
+  if (!raw || typeof raw !== 'object') return out;
+  const allowed = new Map(formSettings(props, skip).map((s) => [s.name, s]));
+  for (const [name, value] of Object.entries(raw as Record<string, unknown>)) {
+    const setting = allowed.get(name);
+    if (!setting) continue;
+    if (setting.kind === 'choice') {
+      const match = (props[name].enum as unknown[]).find((o) => String(o) === String(value));
+      if (match !== undefined) out[name] = match;
+    } else if (setting.kind === 'toggle') {
+      if (typeof value === 'boolean') out[name] = value;
+    } else {
+      const n = Number(value);
+      if (Number.isInteger(n) && n >= setting.min! && n <= setting.max!) out[name] = n;
+    }
+  }
+  return out;
+}
+
+const formCache = new Map<string, { at: number; form: Record<string, unknown> | null }>();
+async function openartForm(model: string, mode: string): Promise<Record<string, unknown> | null> {
+  const key = `${model}|${mode}`;
+  const hit = formCache.get(key);
+  if (hit && Date.now() - hit.at < 10 * 60_000) return hit.form;
+  const form = parseFirstJson(await openartCall('openart_model_form_get', { model, mode }));
+  formCache.set(key, { at: Date.now(), form });
+  return form;
+}
+
+export interface OpenArtOptions {
+  model: string;
+  media: 'image' | 'video';
+  mode: string;
+  /** The shapes this model paints, in OpenArt's order. */
+  aspectRatios: string[];
+  settings: OpenArtSetting[];
+  /** How many reference pictures one request can carry. */
+  maxRefs: number | null;
+}
+
+/** What one model offers for the request being set up. */
+export async function openartOptions(model: string, media: 'image' | 'video', hasRefs: boolean): Promise<OpenArtOptions> {
+  const mode = pickOpenArtMode(await catalogModes(model, media), media, model, hasRefs);
+  const { props } = collectFormProps(await openartForm(model, mode), mode);
+  const ratios = Array.isArray(props.aspectRatio?.enum)
+    ? (props.aspectRatio.enum as unknown[]).filter((r): r is string => typeof r === 'string' && /^\d+:\d+$/.test(r))
+    : [];
+  const refs = props.visualReferences as { maxItems?: number } | undefined;
+  return { model, media, mode, aspectRatios: ratios, settings: formSettings(props), maxRefs: typeof refs?.maxItems === 'number' ? refs.maxItems : null };
+}
+
+/** OpenArt's price for one exact request, or null when it would not say. */
+export async function openartQuote(model: string, mode: string, params: Record<string, unknown>): Promise<number | null> {
+  try {
+    const body = parseFirstJson(await openartCall('openart_model_cost', { model, mode, params }));
+    const item = Array.isArray(body?.items) ? (body!.items as Array<{ totalCredits?: unknown }>)[0] : undefined;
+    return typeof item?.totalCredits === 'number' ? item.totalCredits : null;
+  } catch { return null; }
+}
+
+/** The price, and if OpenArt will not price it with references in (video
+ *  element modes check reference metadata a quote cannot have), the price
+ *  without them, said as such. */
+export async function openartQuoteWithRefs(model: string, mode: string, params: Record<string, unknown>): Promise<{ credits: number | null; refsCounted: boolean }> {
+  const full = await openartQuote(model, mode, params);
+  if (full !== null || (!params.visualReferences && !params.startFrame)) return { credits: full, refsCounted: full !== null };
+  const { visualReferences: _v, startFrame: _s, ...bare } = params;
+  return { credits: await openartQuote(model, mode, bare), refsCounted: false };
+}
+
+/** How many reference pictures a form takes, or null when it sets no limit. */
+export function referenceLimit(props: Record<string, Record<string, unknown>>): number | null {
+  const max = (props.visualReferences as { maxItems?: unknown } | undefined)?.maxItems;
+  return typeof max === 'number' && max > 0 ? max : null;
+}
+
+/** Keep at most `limit` references, one per person first, in the order they
+ *  were picked, then each person's second while there is room. */
+export function fitReferences<T extends { label: string | null }>(refs: T[], limit: number | null): T[] {
+  if (limit === null || refs.length <= limit) return refs;
+  const groups: T[][] = [];
+  const byLabel = new Map<string, T[]>();
+  for (const r of refs) {
+    const key = r.label ?? `__${groups.length}`;
+    let g = byLabel.get(key);
+    if (!g) { g = []; byLabel.set(key, g); groups.push(g); }
+    g.push(r);
+  }
+  const out: T[] = [];
+  for (let round = 0; out.length < limit; round++) {
+    let added = false;
+    for (const g of groups) {
+      if (out.length >= limit) break;
+      if (g[round]) { out.push(g[round]); added = true; }
+    }
+    if (!added) break;
+  }
+  return out;
+}
+
+/** What a quote can say about one reference picture without uploading it. */
+export interface QuoteRefDetail { format?: string; width?: number; height?: number; fileSizeBytes?: number }
+
+/** Stand-in references for a quote made before anything is uploaded. The
+ *  price depends on the pictures' size as well as their count,
+ *  so each stand-in carries its picture's format, size and bytes when known. */
+export function quoteReferences(count: number, details: Array<QuoteRefDetail | null> = []): Array<Record<string, unknown>> {
+  return Array.from({ length: count }, (_, i) => {
+    const ref: Record<string, unknown> = { type: 'image', id: `quote-${i}`, url: `https://openart.ai/quote-${i}.png`, label: `reference ${i + 1}` };
+    const d = details[i];
+    if (d && d.width && d.height) {
+      ref.metadata = {
+        media_type: 'image',
+        ...(d.format ? { format: d.format } : {}),
+        width: d.width, height: d.height,
+        ...(d.fileSizeBytes ? { file_size_bytes: d.fileSizeBytes } : {}),
+      };
+    }
+    return ref;
+  });
+}
+
+/** The params a request sends, minus its references: words, shape, settings. */
+function baseParams(props: Record<string, Record<string, unknown>>, prompt: string, apiSize: string, size: string | undefined, settings: unknown): Record<string, unknown> {
+  const params: Record<string, unknown> = { prompt };
+  if (props.imageCount) params.imageCount = 1;
+  if (props.videoCount) params.videoCount = 1;
+  if (props.aspectRatio) {
+    const exact = typeof size === 'string' && Array.isArray(props.aspectRatio.enum) && props.aspectRatio.enum.includes(size) ? size : null;
+    params.aspectRatio = exact ?? closestAspect(props.aspectRatio.enum, apiSize);
+  }
+  Object.assign(params, cleanSettings(props, settings));
+  return params;
+}
+
+/** The price of a request set up but not painted, references counted. */
+export async function openartQuoteFor(input: { model: string; media: 'image' | 'video'; size?: string; customWidth?: number; customHeight?: number; settings?: unknown; refCount: number; refDetails?: Array<QuoteRefDetail | null> }): Promise<{ credits: number | null; refsCounted: boolean; mode: string; params: Record<string, unknown> }> {
+  const mode = pickOpenArtMode(await catalogModes(input.model, input.media), input.media, input.model, input.refCount > 0);
+  const { props } = collectFormProps(await openartForm(input.model, mode), mode);
+  const { apiSize } = resolveSize({ prompt: '', size: input.size, customWidth: input.customWidth, customHeight: input.customHeight });
+  const params = baseParams(props, 'quote', apiSize, input.size, input.settings);
+  const limit = referenceLimit(props);
+  const refCount = limit === null ? input.refCount : Math.min(input.refCount, limit);
+  if (refCount > 0) {
+    if (props.visualReferences) params.visualReferences = quoteReferences(refCount, input.refDetails ?? []);
+    if (props.startFrame) params.startFrame = quoteReferences(1, input.refDetails ?? [])[0];
+  }
+  return { ...(await openartQuoteWithRefs(input.model, mode, params)), mode, params };
+}
+
 /** Pick the enum aspect ratio closest to the requested pixel size. */
 export function closestAspect(options: unknown, apiSize: string): string {
   const opts = Array.isArray(options) ? options.filter((o): o is string => typeof o === 'string') : [];
@@ -220,13 +491,21 @@ export async function generateViaOpenArt(input: GenerateInput): Promise<Generate
   // Seedance treat one person as two visual elements (and sometimes reject
   // visualRef outright); it also let I2V models choose the weaker likeness as
   // their opening frame.
-  const labelled = await resolveLabelledRefs(input, media === 'video' ? 1 : MAX_REFS_PER_SUBJECT);
-  const refs = labelled.map((r) => r.path);
-  if (OPENART_I2V_ONLY.has(model) && refs.length === 0) {
+  const allLabelled = await resolveLabelledRefs(input, media === 'video' ? 1 : MAX_REFS_PER_SUBJECT);
+  if (OPENART_I2V_ONLY.has(model) && allLabelled.length === 0) {
     throw new ImageGenError(`${model} is image-to-video only — select at least one reference subject.`);
   }
-  const mode = openartMode(media, model, refs.length > 0);
+  const mode = pickOpenArtMode(await catalogModes(model, media), media, model, allLabelled.length > 0);
   const { apiSize } = resolveSize(input);
+  const form = await openartForm(model, mode);
+  const { props, required } = collectFormProps(form, mode);
+  // A model takes only so many reference pictures (Grok 3, Ideogram 5), and
+  // four people at two pictures each is eight, which OpenArt refuses outright
+  //. One picture per
+  // person goes first so every face gets in, the second of each only while
+  // there is room.
+  const labelled = fitReferences(allLabelled, referenceLimit(props));
+  const refs = labelled.map((r) => r.path);
 
   // Upload each reference ourselves: sign, PUT the bytes, keep the handle.
   const visualReferences: Array<Record<string, unknown>> = [];
@@ -272,12 +551,9 @@ export async function generateViaOpenArt(input: GenerateInput): Promise<Generate
     visualReferences.push(visualReference);
   }
 
-  // Ask the form what this model/mode takes and fill it deterministically.
-  const form = parseFirstJson(await openartCall('openart_model_form_get', { model, mode }));
-  const { props, required } = collectFormProps(form, mode);
-  const params: Record<string, unknown> = { prompt: openartPrompt(input.prompt, media, labelled.map((r) => r.label), input.subjects) };
-  if (props.imageCount) params.imageCount = 1;
-  if (props.aspectRatio) params.aspectRatio = closestAspect(props.aspectRatio.enum, apiSize);
+  // The form, read above, says what this model/mode takes; fill it deterministically.
+  const params = baseParams(props, openartPrompt(input.prompt, media, labelled.map((r) => r.label), input.subjects), apiSize, input.size, input.openartSettings);
+  const chosen = cleanSettings(props, input.openartSettings);
   if (props.visualReferences) {
     if (visualReferences.length) params.visualReferences = visualReferences;
     else if (required.has('visualReferences')) params.visualReferences = [];
@@ -296,6 +572,11 @@ export async function generateViaOpenArt(input: GenerateInput): Promise<Generate
     else if ('const' in schema) params[name] = schema.const;
     else if (Array.isArray(schema.enum) && schema.enum.length) params[name] = schema.enum[0];
   }
+
+  // The price of exactly this request, references included, asked before it
+  // is sent; a quote OpenArt will not give leaves the picture unpriced
+  // rather than stopping it.
+  const { credits } = await openartQuoteWithRefs(model, mode, params);
 
   const timeoutMs = media === 'video' ? 900_000 : 480_000;
   const genText = await openartCall(
@@ -348,6 +629,8 @@ export async function generateViaOpenArt(input: GenerateInput): Promise<Generate
     mediaType: media,
     durationMs: Date.now() - start,
     costUsd: 0,
+    ...(credits !== null ? { spent: { amount: credits, unit: 'credits' as const } } : {}),
+    ...(Object.keys(chosen).length ? { settings: chosen } : {}),
   };
 }
 

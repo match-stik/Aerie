@@ -296,8 +296,11 @@ have access to works. Aerie ships with none chosen, so the Archivist simply wait
 
 Open the **Memory** app and expand **Archivist settings**, just under the status banner:
 
-- **Provider** — `Anthropic`, `Groq`, `OpenAI`, `OpenRouter` or `Ollama Cloud`. Each
-  needs its own key in the Providers tab.
+- **Provider** — `Claude, on your Claude plan` or `Codex, on your ChatGPT plan` if you
+  have no API key: they use the same sign-in your companion's lane uses (Claude Code's
+  own, or `codex login`), through the real program, and draw from that plan's limits.
+  Or `Anthropic`, `Groq`, `OpenAI`, `OpenRouter` or `Ollama Cloud`, each with its own
+  key in the Providers tab.
 - **Model** — e.g. `claude-haiku-5-5` for Anthropic. A small, cheap model does this
   job well.
 - **Effort** and **Thinking** — how hard it reasons about each sweep.
@@ -312,14 +315,16 @@ If the Memory app shows the Archivist as *needs attention* with a 401, it has no
 usable credentials for the provider it is set to: add that provider's key in the
 Providers tab, or pick a provider you already have access to.
 
-Note what each provider costs. Every provider in the list is a metered API key,
-billed per token and separate from any subscription you sign the companions'
-own lanes into. An Archivist sweep is not a small request, and draining a
-long backlog is many of them, so pick deliberately.
+Note what each provider costs. The two plan roads spend the same plan your
+companion's lane does, so sweeps count against its limits; Anthropic's help pages say
+the Agent SDK signed in with a Claude plan draws from the plan's normal limits. The
+key providers are metered, billed per token to the key. An Archivist sweep is not a
+small request, and draining a long backlog is many of them, so pick deliberately.
 
 The Archivist is off until you pick a provider and a model; there is no default.
-For an install with an Anthropic key, pick `Anthropic` with a small model such as
-`claude-haiku-5-5`; a small model keeps each sweep cheap.
+With only a Claude plan, pick `Claude, on your Claude plan` with `claude-haiku-5-5`.
+With an Anthropic key, pick `Anthropic` with the same small model; a Claude Max plan's
+monthly API credits cover a key once the plan is linked to a Console organization.
 
 ## Troubleshooting
 

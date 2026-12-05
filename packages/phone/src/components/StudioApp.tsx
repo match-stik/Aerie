@@ -30,26 +30,40 @@ import {
 } from './studio';
 import { RecentGalleryRail } from './studio/RecentGalleryRail';
 import { StudioGalleryView } from './studio/StudioGalleryView';
+import { VideoToolsSheet } from './studio/VideoToolsSheet';
 import { ZoomableImage } from './ZoomableImage';
 import { FlipArrows, useFlip } from './studio/ViewerFlip';
 
 export function StudioApp({ onClose, themeConfig, themeMode }: StudioAppProps) {
   const colors = themeConfig[themeMode];
   const [section, setSection] = useState<StudioSection>('create');
+  // The file OpenArt's video tools are open on, if any.
+  const [toolsFor, setToolsFor] = useState<GeneratedImage | null>(null);
   // The Stop sits on the queue row that is painting, theirs.
   const [stopping, setStopping] = useState<Set<string>>(() => new Set());
   const stopJob = useCallback(async (id: string) => {
     setStopping((prev) => new Set(prev).add(id));
-    try { await apiFetch(`/api/studio/jobs/${encodeURIComponent(id)}/cancel`, { method: 'POST' }); } catch { /* the next poll shows the truth */ }
+    try {
+      const res = await apiFetch(`/api/studio/jobs/${encodeURIComponent(id)}/cancel`, { method: 'POST' });
+      const body = await res.json().catch(() => null);
+      if (body?.reason === 'painter-cannot-stop') {
+        setStopping((prev) => { const n = new Set(prev); n.delete(id); return n; });
+        setUnstoppable((prev) => new Set(prev).add(id));
+      }
+    } catch { /* the next poll shows the truth */ }
   }, []);
+  // Jobs already in OpenArt's hands: they finish and charge either way, so the row says so instead of Stop.
+  const [unstoppable, setUnstoppable] = useState<Set<string>>(() => new Set());
 
   const {
     backend, setBackend, backendStatus, windowWarning,
-    drawers, selectedSubjects,
+    drawers, selectedSubjects, refPicks, setRefPicks,
     viewMode, setViewMode,
     codexModel, setCodexModel,
     openartModel, setOpenartModel,
     size, setSize,
+    painter,
+    setGenerating,
     customWidth, setCustomWidth,
     customHeight, setCustomHeight,
     prompt, setPrompt,
@@ -58,6 +72,8 @@ export function StudioApp({ onClose, themeConfig, themeMode }: StudioAppProps) {
     showDirectivePicker, setShowDirectivePicker,
     generating,
     activeJobs,
+    failedJobs,
+    clearFailed,
     enhancing,
     error,
     currentImage, setCurrentImage,
@@ -93,6 +109,7 @@ export function StudioApp({ onClose, themeConfig, themeMode }: StudioAppProps) {
     handleEnhance,
     handleDownload,
     selectFromHistory,
+    reuseSetupFrom,
     onCropComplete,
     applyEdits,
     resetEditState,
@@ -127,7 +144,7 @@ export function StudioApp({ onClose, themeConfig, themeMode }: StudioAppProps) {
   };
 
   const usePrompt = useCallback((image: GeneratedImage, includeSetup: boolean) => {
-    if (includeSetup) selectFromHistory(image);
+    if (includeSetup) reuseSetupFrom(image);
     setPrompt(image.sourcePrompt ?? image.prompt ?? '');
     // New assets retain the selected style separately. Legacy assets contain
     // only the already-expanded prompt, so clearing style prevents duplication.
@@ -135,7 +152,7 @@ export function StudioApp({ onClose, themeConfig, themeMode }: StudioAppProps) {
     setViewMode('generate');
     setSection('create');
     focusPrompt();
-  }, [selectFromHistory, setPrompt, setSelectedStyle, setViewMode]);
+  }, [reuseSetupFrom, setPrompt, setSelectedStyle, setViewMode]);
 
   const changeSection = (next: StudioSection) => {
     setViewMode('generate');
@@ -350,6 +367,8 @@ export function StudioApp({ onClose, themeConfig, themeMode }: StudioAppProps) {
             setCustomHeight={setCustomHeight}
             drawers={drawers}
             selectedSubjects={selectedSubjects}
+            refPicks={refPicks}
+            setRefPicks={setRefPicks}
             toggleSubject={toggleSubject}
             showSubjects={showSubjects}
             setShowSubjects={setShowSubjects}
@@ -368,6 +387,7 @@ export function StudioApp({ onClose, themeConfig, themeMode }: StudioAppProps) {
             enhancing={enhancing}
             handleEnhance={handleEnhance}
             error={error}
+            painter={painter}
           />
           <GenerationResults
             colors={colors}
@@ -377,7 +397,42 @@ export function StudioApp({ onClose, themeConfig, themeMode }: StudioAppProps) {
             setViewingImage={setViewingImage}
             handleDownload={handleDownload}
             setPrompt={setPrompt}
+            onOpenTools={setToolsFor}
           />
+          {toolsFor && (
+            <VideoToolsSheet
+              colors={colors}
+              image={toolsFor}
+              drawers={drawers}
+              onClose={() => setToolsFor(null)}
+              onStarted={() => setGenerating(true)}
+            />
+          )}
+          {failedJobs.length > 0 && (
+            <div className={cn("p-3 rounded-2xl border backdrop-blur-md", colors.panelBg, colors.panelBorder)}>
+              <div className="flex items-center justify-between mb-2">
+                <label className={cn("text-xs font-medium uppercase tracking-wide", colors.textMuted)}>
+                  Didn't paint ({failedJobs.length})
+                </label>
+                <button
+                  type="button"
+                  onClick={() => clearFailed(failedJobs.map((j) => j.id))}
+                  className="rounded-[var(--shape-chip)] border px-2 py-0.5 text-[11px] font-medium"
+                  style={{ borderColor: 'color-mix(in srgb, var(--aerie-accent) 40%, transparent)', color: 'var(--aerie-accent-ink)' }}
+                >
+                  Clear
+                </button>
+              </div>
+              <div className="space-y-1.5">
+                {failedJobs.map((job) => (
+                  <div key={job.id} className="px-2 py-1.5 rounded-lg text-xs" style={{ backgroundColor: 'rgba(0,0,0,0.1)' }}>
+                    <div className={cn("truncate", colors.textMain)} title={job.prompt}>{job.prompt.slice(0, 60)}{job.prompt.length > 60 ? '...' : ''}</div>
+                    <div className={cn("text-[11px]", colors.textMuted)}>{job.model ? `${job.model} · ` : ''}{job.reason}</div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
           {activeJobs.length > 0 && (
             <div className={cn("p-3 rounded-2xl border backdrop-blur-md", colors.panelBg, colors.panelBorder)}>
               <label className={cn("text-xs font-medium uppercase tracking-wide mb-2 block", colors.textMuted)}>
@@ -400,7 +455,9 @@ export function StudioApp({ onClose, themeConfig, themeMode }: StudioAppProps) {
                     <span className={cn("truncate max-w-[120px]", colors.textMuted)} title={job.prompt}>
                       {job.prompt.slice(0, 30)}{job.prompt.length > 30 ? '...' : ''}
                     </span>
-                    {job.status === 'running' && (
+                    {unstoppable.has(job.id) ? (
+                      <span className={cn('shrink-0 text-[11px]', colors.textMuted)}>already painting, it will still land</span>
+                    ) : (job.status === 'running' || job.status === 'pending') && (
                       <button
                         type="button"
                         onClick={() => { void stopJob(job.id); }}
@@ -408,7 +465,7 @@ export function StudioApp({ onClose, themeConfig, themeMode }: StudioAppProps) {
                         className="shrink-0 rounded-[var(--shape-chip)] border px-2 py-0.5 text-[11px] font-medium disabled:opacity-50"
                         style={{ borderColor: 'color-mix(in srgb, var(--aerie-accent) 40%, transparent)', color: 'var(--aerie-accent-ink)' }}
                       >
-                        {stopping.has(job.id) ? 'Stopping' : 'Stop'}
+                        {stopping.has(job.id) ? 'Stopping' : job.status === 'pending' ? 'Remove' : 'Stop'}
                       </button>
                     )}
                   </div>

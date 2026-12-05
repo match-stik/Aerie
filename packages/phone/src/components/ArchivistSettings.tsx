@@ -7,11 +7,13 @@ import { HouseSelect } from './HouseSelect';
 import { ComboInput } from './ComboInput';
 import type { PickOption } from './PickerSheet';
 
-// Who writes the memory blocks. Everything here rides the BYOK router and needs
-// its own key in the Providers tab. Codex left the list on Nov 29 2026: it ran
-// on the house's own ChatGPT login, which came out with the old Codex road. The hint that matters is which account each one
-// spends, so the placeholder model is listed alongside rather than buried.
+// Who writes the memory blocks, and which account each one spends, said in the label. The two plan roads come first
+//: most houses have a Claude or ChatGPT plan and no key, and a plan road
+// uses that house's own sign-in through the real program, never one the house holds. The rest ride the BYOK router
+// and need their own key in Providers.
 const PROVIDERS = [
+  { id: 'sdk', label: 'Claude — on your Claude plan (Claude Code sign-in)', model: 'claude-haiku-5-5' },
+  { id: 'codex', label: 'Codex — on your ChatGPT plan (codex login)', model: 'gpt-6.1-terra' },
   { id: 'anthropic', label: 'Anthropic — API key, metered', model: 'claude-haiku-5-5' },
   { id: 'groq', label: 'Groq — API key, metered', model: 'llama-3.3-70b-versatile' },
   { id: 'openai', label: 'OpenAI — API key, metered', model: 'gpt-4.1-mini' },
@@ -22,7 +24,9 @@ const PROVIDERS = [
 // Which of the house's model lists (GET /api/models) each provider here can
 // run. Groq has no list in the house yet, so its model is still typed.
 const MODEL_LISTS: Record<string, string[]> = {
-  anthropic: ['claude-cli'],
+  sdk: ['claude-cli', 'anthropic'],
+  codex: ['codex-cli'],
+  anthropic: ['claude-cli', 'anthropic'],
   openai: ['openai'],
   openrouter: ['openrouter'],
   ollama: ['ollama'],

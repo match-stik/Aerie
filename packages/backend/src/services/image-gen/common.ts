@@ -1,7 +1,7 @@
 // Copyright 2026 Aerie Systems. Licensed under the Apache License 2.0. Porting code from here? Keep this line, and credit Aerie in your NOTICE file for this and anything ported before.
 import { promises as fs } from 'fs';
 import { existsSync, readFileSync } from 'fs';
-import { join } from 'path';
+import { join, basename } from 'path';
 import crypto from 'crypto';
 import { type AttemptRecord } from '../image-fallback.js';
 import { ASPECT_RATIOS, GALLERY_DIR, REFS_DIR, SIZE_MAP, getImageGenSettings } from './settings.js';
@@ -12,6 +12,8 @@ export interface GenerateInput {
   sourcePrompt?: string;
   styleId?: string;
   subjects?: string[];
+  /** Which photos of a drawer to send, by filename, in the order picked. A drawer with no picks sends as before. */
+  refPicks?: Record<string, string[]>;
   size?: string;
   customWidth?: number;
   customHeight?: number;
@@ -20,6 +22,19 @@ export interface GenerateInput {
   codexModel?: string;
   openartModel?: string;
   openartMedia?: 'image' | 'video';
+  /** Picks from the model's own settings (resolution, quality, length,
+   *  sound...), checked against the model's form before they are sent. */
+  openartSettings?: Record<string, unknown>;
+  /** Run one of OpenArt's video tools on a gallery file instead of painting
+   *  (openart-tools.ts). Goes through the same queue as a picture. */
+  videoTool?: { tool: string; source: string; choices?: Record<string, unknown>; subjects?: string[] };
+}
+
+/** What a picture actually cost, in the painter's own money: the price OpenArt
+ *  quoted for the exact settings and references sent. */
+export interface Spent {
+  amount: number;
+  unit: 'credits';
 }
 
 export interface GenerateResult {
@@ -30,6 +45,10 @@ export interface GenerateResult {
   mediaType?: 'image' | 'video';
   durationMs: number;
   costUsd: number;
+  /** The painter's own price for this picture, when the painter told us. */
+  spent?: Spent;
+  /** The model settings the picture was painted with, as sent. */
+  settings?: Record<string, unknown>;
   /** Backends that refused before this one took it. Absent when the first one worked. */
   fellBackFrom?: AttemptRecord[];
 }
@@ -189,6 +208,7 @@ export function subjectBuildNotes(
 async function resolveSubjectRefs(
   subjects: string[] | undefined,
   maxPerSubject = MAX_REFS_PER_SUBJECT,
+  picks?: Record<string, string[]>,
 ): Promise<LabelledRef[]> {
   if (!subjects || subjects.length === 0) return [];
   const drawers = listDrawers();
@@ -200,7 +220,11 @@ async function resolveSubjectRefs(
       (d) => d.slug === slug || d.label.toLowerCase() === name || slugifyDrawer(d.label) === slug,
     );
     if (!match) continue;
-    for (const path of (await referencePaths(match.slug)).slice(0, maxPerSubject)) {
+    const all = await referencePaths(match.slug);
+    const chosen = (picks?.[match.slug] ?? [])
+      .map((name) => all.find((p) => basename(p) === name))
+      .filter((p): p is string => !!p);
+    for (const path of (chosen.length ? chosen : all).slice(0, maxPerSubject)) {
       out.push({ path, label: match.label });
     }
   }
@@ -211,7 +235,7 @@ export async function resolveLabelledRefs(
   input: GenerateInput,
   maxPerSubject = MAX_REFS_PER_SUBJECT,
 ): Promise<LabelledRef[]> {
-  const subjectRefs = await resolveSubjectRefs(input.subjects, maxPerSubject);
+  const subjectRefs = await resolveSubjectRefs(input.subjects, maxPerSubject, input.refPicks);
   const extra = (input.extraRefs ?? [])
     .filter((p) => p && existsSync(p))
     .slice(0, MAX_REFS_PER_SUBJECT)

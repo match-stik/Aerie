@@ -44,7 +44,7 @@ export function codexModelFromCache(row: CachedCodexModel, provider: 'codex' | '
   const contextWindow = typeof row.context_window === 'number' && row.context_window > 0 ? row.context_window : undefined;
   return {
     id,
-    name: provider === 'codex-cli' ? `${display} (Warm)` : display,
+    name: display,
     provider,
     tier: provider === 'codex-cli' ? 'included' : 'paid',
     supports_tools: true,

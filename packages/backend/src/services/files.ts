@@ -6,7 +6,7 @@ import { PROJECT_ROOT } from '../config.js';
 import { NAME_SIDECAR_EXT, displayFilename, isNameSidecar, safeDisplayName, isGenericUploadName } from './file-names.js';
 
 const FILES_DIR = join(PROJECT_ROOT, 'data/files');
-const MAX_FILE_SIZE = 10 * 1024 * 1024; // 10MB
+const MAX_FILE_SIZE = 95 * 1024 * 1024; // 95 MB: matches the upload door (routes/api/uploads.ts)
 
 const ALLOWED_TYPES: Record<string, string> = {
   'image/jpeg': '.jpg', 'image/png': '.png', 'image/gif': '.gif', 'image/webp': '.webp',

@@ -76,10 +76,10 @@ test('an extra arrives at the picker flagged as their person\'s own', () => {
   // to take it back off would make one typo permanent from their side.
   const dressed = asModelInfo(
     { id: 'gpt-5.7', name: 'GPT-5.7', contextLength: undefined },
-    { provider: 'codex-cli', tier: 'included', nameSuffix: ' (Warm)' },
+    { provider: 'codex-cli', tier: 'included', },
   );
   assert.equal(dressed.custom, true);
-  assert.equal(dressed.name, 'GPT-5.7 (Warm)');
+  assert.equal(dressed.name, 'GPT-5.7');
   assert.equal(dressed.provider, 'codex-cli');
 });
 
@@ -96,7 +96,7 @@ test('the warm Codex list carries exactly the ids of the stateless one', () => {
   assert.deepEqual(CODEX_CLI_MODELS.map(m => m.id), CODEX_MODELS.map(m => m.id));
   for (const model of CODEX_CLI_MODELS) {
     assert.equal(model.provider, 'codex-cli');
-    assert.ok(model.name.endsWith(' (Warm)'), `${model.name} should say it is the warm lane`);
+    assert.ok(!model.name.endsWith(' (Warm)'), `${model.name} carries no lane suffix: it is the only Codex lane`);
   }
 });
 

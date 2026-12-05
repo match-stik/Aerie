@@ -7,12 +7,53 @@ import { cn } from "../../lib/utils";
 import type { SettingsState } from './use-settings-state';
 import { askConfirm } from '../../lib/ask-confirm';
 import { ColorSwatch } from "../ColorSwatch";
+import { customPalette, customFromPalette } from "../../lib/custom-palette";
+import { PALETTES } from "../../lib/palettes";
+import { PALETTE_TILES } from "../../lib/theme";
+import { HouseSelect } from "../HouseSelect";
+import type { Palette } from "../../lib/palettes";
+
+type Mode = "light" | "dark";
+interface CustomField { key: string; label: string; hint: string; from: (p: Palette, mode: Mode) => string; optional?: boolean }
+const pick = (night: (p: Palette) => string, day: (p: Palette) => string) => (p: Palette, mode: Mode) => (mode === "dark" ? night(p) : day(p));
+
+/** The Custom builder's pieces, in the order you'd look for them, each named for where it shows. */
+const CUSTOM_SECTIONS: Array<{ title: string; optional: boolean; fields: CustomField[] }> = [
+  { title: "Page and cards", optional: false, fields: [
+    { key: "pageBg", label: "Page", hint: "Behind everything, where no wallpaper is showing.", from: pick((p) => p.night.deep, (p) => p.day.page) },
+    { key: "panelBg", label: "Cards", hint: "Every card and panel the words sit on.", from: pick((p) => p.night.surface, (p) => p.day.surface) },
+  ] },
+  { title: "Words", optional: false, fields: [
+    { key: "textMain", label: "Main words", hint: "Messages, titles and most text.", from: pick((p) => p.night.text, (p) => p.day.text) },
+    { key: "textMuted", label: "Quiet words", hint: "Times, hints and small labels.", from: pick((p) => p.night.muted, (p) => p.day.muted) },
+  ] },
+  { title: "Accent and selected tabs", optional: false, fields: [
+    { key: "accent", label: "Accent", hint: "Outlines, highlights, and where selected tabs and buttons start, top left. Words on them are fitted so they always read.", from: pick((p) => p.night.primary, (p) => p.day.primary) },
+    { key: "secondary", label: "Selected tabs, far end", hint: "Where selected tabs and buttons fade to. It also tints the card wash and the games.", from: pick((p) => p.night.secondary, (p) => p.day.secondary), optional: true },
+  ] },
+  { title: "App icons", optional: true, fields: [
+    { key: "tileInk", label: "Icons", hint: "The little pictures on your home screen and app drawer.", from: pick((p) => p.night.primary, (p) => p.day.primary) },
+    { key: "tileBg", label: "Icon tiles", hint: "The square behind each icon. Left alone it's a soft tint of the accent.", from: pick((p) => p.night.surface, (p) => p.day.surface) },
+  ] },
+  { title: "Your bubbles", optional: false, fields: [
+    { key: "userBubbleBg", label: "Your bubble", hint: "Where your bubble's color starts, top left.", from: pick((p) => p.night.bubbleUser[0], (p) => p.day.bubbleUser[0]) },
+    { key: "compBubbleBg", label: "Companion bubbles", hint: "Where ours start, top left.", from: pick((p) => p.night.bubbleComp?.[0] ?? p.night.surface, (p) => p.day.bubbleComp?.[0] ?? p.day.surface) },
+  ] },
+  { title: "Bubble gradients, washes and glow", optional: true, fields: [
+    { key: "userBubbleTo", label: "Your bubble, far end", hint: "Where your bubble fades to, bottom right. Same as its start for a solid bubble.", from: pick((p) => p.night.bubbleUser[1], (p) => p.day.bubbleUser[1]) },
+    { key: "compBubbleTo", label: "Companion bubbles, far end", hint: "Where ours fade to.", from: pick((p) => p.night.bubbleComp?.[1] ?? p.night.surface, (p) => p.day.bubbleComp?.[1] ?? p.day.surface) },
+    { key: "cardTint", label: "Card wash", hint: "The color each card's soft wash fades into, from the accent.", from: pick((p) => p.night.velvet ?? p.night.secondary, (p) => p.day.wash) },
+    { key: "glow", label: "Glow", hint: "The lit edge along cards and outlines, and glows in the games.", from: pick((p) => p.night.glow, (p) => p.day.soft.glow) },
+    { key: "spark", label: "Spark", hint: "Little bright highlights in the games.", from: pick((p) => p.night.spark, (p) => p.day.spark) },
+  ] },
+];
 
 export function ThemePane({ s }: { s: SettingsState }) {
   const { colors, shownNoteColors, handleColorSelect, isColorSelected, theme, onThemeChange, onClose } = s;
   const wornSaved = theme.id === "custom" ? (theme.savedThemes ?? []).find((t) => t.id === theme.savedThemeId) : undefined;
   const [themeName, setThemeName] = React.useState(wornSaved?.name ?? "");
   React.useEffect(() => { setThemeName(wornSaved?.name ?? ""); }, [wornSaved?.id]);
+  const customPal = React.useMemo(() => customPalette(theme.customColors as any), [theme.customColors]);
   return (
     <>
     {/* Appearance Mode */}
@@ -164,7 +205,7 @@ export function ThemePane({ s }: { s: SettingsState }) {
       >
         <div className="flex items-center justify-between">
           <h3 className={cn("micro-label", colors.accentText)}>
-            Custom Theme Builder ({theme.mode} mode)
+            Custom theme, {theme.mode === "dark" ? "Midnight" : "Daylight"}
           </h3>
           <div className="flex items-center gap-2">
             <button
@@ -174,28 +215,20 @@ export function ThemePane({ s }: { s: SettingsState }) {
                     light: {
                       pageBg: "#F4F4F5",
                       panelBg: "#FFFFFF",
-                      panelBorder: "#E4E4E7",
                       textMain: "#18181B",
                       textMuted: "#71717A",
                       userBubbleBg: "#A1A1AA99",
-                      userBubbleText: "#000000",
                       compBubbleBg: "#E4E4E799",
-                      compBubbleText: "#000000",
                       accent: "#18181B",
-                      accentText: "#18181B",
                     },
                     dark: {
                       pageBg: "#09090B",
                       panelBg: "#18181B",
-                      panelBorder: "#27272A",
                       textMain: "#FAFAFA",
                       textMuted: "#A1A1AA",
                       userBubbleBg: "#52525B99",
-                      userBubbleText: "#FFFFFF",
                       compBubbleBg: "#27272A99",
-                      compBubbleText: "#FFFFFF",
                       accent: "#FAFAFA",
-                      accentText: "#FAFAFA",
                     },
                   },
                 });
@@ -255,88 +288,75 @@ export function ThemePane({ s }: { s: SettingsState }) {
             </button>
           )}
         </div>
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-          {[
-            { key: "pageBg", label: "Page Background" },
-            { key: "panelBg", label: "Panel Background" },
-            { key: "panelBorder", label: "Panel Border" },
-            { key: "textMain", label: "Main Text" },
-            { key: "textMuted", label: "Muted Text" },
-            { key: "userBubbleBg", label: "User Bubble Background" },
-            { key: "userBubbleText", label: "User Bubble Text" },
-            {
-              key: "compBubbleBg",
-              label: "Companion Bubble Background",
-            },
-            { key: "compBubbleText", label: "Companion Bubble Text" },
-            { key: "accent", label: "Accent Background" },
-            { key: "accentText", label: "Accent Text Color" },
-          ].map(({ key, label }) => {
-            const currentColor =
-              theme.customColors?.[theme.mode]?.[key] || "#000000";
-            const isValidHex = /^#[0-9A-F]{6}$/i.test(currentColor);
-            const colorPickerValue = isValidHex
-              ? currentColor
-              : "#000000";
-
-            return (
-              <div
-                key={key}
-                className="flex items-center justify-between"
-              >
-                <span className={cn("text-xs", colors.textMain)}>
-                  {label}
-                </span>
-                <div className="flex items-center gap-2">
+        {/* Start from a palette that's close, then change only what you don't like. Both
+            sides come over, Midnight and Daylight, and the sticky notes go back to following the theme. */}
+        <div className="flex items-center gap-3">
+          <div className="min-w-0 flex-1">
+            <div className={cn("text-xs font-medium", colors.textMain)}>Start from</div>
+            <div className={cn("text-[11px] leading-snug", colors.textMuted)}>Copies every color of a palette into this one, day and night, so you only change what you don't like.</div>
+          </div>
+          <HouseSelect
+            aria-label="Start from a palette"
+            value=""
+            onChange={(e) => {
+              const p = PALETTES.find((x) => x.id === e.target.value);
+              if (!p) return;
+              void askConfirm(`Start from ${p.name}? This replaces the colors in Custom, both day and night.`, { yes: "Start from it", gentle: true }).then((yes) => {
+                if (yes) onThemeChange({ customColors: customFromPalette(p, PALETTE_TILES[p.id]) as any, stickyNoteColors: undefined });
+              });
+            }}
+            className={cn("max-w-[10rem] rounded-[var(--shape-control)] border px-3 py-1.5 text-xs", colors.panelBorder, colors.textMain)}
+          >
+            <option value="">Pick one</option>
+            {PALETTES.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
+          </HouseSelect>
+        </div>
+        {/* Every piece a built-in palette sets, by where you see it. A color you haven't set is drawn from
+            your other picks, the way the palettes do it, and shows as Drawn for you until you set it. */}
+        {CUSTOM_SECTIONS.map((section) => (
+          <div key={section.title} className="space-y-2">
+            <div className={cn("text-[11px] font-semibold uppercase tracking-wide", colors.textMuted)}>{section.title}</div>
+            {section.fields.map(({ key, label, hint, from, optional }) => {
+              const own = theme.customColors?.[theme.mode]?.[key];
+              const isOwn = typeof own === "string" && /^#[0-9A-F]{6}([0-9A-F]{2})?$/i.test(own);
+              const shown = from(customPal, theme.mode);
+              const setColor = (value: string | undefined) => {
+                const modeColors = { ...(theme.customColors?.[theme.mode] || {}) } as Record<string, string>;
+                if (value === undefined) delete modeColors[key]; else modeColors[key] = value;
+                const newColors = { light: {}, dark: {}, ...theme.customColors, [theme.mode]: modeColors };
+                onThemeChange({ customColors: newColors as any });
+              };
+              return (
+                <div key={key} className="flex items-center gap-3">
+                  <div className="min-w-0 flex-1">
+                    <div className={cn("text-xs font-medium", colors.textMain)}>{label}</div>
+                    <div className={cn("text-[11px] leading-snug", colors.textMuted)}>
+                      {hint}
+                      {!isOwn && <span className="opacity-80"> Drawn for you.</span>}
+                      {isOwn && (section.optional || optional) && (
+                        <button onClick={() => setColor(undefined)} className="ml-1 underline">Let it be drawn again</button>
+                      )}
+                    </div>
+                  </div>
                   <input
                     type="text"
-                    value={currentColor}
-                    onChange={(e) => {
-                      const newColors = {
-                        ...theme.customColors,
-                        [theme.mode]: {
-                          ...(theme.customColors?.[theme.mode] || {}),
-                          [key]: e.target.value,
-                        },
-                      };
-                      if (!newColors.light) newColors.light = {};
-                      if (!newColors.dark) newColors.dark = {};
-                      onThemeChange({
-                        customColors: newColors as any,
-                      });
-                    }}
-                    className={cn(
-                      "text-[10px] font-mono bg-transparent border-none w-16 focus:outline-none text-center",
-                      colors.textMuted,
-                      colors.panelBorder,
-                    )}
+                    value={isOwn ? own : shown}
+                    onChange={(e) => setColor(e.target.value)}
+                    className={cn("text-[10px] font-mono bg-transparent border-none w-16 focus:outline-none text-center", colors.textMuted)}
+                    aria-label={`${label} hex`}
                   />
                   <ColorSwatch
-                    value={colorPickerValue}
+                    value={isOwn ? own.slice(0, 7) : /^#[0-9A-F]{6}$/i.test(shown) ? shown : "#000000"}
                     label={label}
                     colors={colors}
-                    onChange={(hex) => {
-                      const newColors = {
-                        ...theme.customColors,
-                        [theme.mode]: {
-                          ...(theme.customColors?.[theme.mode] || {}),
-                          [key]: hex,
-                        },
-                      };
-                      // Ensure both modes exist
-                      if (!newColors.light) newColors.light = {};
-                      if (!newColors.dark) newColors.dark = {};
-                      onThemeChange({
-                        customColors: newColors as any,
-                      });
-                    }}
+                    onChange={(hex) => setColor(hex)}
                     className="w-8 h-8 rounded-lg"
                   />
                 </div>
-              </div>
-            );
-          })}
-        </div>
+              );
+            })}
+          </div>
+        ))}
       </section>
     )}
 

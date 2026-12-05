@@ -20,6 +20,7 @@ import {
 import { proposeEdit } from './memory-proposals.js';
 import type { AgentService } from './agent.js';
 import { extractViaClaudeSdk } from './archivist-sdk.js';
+import { extractViaCodexExec } from './archivist-codex.js';
 
 const MIN_MESSAGES = 8;
 const MAX_THREADS_PER_RUN = 3;
@@ -477,7 +478,7 @@ Output the JSON array of memory edit operations now.`;
   // the Agent SDK, which spawns the claude binary in print mode and bills
   // outside the subscription. Provider/model live in config so they can be
   // changed from the DB (agent.archivist_provider / agent.archivist_model).
-  // Codex is no longer a choice here (Nov 29 2026): it rode the house's own
+  // Codex is no longer a choice here: it rode the house's own
   // ChatGPT login, which came out with the old Codex road.
   const choice = archivistChoice(config.agent);
   if (!choice) throw new Error('no Archivist model chosen yet; pick one in the Memory app');
@@ -488,8 +489,8 @@ Output the JSON array of memory edit operations now.`;
   const systemPrompt = buildArchivistPrompt(userName, slugs, names);
   let raw: string;
   if (provider === 'sdk') {
-    // Backend-only on purpose — this provider is deliberately absent from the
-    // model picker. See archivist-sdk.ts for the billing question it carries.
+    // Claude on the house's own Claude plan: Anthropic's pages say the
+    // Agent SDK signed in with a plan draws from the plan's normal limits. See archivist-sdk.ts.
     const sdk = await extractViaClaudeSdk(systemPrompt, prompt, model);
     raw = sdk.text;
     mlog(
@@ -498,9 +499,8 @@ Output the JSON array of memory edit operations now.`;
       (sdk.usage ? ` — usage ${JSON.stringify(sdk.usage)}` : ''),
     );
   } else if (provider === 'codex') {
-    // Codex ran the Archivist on the house's own ChatGPT login, which came out
-    // on Nov 29 2026 (side-door fix 3). Said plainly, so their card says why.
-    throw new Error('Codex is no longer an Archivist choice; pick a provider with a key on the Archivist page');
+    // Codex on the house's own ChatGPT plan, through the real codex program (archivist-codex.ts).
+    raw = await extractViaCodexExec(systemPrompt, prompt, model);
   } else {
     raw = await extractViaRouter(systemPrompt, prompt, model, provider);
   }
@@ -527,19 +527,10 @@ export async function runMemoryExtraction(
   onlyThreadId?: string
 ): Promise<{ processed: number; applied: number; failed: number }> {
   setConfig('memext.last_attempt_at', new Date().toISOString());
-  // THE BILLING WITNESS. Two comments in this codebase say a Claude path
-  // outside the warm CLI lane bills metered credits; the other reading is that
-  // the SDK rides the subscription. Rather than argue it, read their person's weekly
-  // before and after a sweep that used it. NOTE: the usage reader caches for
-  // 60s, so a sweep shorter than that will report an unchanged number for a
-  // boring reason — both readings are logged so a flat result is visible as
-  // possibly stale rather than mistaken for proof.
   if (!archivistChoice(getAerieConfig().agent)) {
     mlog('Waiting — no Archivist model chosen yet (Memory app, Archivist settings)');
     return { processed: 0, applied: 0, failed: 0 };
   }
-  const usingSdkLane = getConfig('agent.archivist_provider') === 'sdk';
-  const weeklyBefore = usingSdkLane ? await claudeWeeklyPercent() : null;
   if (agent?.isProcessing()) {
     mlog('Skipped — agent is processing');
     return { processed: 0, applied: 0, failed: 0 };
@@ -578,16 +569,6 @@ export async function runMemoryExtraction(
     }
   }
 
-  if (usingSdkLane && processed > 0) {
-    const weeklyAfter = await claudeWeeklyPercent();
-    mlog(
-      `sdk lane billing witness: Claude weekly ${weeklyBefore ?? '?'}% before, ${weeklyAfter ?? '?'}% after` +
-      (weeklyBefore !== null && weeklyAfter !== null && weeklyBefore === weeklyAfter
-        ? ' (unchanged — may be the 60s usage cache rather than a free lane)'
-        : ''),
-    );
-  }
-
   const finishedAt = new Date().toISOString();
   setConfig('memext.last_run_at', finishedAt);
   if (failures.length > 0) {
@@ -600,19 +581,6 @@ export async function runMemoryExtraction(
   }
 
   return { processed, applied, failed: failures.length };
-}
-
-/** Their person's weekly Claude percentage, or null when it cannot be read. Used only as
- *  the before/after witness on the SDK lane — never to gate anything. */
-async function claudeWeeklyPercent(): Promise<number | null> {
-  try {
-    const { getClaudeUsage } = await import('./subscription-usage.js');
-    const usage = await getClaudeUsage();
-    const weekly = usage.limits?.find((limit) => limit.kind?.includes('week') && !/fable/i.test(limit.label));
-    return typeof weekly?.percent === 'number' ? weekly.percent : null;
-  } catch {
-    return null;
-  }
 }
 
 let extractionTimer: ReturnType<typeof setInterval> | null = null;

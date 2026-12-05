@@ -12,6 +12,7 @@ import { heartbeatLaneModelState } from '../services/heartbeat/supervisor.js';
 import { cliKnowsModels, ListingError, readModelListing } from '../services/claude-model-check.js';
 import { getConfig, setConfig } from '../services/db/config.js';
 import { loadProviderConfig } from '../services/router.js';
+import { claudeCodeSignedIn, claudeRoad, readClaudeRoadChoice, writeClaudeRoadChoice } from '../services/claude-road.js';
 import { installedVersion, latestVersion, readState, startInstall, updaterReady, UpdateRefused, VERSION_RE } from '../services/claude-code-update.js';
 import {
   asModelInfo,
@@ -88,9 +89,12 @@ router.get('/models', authMiddleware, async (_req, res) => {
   const claudeAccount = await discoverClaudeModels();
   const claudeList = claudeAccount.length > 0 ? claudeAccount : CLAUDE_MODELS;
   const claudeIds = new Set(claudeList.map(m => m.id));
-  models.push(...claudeList.map(m => ({ ...m, provider: 'claude-cli' })));
+  // One Claude list, each model once, on the road the house uses (services/claude-road.ts): Claude Code when it is
+  // signed in, the house's Anthropic key when that is all there is, and the Providers switch when it has both.
+  const claudeProvider = claudeRoad({ signedIn: claudeCodeSignedIn(), hasKey: !!providers.anthropic?.api_key, choice: readClaudeRoadChoice() }) === 'key' ? 'anthropic' : 'claude-cli';
+  models.push(...claudeList.map(m => ({ ...m, provider: claudeProvider })));
   models.push(...extraModelsFor('claude').filter(m => !claudeIds.has(m.id)).map(m =>
-    asModelInfo(m, { provider: 'claude-cli', tier: 'included' })));
+    asModelInfo(m, { provider: claudeProvider, tier: claudeProvider === 'anthropic' ? 'paid' : 'included' })));
 
   // --- Ollama (local inference — free!) ---
   if (providers.ollama?.base_url) {
@@ -224,29 +228,18 @@ router.get('/models', authMiddleware, async (_req, res) => {
 
   // --- Codex (the warm Codex lane: the codex program on its own sign-in) ---
   // The lists themselves live in services/model-catalog.ts, alongside the two
-  // config keys that extend them.
+  // config keys that extend them. One Codex entry per model. The plain
+  // 'codex' rows were the old stateless road, since removed; picking one already went down the warm lane,
+  // so the picker showed every model twice for one road.
   const codexExtras = extraModelsFor('codex');
-  if (isCodexLoggedIn()) {
-    const caps = codexCapabilities();
-    // Ask what the account has before falling back to what we wrote down. The
-    // hand-typed list drifted far enough to offer their person three models they could
-    // not run; the Codex CLI keeps the real one on disk.
-    const codexDiscovered = discoverCodexModels('codex');
-    const codexList = codexDiscovered.length > 0 ? codexDiscovered : CODEX_MODELS;
-    models.push(...codexList.map(model => withCodexCapabilities(model, caps)));
-    models.push(...codexExtras.map(m =>
-      withCodexCapabilities(asModelInfo(m, { provider: 'codex', tier: 'paid' }), caps)));
-  }
 
-  // --- Codex CLI (warm Codex daemon session — ChatGPT subscription lane) ---
-  // Same models as the SDK Codex lane, but routed through the warm daemon.
   const codexCliCaps = codexCapabilities();
   const cliDiscovered = discoverCodexModels('codex-cli');
   const cliList = cliDiscovered.length > 0 ? cliDiscovered : CODEX_CLI_MODELS;
   models.push(...cliList.map(model => withCodexCapabilities(model, codexCliCaps)));
   models.push(...codexExtras.map(m =>
     withCodexCapabilities(
-      asModelInfo(m, { provider: 'codex-cli', tier: 'included', nameSuffix: ' (Warm)' }),
+      asModelInfo(m, { provider: 'codex-cli', tier: 'included' }),
       codexCliCaps,
     )));
 
@@ -298,6 +291,25 @@ router.get('/models/status', authMiddleware, async (_req, res) => {
   };
 
   res.json(status);
+});
+
+/**
+ * GET /api/models/claude-road — which roads Claude can take in this house and the one it takes now; PUT { road:
+ * 'auto' | 'cli' | 'key' } is the Providers switch for a house that has both.
+ */
+router.get('/models/claude-road', authMiddleware, async (_req, res) => {
+  const providers = (await loadProviderConfig()) as any;
+  const signedIn = claudeCodeSignedIn();
+  const hasKey = !!providers.anthropic?.api_key;
+  const choice = readClaudeRoadChoice();
+  res.json({ signedIn, hasKey, choice, road: claudeRoad({ signedIn, hasKey, choice }) });
+});
+router.put('/models/claude-road', authMiddleware, async (req, res) => {
+  const choice = writeClaudeRoadChoice((req.body ?? {}).road);
+  const providers = (await loadProviderConfig()) as any;
+  const signedIn = claudeCodeSignedIn();
+  const hasKey = !!providers.anthropic?.api_key;
+  res.json({ signedIn, hasKey, choice, road: claudeRoad({ signedIn, hasKey, choice }) });
 });
 
 /**

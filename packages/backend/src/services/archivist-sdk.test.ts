@@ -17,3 +17,11 @@ test('the Archivist never auto-compacts the pile it was handed to read', () => {
   assert.deepEqual(options.mcpServers, {});
   assert.equal(options.model, 'claude-haiku-5-5');
 });
+
+test('the plan road never carries an Anthropic key, so it cannot quietly bill the key', () => {
+  process.env.ANTHROPIC_API_KEY = 'sk-ant-should-not-travel';
+  try {
+    const options = archivistSdkOptions('claude-haiku-5-5', 'system', new AbortController());
+    assert.equal(options.env?.ANTHROPIC_API_KEY, undefined);
+  } finally { delete process.env.ANTHROPIC_API_KEY; }
+});

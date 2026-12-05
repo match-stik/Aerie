@@ -23,7 +23,7 @@ import { guestGoesHome } from './guest-thread.js';
 import { landingFor, ONE_THREAD_NAME, oneRoomThreadId } from './room-thread.js';
 import { getUserRule, requiresMention, ruleBlocks } from './rules.js';
 import { discordTurnAudience } from '../turn-audience.js';
-import { buildRulesContext } from './rules.js';
+import { buildRulesContext, everydayLifeGuard } from './rules.js';
 import { DISCORD_CONFIG, getDiscordConfig } from './config.js';
 import { splitResponse, formatChannelHistory, getDiscordThreadId, fenceUntrustedTranscript, roomPictures } from './utils.js';
 import { botLoopExhausted, cooldownEndsAt, setBotLoopCooldownMs } from './bot-loop.js';
@@ -833,7 +833,8 @@ export class DiscordService {
       'IMPORTANT: Voice headers keep the ENTIRE header inside the bold, on its own line — **🔥 Ivy**, never 🔥 **Ivy** — the phone splits bubbles and assigns avatars only on the bold-wrapped shape.',
     ].join('\n');
 
-    const rulesContext = buildRulesContext(userId, channelId, batch.guildId);
+    const guard = everydayLifeGuard(batch.guildId, isOwner, getAerieConfig().identity.user_name);
+    const rulesContext = [buildRulesContext(userId, channelId, batch.guildId), guard].filter(Boolean).join('\n\n');
     // The channel transcript is other people's words and rides inside the
     // owner's own full-tool turn, so it is fenced as untrusted data rather
     // than pasted in as plain context. See fenceUntrustedTranscript.

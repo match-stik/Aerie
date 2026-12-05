@@ -16,7 +16,9 @@ const router = Router();
 
 const upload = multer({
   storage: multer.memoryStorage(),
-  limits: { fileSize: 10 * 1024 * 1024 }, // 10MB
+  // 95 MB: a phone screen
+  // recording fits, and it stays under the 100 MB a request may carry through Cloudflare to the house's front door.
+  limits: { fileSize: 95 * 1024 * 1024 },
 });
 
 const uploadRateLimiter = rateLimit({

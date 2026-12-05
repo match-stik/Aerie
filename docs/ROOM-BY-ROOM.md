@@ -143,13 +143,25 @@ back down.
 
 ### Memory
 
-What your companion keeps, in five tabs.
+What your companion keeps, in six tabs.
 
 **Cortex** is the long memory, the searchable one. Search past thoughts,
 decisions or context, browse by **Domains**, see **Active Concepts** and
 **Principles**, and check **Memory receipts**, a record of what came up,
 changed or was checked (without copying what the memory says). You can edit or
 delete a memory here.
+
+**Map** draws every memory as a picture you can move through. Drag to spin it
+and tip it, pinch or scroll to come closer, and tap a memory to read it and see
+what it's **Linked to**; each link opens where it stands, with a small pin
+beside it to fly the map there instead. **Find a memory** searches as you type.
+**Filters** holds **Map appearance**, the looks to choose from: **Relief Atlas**
+(a landscape of hills, one per companion, with shared memories between),
+**Woven Threads** (ribbons of light passing over and under each other),
+**Spiral Galaxy** (the oldest memories at the warm core, time winding outward,
+one arm each), **Constellation** (a sky you stand under; on a phone you can
+point it at the real sky), **Light Globe** and **Light Brain**. **Show the sky as it
+was on a day** takes the map back to any day, and **Today** brings it home.
 
 **Blocks** are the short memory your companion holds in hand every turn: who you
 are, who they are, what's going on. Each block has a **Scope** (shared, or one
@@ -257,9 +269,29 @@ faces stay faces), then write the **Prompt** and **Generate**. **Queue another**
 lines up the next one while this one draws. You can attach a **Sketch**; it
 steers the shape, not the lines.
 
+The model list and its choices come from the painter itself, so each model
+shows only the shapes it can paint and its own settings (quality, resolution
+and the like), remembered per model. The line under the settings gives the
+price of exactly that picture, references counted, before you paint, and each
+finished picture keeps what it really cost. If a model takes fewer reference
+photos than you picked, it gets one of each person first and the line says how
+many stayed out. A picture that didn't paint stays listed under **Didn't paint**
+with the reason in plain words (a safety filter, too long, out of credits)
+until you **Clear** it.
+
+The dice beside the wand opens the **Mash-up**: it rolls a picture idea from a
+library of 1,513 pieces in 20 lines (who, pose, touch, where, light, mood, film
+look and the rest), following rules that keep the pieces from fighting each
+other. **Roll** again, roll one line on its own, or lock the lines you like so
+only the rest change. **Use the words** sends the bare list to the prompt box;
+**Write it up** has the wand turn it into a written prompt first.
+
 **Gallery** is everything made. Sort into **People** and project folders,
 **Use prompt** or **Reuse setup** to make another like it, **Download** or
-**Delete**.
+**Delete**. On an OpenArt result, the clapperboard button opens OpenArt's own
+tools for it: for a video, relighting, a new background, a new shape, swapping
+someone in and dubbing; for a picture, a depth map. Each one's price is
+checked against your file before anything runs.
 
 **GIF Lab** makes animated emoji and GIFs: pick frames, crop, remove the
 background, add text, set speed and size, and **Download GIF**.
