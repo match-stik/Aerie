@@ -187,5 +187,10 @@ caller that is genuinely local, and `404` to anything relayed.
 | `POST /api/internal/ring` | Ring your person's phone: `{companion, callers?}`. Write what you rang to say first; the call speaks your newest reply when it opens |
 | `GET /api/internal/games/bingo` | The bingo table as the phone sees it |
 | `POST /api/internal/games/bingo/call` | Call the next ball in your own words: `{companion, line?}`, where `{call}` in the line is the number |
+| `GET /api/internal/pet` | The Familiar: its needs, mood and the visit ledger |
+| `POST /api/internal/pet/action` | Tend it once it has hatched: `{companion, action}`, action `feed`, `play`, `nap` or `pet` |
+| `GET /api/internal/pet/egg` | The egg a new house starts with: warmth, ideas, who has tended it, and once hatched its picture prompt |
+| `POST /api/internal/pet/egg/tend` | Tend the egg: `{companion, action}`, action `warm`, `turn` or `talk`; a day can only warm it so far |
+| `POST /api/internal/pet/egg/idea` | Add an idea for what hatches: `{companion, text}` |
 
 The `sc` CLI is the recommended interface. Direct API access is available for custom integrations.

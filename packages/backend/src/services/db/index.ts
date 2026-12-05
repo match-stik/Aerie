@@ -28,6 +28,7 @@ export * from './letters.js';
 export * from './thresholds.js';
 export * from './self-knowledge.js';
 export * from './pet.js';
+export * from './familiar-egg.js';
 export * from './battleship.js';
 export * from './cards.js';
 export * from './solitaire.js';

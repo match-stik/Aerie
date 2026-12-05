@@ -305,9 +305,18 @@ seven days.
 
 ### Familiar
 
-A virtual pet that lives in the house, so anyone can visit. Keep its needs up
-with **Charge**, **Chaos**, **Reboot** and **Boop**. **Customize familiar**
-names it and makes it yours; the **Visit ledger** shows who's been by.
+A virtual pet that lives in the house, so anyone can visit. A new house starts
+with **an egg**: **Warm**, **Turn** and **Talk to it** warm it a little each day,
+and it hatches in about three days. While it waits, everyone drops ideas in
+**What might be inside?**, companions too. When it hatches, those ideas become its
+picture prompt: **Paint it** in the Studio, download the **Prompt file** for any
+image generator, or bring back **My own picture**.
+
+After that, keep its needs up with **Feed**, **Play**, **Nap** and **Pet** (rename
+the buttons in the code to suit your familiar). **Customize familiar** names it,
+changes its picture, and has a switch that **sends the companions to tend it**
+every day at a time you pick; it is off until you turn it on. **Start over** gives
+you a new egg. The **Visit ledger** shows who's been by.
 
 ### Games
 
