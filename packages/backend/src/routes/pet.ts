@@ -6,11 +6,15 @@ import { Router } from 'express';
 import { authMiddleware } from '../middleware/auth.js';
 import {
   getPet, applyPetAction, recordPetVisit, renamePet, resetPet, listPetEvents, withMood,
-  getEgg, tendEgg, addEggIdea, removeEggIdea, setFamiliarPicture, resetEgg, critterPromptFile, EggError,
+  getEgg, tendEgg, addEggIdea, removeEggIdea, setFamiliarPicture, resetEgg, critterPromptFile, setEggPrompt, critterPrompt, EggError,
   type PetAction, type EggAction,
 } from '../services/db.js';
 import { registry } from '../services/ws.js';
-import { getOwnerSlug } from '../config.js';
+import { getOwnerSlug, getAerieConfig } from '../config.js';
+import { ENHANCE_SYSTEM, enhanceRequest, enhanceWithCodex } from '../services/studio-enhance.js';
+import { archivistChoice } from '../services/memory-extraction.js';
+import { extractViaClaudeSdk } from '../services/archivist-sdk.js';
+import { textCompletion, loadProviderConfig } from '../services/router.js';
 
 const router = Router();
 router.use(authMiddleware);
@@ -80,6 +84,41 @@ router.delete('/egg/idea/:index', (req, res) => {
     const egg = removeEggIdea(Number(req.params.index));
     registry.broadcast({ type: 'egg_update', egg: { ...egg } });
     res.json({ egg });
+  } catch (error) { answerEggError(res, error); }
+});
+
+/**
+ * Write the hatch prompt up properly, on whatever the house already runs its text work on: the Archivist's provider
+ * if one is chosen, else the Studio wand's Codex lane, else Ollama if it is set up. The plain prompt stays if none of
+ * them can answer, so the egg never loses its words.
+ */
+async function writeUp(plain: string): Promise<string> {
+  const request = enhanceRequest(plain);
+  const choice = archivistChoice(getAerieConfig().agent);
+  const tried: string[] = [];
+  if (choice) {
+    try {
+      if (choice.provider === 'sdk') return (await extractViaClaudeSdk(ENHANCE_SYSTEM, request, choice.model)).text;
+      if (choice.provider !== 'codex') return await textCompletion(ENHANCE_SYSTEM, request, choice.model, choice.provider, await loadProviderConfig());
+    } catch (error) { tried.push(`${choice.provider}: ${error instanceof Error ? error.message : String(error)}`); }
+  }
+  try { return await enhanceWithCodex(plain); } catch (error) { tried.push(`codex: ${error instanceof Error ? error.message : String(error)}`); }
+  const config = await loadProviderConfig();
+  if (config.ollama?.base_url) {
+    try { return await textCompletion(ENHANCE_SYSTEM, request, getAerieConfig().agent.archivist_model || 'deepseek-v4-pro', 'ollama', config); }
+    catch (error) { tried.push(`ollama: ${error instanceof Error ? error.message : String(error)}`); }
+  }
+  throw new EggError(`Nothing in the house could write it up (${tried.join('; ') || 'no text model set up'}). The plain prompt is still there.`, 502);
+}
+
+router.post('/egg/write', async (_req, res) => {
+  try {
+    const egg = getEgg();
+    if (egg.stage !== 'hatched') throw new EggError('It has not hatched yet.', 409);
+    const written = (await writeUp(critterPrompt(egg.ideas))).replace(/<think>[\s\S]*?<\/think>/g, '').trim();
+    const saved = setEggPrompt(written);
+    registry.broadcast({ type: 'egg_update', egg: { ...saved } });
+    res.json({ egg: saved });
   } catch (error) { answerEggError(res, error); }
 });
 

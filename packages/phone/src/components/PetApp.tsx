@@ -160,17 +160,7 @@ async function petApi(path: string, body?: Record<string, unknown>): Promise<{ p
 }
 
 function Creature({ mood, action, zooming, picture }: { mood: Mood; action: PetAction | null; zooming: boolean; picture?: string | null }) {
-  // Drawn rather than shipped. Whoever runs this should give their familiar a
-  // face of its own — swap this component for artwork and it will behave the
-  // same. Until then it is a placeholder that at least reacts.
-  const eyes = action === 'nap' || mood === 'sleepy'
-    ? 'closed'
-    : mood === 'lowPower'
-      ? 'dim'
-      : mood === 'lonely'
-        ? 'down'
-        : 'open';
-
+  // Its own picture once someone gives it one; until then the open egg it came out of, waiting to be painted.
   const motionState = action === 'play' || (mood === 'radiant' && zooming)
     ? { rotate: [0, -6, 6, -4, 0], scale: [1, 1.05, .97, 1.04, 1] }
     : action === 'pet'
@@ -178,44 +168,13 @@ function Creature({ mood, action, zooming, picture }: { mood: Mood; action: PetA
       : action === 'feed'
         ? { y: [0, -5, 0, -2, 0] }
         : { y: [0, -3, 0] };
-
-  if (picture) {
-    return (
-      <motion.div className="h-full w-full flex items-center justify-center select-none" initial={false} animate={motionState}
-        transition={{ duration: action ? .62 : 2.8, repeat: action ? 0 : Infinity, ease: 'easeInOut' }} role="img" aria-label={`${mood} familiar`}>
-        <img src={picture} alt="" className="h-full w-full rounded-[var(--shape-surface)] object-cover" style={{ filter: mood === 'lowPower' || mood === 'sleepy' ? 'saturate(.7) brightness(.9)' : undefined }} />
-      </motion.div>
-    );
-  }
-
+  const tired = mood === 'lowPower' || mood === 'sleepy' || action === 'nap';
   return (
-    <motion.div
-      className="h-full w-full flex items-center justify-center select-none"
-      initial={false}
-      animate={motionState}
-      transition={{ duration: action ? .62 : 2.8, repeat: action ? 0 : Infinity, ease: 'easeInOut' }}
-      role="img"
-      aria-label={`${mood} familiar`}
-    >
-      <svg viewBox="0 0 120 120" className="h-full w-full" style={{ filter: 'drop-shadow(0 14px 18px rgba(0,0,0,.35))' }}>
-        <g fill="none" stroke={PET_ACCENT} strokeWidth="3" strokeLinecap="round" strokeLinejoin="round">
-          {/* ears */}
-          <path d="M38 34 L34 16 L52 26" />
-          <path d="M82 34 L86 16 L68 26" />
-          {/* head */}
-          <rect x="30" y="30" width="60" height="52" rx="18" />
-          {/* body */}
-          <path d="M40 82 q20 18 40 0" />
-          {/* eyes */}
-          {eyes === 'closed' && <><path d="M45 56 q6 5 12 0" /><path d="M63 56 q6 5 12 0" /></>}
-          {eyes === 'open' && <><circle cx="51" cy="55" r="5" /><circle cx="69" cy="55" r="5" /></>}
-          {eyes === 'dim' && <><circle cx="51" cy="55" r="5" opacity=".35" /><circle cx="69" cy="55" r="5" opacity=".35" /></>}
-          {eyes === 'down' && <><path d="M45 58 q6 -5 12 0" /><path d="M63 58 q6 -5 12 0" /></>}
-          {/* nose + whiskers */}
-          <path d="M57 67 q3 4 6 0" />
-          <path d="M30 62 L18 60 M30 68 L18 70 M90 62 L102 60 M90 68 L102 70" opacity=".5" />
-        </g>
-      </svg>
+    <motion.div className="h-full w-full flex items-center justify-center select-none" initial={false} animate={motionState}
+      transition={{ duration: action ? .62 : 2.8, repeat: action ? 0 : Infinity, ease: 'easeInOut' }} role="img" aria-label={`${mood} familiar`}>
+      <img src={picture || '/familiar/hatched.webp'} alt="" draggable={false}
+        className={cn('h-full w-full', picture ? 'rounded-[var(--shape-surface)] object-cover' : 'object-contain')}
+        style={{ filter: `${tired ? 'saturate(.7) brightness(.85) ' : ''}drop-shadow(0 14px 18px rgba(0,0,0,.35))` }} />
     </motion.div>
   );
 }
@@ -355,6 +314,17 @@ export function PetApp({ onClose, themeConfig, themeMode }: PetAppProps) {
       if (url) await setPicture(url);
     } catch { setEggNote('That picture would not upload.'); }
   }
+  // Write the plain prompt up properly on whatever the house runs its text work on (backend routes/pet.ts writeUp).
+  const [writing, setWriting] = useState(false);
+  async function writeItUp() {
+    setWriting(true);
+    setEggNote(null);
+    const data = await eggApi('/egg/write', { body: {} });
+    if (data?.egg) setEgg(data.egg);
+    if (data?.error) setEggNote(data.error);
+    else if (!data) setEggNote('The house could not answer just now.');
+    setWriting(false);
+  }
   async function copyPrompt() {
     if (!egg?.prompt) return;
     try { await navigator.clipboard.writeText(egg.prompt); setEggNote('Copied.'); } catch { setEggNote('Could not copy; the download has it too.'); }
@@ -473,13 +443,14 @@ export function PetApp({ onClose, themeConfig, themeMode }: PetAppProps) {
         {egg?.stage === 'hatched' && !egg.picture && egg.prompt && (
           <section className={cn('rounded-2xl border p-4 backdrop-blur-md', colors.panelBg, colors.panelBorder, colors.textMain)}>
             <div className="text-sm font-semibold">It hatched!</div>
-            <p className={cn('mt-1 text-xs leading-relaxed', colors.textMuted)}>Its picture prompt is ready, written from everyone's ideas. Paint it here, or take the prompt to any image generator and bring a picture back.</p>
-            <p className={cn('mt-2 rounded-xl border p-2.5 text-xs leading-relaxed', colors.panelBorder)}>{egg.prompt}</p>
+            <p className={cn('mt-1 text-xs leading-relaxed', colors.textMuted)}>Its picture prompt is ready, written from everyone's ideas. Write it up for more detail, paint it here, or take the prompt to any image generator and bring a picture back.</p>
+            <p className={cn('mt-2 max-h-32 overflow-y-auto rounded-xl border p-2.5 text-xs leading-relaxed', colors.panelBorder)}>{egg.prompt}</p>
             <div className="mt-3 grid grid-cols-2 gap-2 text-xs font-semibold">
               <button onClick={paintIt} disabled={painting} className="flex items-center justify-center gap-1.5 rounded-xl py-2.5 disabled:opacity-60" style={{ background: 'var(--aerie-selected-fill)', color: 'var(--aerie-on-accent)' }}><Wand2 size={14} /> {painting ? 'Painting...' : 'Paint it'}</button>
               <a href="/api/pet/egg/prompt.txt" download className={cn('flex items-center justify-center gap-1.5 rounded-xl border py-2.5', colors.panelBorder)}><Download size={14} /> Prompt file</a>
+              <button onClick={writeItUp} disabled={writing} className={cn('flex items-center justify-center gap-1.5 rounded-xl border py-2.5 disabled:opacity-60', colors.panelBorder)}><Sparkles size={14} /> {writing ? 'Writing...' : 'Write it up'}</button>
               <button onClick={copyPrompt} className={cn('flex items-center justify-center gap-1.5 rounded-xl border py-2.5', colors.panelBorder)}><Copy size={14} /> Copy prompt</button>
-              <label className={cn('flex cursor-pointer items-center justify-center gap-1.5 rounded-xl border py-2.5', colors.panelBorder)}><ImagePlus size={14} /> My own picture
+              <label className={cn('col-span-2 flex cursor-pointer items-center justify-center gap-1.5 rounded-xl border py-2.5', colors.panelBorder)}><ImagePlus size={14} /> My own picture
                 <input type="file" accept="image/*" className="hidden" onChange={(e) => { const f = e.target.files?.[0]; if (f) void uploadPicture(f); e.target.value = ''; }} /></label>
             </div>
             {eggNote && <p className={cn('mt-2 text-xs', colors.textMuted)}>{eggNote}</p>}
@@ -593,7 +564,7 @@ export function PetApp({ onClose, themeConfig, themeMode }: PetAppProps) {
                   <div className="mb-5 flex flex-wrap gap-2 text-xs font-semibold">
                     <label className={cn('flex cursor-pointer items-center gap-1.5 rounded-xl border px-3 py-2', colors.panelBorder)}><ImagePlus size={14} /> {egg.picture ? 'Change picture' : 'Add a picture'}
                       <input type="file" accept="image/*" className="hidden" onChange={(e) => { const f = e.target.files?.[0]; if (f) void uploadPicture(f); e.target.value = ''; }} /></label>
-                    {egg.picture && <button onClick={() => setPicture(null)} className={cn('rounded-xl border px-3 py-2', colors.panelBorder)}>Use the drawing</button>}
+                    {egg.picture && <button onClick={() => setPicture(null)} className={cn('rounded-xl border px-3 py-2', colors.panelBorder)}>Take the picture off</button>}
                     {egg.prompt && <a href="/api/pet/egg/prompt.txt" download className={cn('flex items-center gap-1.5 rounded-xl border px-3 py-2', colors.panelBorder)}><Download size={14} /> Prompt file</a>}
                   </div>
                 </>

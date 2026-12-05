@@ -126,6 +126,17 @@ export function setFamiliarPicture(url: string | null): FamiliarEgg {
   return egg;
 }
 
+/** Replace the hatch prompt, after it has been written up in the house's own words. */
+export function setEggPrompt(prompt: string): FamiliarEgg {
+  const egg = getEgg();
+  if (egg.stage !== 'hatched') throw new EggError('It has not hatched yet.', 409);
+  const clean = prompt.trim().slice(0, 4000);
+  if (!clean) throw new EggError('A prompt needs some words.');
+  egg.prompt = clean;
+  saveEgg(egg);
+  return egg;
+}
+
 /** Back to a fresh egg, for a house that wants to hatch a new one. */
 export function resetEgg(): FamiliarEgg {
   const egg = fresh();

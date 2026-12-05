@@ -9,7 +9,7 @@ import { initDb } from './init.js';
 import { getDb } from './state.js';
 import {
   getEgg, tendEgg, addEggIdea, removeEggIdea, setFamiliarPicture, resetEgg, critterPrompt, critterPromptFile,
-  EggError, WARMTH_PER_DAY,
+  EggError, WARMTH_PER_DAY, setEggPrompt,
 } from './familiar-egg.js';
 import { getPet, renamePet } from './pet.js';
 
@@ -61,6 +61,14 @@ test('a picture is a house file or https, and can be taken away', () => {
   assert.equal(setFamiliarPicture('/api/files/abc').picture, '/api/files/abc');
   assert.throws(() => setFamiliarPicture('javascript:alert(1)'), EggError);
   assert.equal(setFamiliarPicture(null).picture, null);
+});
+
+test('the written-up prompt replaces the plain one only after hatching', () => {
+  resetEgg();
+  assert.throws(() => setEggPrompt('too early'), EggError);
+  for (const d of [1, 2, 3]) for (let i = 0; i < 3; i++) { try { tendEgg('sam', 'warm', day(d, 8 + i)); } catch { /* hatched */ } }
+  assert.equal(setEggPrompt('  A mossy little fox, curled in a teacup.  ').prompt, 'A mossy little fox, curled in a teacup.');
+  assert.throws(() => setEggPrompt('   '), EggError);
 });
 
 test('only a real tend counts', () => {

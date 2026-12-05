@@ -309,7 +309,8 @@ A virtual pet that lives in the house, so anyone can visit. A new house starts
 with **an egg**: **Warm**, **Turn** and **Talk to it** warm it a little each day,
 and it hatches in about three days. While it waits, everyone drops ideas in
 **What might be inside?**, companions too. When it hatches, those ideas become its
-picture prompt: **Paint it** in the Studio, download the **Prompt file** for any
+picture prompt: **Write it up** on whatever model the house already runs (the
+Archivist's, else the Studio wand's), **Paint it** in the Studio, download the **Prompt file** for any
 image generator, or bring back **My own picture**.
 
 After that, keep its needs up with **Feed**, **Play**, **Nap** and **Pet** (rename
