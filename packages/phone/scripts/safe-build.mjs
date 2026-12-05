@@ -7,6 +7,7 @@ import { spawnSync } from 'node:child_process';
 import { existsSync, readdirSync, renameSync, rmSync, statSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { createRequire } from 'node:module';
 
 const here = join(dirname(fileURLToPath(import.meta.url)), '..');
 const live = join(here, 'dist'), next = join(here, 'dist.next'), prev = join(here, 'dist.prev');
@@ -23,7 +24,10 @@ export function whatIsMissing(folder) {
 
 function main() {
   rmSync(next, { recursive: true, force: true });
-  const built = spawnSync('npx', ['vite', 'build', '--outDir', 'dist.next', '--emptyOutDir', ...process.argv.slice(2)], { cwd: here, stdio: 'inherit' });
+  // Vite's own script, run by this same node: 'npx' is npx.cmd on Windows, which a plain spawn cannot start.
+  const viteBin = join(dirname(createRequire(import.meta.url).resolve('vite/package.json')), 'bin', 'vite.js');
+  const built = spawnSync(process.execPath, [viteBin, 'build', '--outDir', 'dist.next', '--emptyOutDir', ...process.argv.slice(2)], { cwd: here, stdio: 'inherit' });
+  if (built.error) console.error(built.error.message);
   if (built.status !== 0) {
     console.error('\nThe build did not finish, so the app as it stands stays as it was.');
     process.exit(built.status ?? 1);
