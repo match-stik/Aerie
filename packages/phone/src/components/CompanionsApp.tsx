@@ -166,8 +166,9 @@ export function CompanionsApp({
       setCompanions(data.companions || []);
       
       // Load voice IDs
+      // Every companion's voice at once, not one after another.
       const ids: Record<string, string> = {};
-      for (const c of (data.companions || [])) {
+      await Promise.all((data.companions || []).map(async (c: { slug: string }) => {
         try {
           const secretRes = await apiFetch(`/api/secrets/elevenlabs_voice_id:${c.slug}`);
           if (secretRes.ok) {
@@ -175,7 +176,7 @@ export function CompanionsApp({
             ids[c.slug] = secretData.value || '';
           }
         } catch { /* no voice ID */ }
-      }
+      }));
       setVoiceIds(ids);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Failed to load');
