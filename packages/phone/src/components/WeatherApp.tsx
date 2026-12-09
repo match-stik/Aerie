@@ -5,6 +5,8 @@ import { ChevronLeft, Cloud, CloudMoon, CloudSun, Moon, Sun, CloudRain, Snowflak
 import { ThemeConfig } from '../lib/theme';
 import { cn } from '../lib/utils';
 import { RoomHeader } from './RoomHeader';
+import { RoomFrame } from './RoomFrame';
+import { surface } from '../ui/surface';
 
 interface WeatherAppProps {
   onClose: () => void;
@@ -149,12 +151,7 @@ export function WeatherApp({ onClose, themeConfig, themeMode }: WeatherAppProps)
   };
 
   return (
-    <motion.div
-      className={cn("absolute inset-0 z-50 flex flex-col", colors.textMain)}
-      initial={{ opacity: 0, y: 20 }}
-      animate={{ opacity: 1, y: 0 }}
-      exit={{ opacity: 0, y: 20 }}
-    >
+    <RoomFrame colors={colors}>
       {/* Its scrollbar is the house's own (index.css), in the theme's accent. */}
       {/* Header */}
       <RoomHeader icon={CloudSun} title="Weather" onBack={onClose} colors={colors}
@@ -175,12 +172,12 @@ export function WeatherApp({ onClose, themeConfig, themeMode }: WeatherAppProps)
       {/* Content */}
       <div className="aerie-app-body flex-1 overflow-y-auto p-6 pb-24 weather-scrollbar">
         {loading && !weather ? (
-          <div className="flex flex-col items-center justify-center h-full opacity-50">
+          <div className={surface(colors, 'mx-auto flex max-w-md flex-col items-center justify-center px-4 py-8 text-center backdrop-blur-md', colors.textMuted)}>
             <RefreshCw className="h-8 w-8 animate-spin mb-4" />
             <p>Fetching local weather...</p>
           </div>
         ) : error ? (
-          <div className="flex flex-col items-center justify-center h-full opacity-70 text-center">
+          <div className={surface(colors, 'mx-auto flex max-w-md flex-col items-center justify-center px-4 py-8 text-center backdrop-blur-md', colors.textMuted)}>
             <CloudRain className="h-12 w-12 mb-4 opacity-50" />
             <p className="mb-4">{error}</p>
             <button 
@@ -271,6 +268,6 @@ export function WeatherApp({ onClose, themeConfig, themeMode }: WeatherAppProps)
           </div>
         ) : null}
       </div>
-    </motion.div>
+    </RoomFrame>
   );
 }

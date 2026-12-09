@@ -7,6 +7,7 @@ import {
 import { askConfirm } from '../lib/ask-confirm';
 import { cn } from '../lib/utils';
 import { RoomHeader } from './RoomHeader';
+import { RoomFrame } from './RoomFrame';
 import { apiFetch } from '../aerie';
 import { useBackHandler } from '../lib/use-back-handler';
 import { SegmentedControl } from '../ui';
@@ -185,12 +186,7 @@ export function StudioApp({ onClose, themeConfig, themeMode }: StudioAppProps) {
   );
 
   return (
-    <motion.div
-      initial={{ opacity: 0, y: 20 }}
-      animate={{ opacity: 1, y: 0 }}
-      exit={{ opacity: 0, y: 20 }}
-      className={cn("absolute inset-0 flex flex-col z-20")}
-    >
+    <RoomFrame colors={colors}>
       {/* Header */}
       <RoomHeader icon={Paintbrush} title={viewMode === 'edit' ? 'Edit Image' : viewMode === 'draw' ? 'Sketch' : viewMode === 'refs' ? 'References' : 'Studio'} onBack={viewMode === 'generate' ? onClose : () => setViewMode('generate')} colors={colors} style={{ borderBottom: 'none' }}
         right={<>
@@ -586,6 +582,6 @@ export function StudioApp({ onClose, themeConfig, themeMode }: StudioAppProps) {
           </motion.div>
         )}
       </AnimatePresence>
-    </motion.div>
+    </RoomFrame>
   );
 }

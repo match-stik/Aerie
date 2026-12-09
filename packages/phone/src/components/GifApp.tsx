@@ -7,6 +7,7 @@ import {
   ZoomIn, RotateCcw, Crop, ChevronDown, ChevronRight, Brush, Eraser, Undo2, Film } from 'lucide-react';
 import { cn } from '../lib/utils';
 import { RoomHeader } from './RoomHeader';
+import { RoomFrame } from './RoomFrame';
 import { usePaint, LOUPE } from '../lib/paint';
 import { apiFetch } from '../aerie';
 import type { ThemeConfig } from '../lib/theme';
@@ -1629,12 +1630,7 @@ export function GifApp({ onClose, themeConfig, themeMode, embedded = false, acti
   ];
 
   return (
-    <motion.div
-      initial={embedded ? false : { opacity: 0, y: 20 }}
-      animate={embedded ? undefined : { opacity: 1, y: 0 }}
-      exit={embedded ? undefined : { opacity: 0, y: 20 }}
-      className={cn(embedded ? "contents" : "absolute inset-0 flex flex-col z-20")}
-    >
+    <RoomFrame colors={colors} embedded={embedded}>
       {/* Header */}
       {!embedded && (
         <RoomHeader icon={Film} title="GIF Lab" onBack={onClose} colors={colors}
@@ -2995,6 +2991,6 @@ export function GifApp({ onClose, themeConfig, themeMode, embedded = false, acti
           </div>
         )}
       </div>
-    </motion.div>
+    </RoomFrame>
   );
 }

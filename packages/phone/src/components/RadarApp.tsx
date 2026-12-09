@@ -12,6 +12,7 @@ import { ChevronLeft, Compass, Mountain, Radar } from 'lucide-react';
 import { ThemeConfig } from '../lib/theme';
 import { cn } from '../lib/utils';
 import { RoomHeader } from './RoomHeader';
+import { RoomFrame } from './RoomFrame';
 import { useAerie } from '../aerie';
 import { getOwnerAvatar } from '../lib/house';
 import { liveStatus, refreshStatuses, useMinuteClock } from '../lib/statuses';
@@ -150,12 +151,7 @@ export function RadarApp({ onClose, themeConfig, themeMode, companions, customEm
   }, []);
 
   return (
-    <motion.div
-      className={cn("absolute inset-0 z-50 flex flex-col", colors.textMain)}
-      initial={{ opacity: 0, y: 20 }}
-      animate={{ opacity: 1, y: 0 }}
-      exit={{ opacity: 0, y: 20 }}
-    >
+    <RoomFrame colors={colors}>
       <RoomHeader icon={Radar} title="Radar" onBack={onClose} colors={colors} />
 
       <div className="relative flex flex-1 items-center justify-center overflow-hidden p-6 bg-black" onClick={() => setSelected(null)}>
@@ -342,6 +338,6 @@ export function RadarApp({ onClose, themeConfig, themeMode, companions, customEm
           ))}
         </div>
       </div>
-    </motion.div>
+    </RoomFrame>
   );
 }

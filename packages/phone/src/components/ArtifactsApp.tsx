@@ -6,6 +6,7 @@ import { cn, withAlpha } from '../lib/utils';
 import { useBackHandler } from '../lib/use-back-handler';
 import { Paginator, usePaged } from './Paginator';
 import { RoomHeader } from './RoomHeader';
+import { RoomFrame } from './RoomFrame';
 import type { ThemeConfig } from '../lib/theme';
 // The runtime, the vendor inlining and the house-image inlining are shared
 // with the Story Shelf's scene widgets, so they live in one place.
@@ -132,18 +133,7 @@ export function ArtifactsApp({ onClose, themeConfig, themeMode }: ArtifactsAppPr
   }, [view, selectedArtifact, renderInIframe]);
 
   return (
-    <motion.div
-      initial={{ opacity: 0, y: 20 }}
-      animate={{ opacity: 1, y: 0 }}
-      exit={{ opacity: 0, y: 20 }}
-      // Transparent root so the wallpaper shows through like the other apps.
-      // The rendered-artifact iframe keeps its own bg.
-      className={cn("absolute inset-0 flex flex-col z-20", colors.textMain)}
-      style={{
-        paddingTop: 'var(--sat)',
-        paddingBottom: 'var(--sab)'
-      }}
-    >
+    <RoomFrame colors={colors}>
       {/* Header */}
       <RoomHeader title={view === 'list' ? 'Artifacts' : selectedArtifact?.name || 'Artifact'} onBack={() => {
             if (view !== 'list') {
@@ -259,6 +249,6 @@ export function ArtifactsApp({ onClose, themeConfig, themeMode }: ArtifactsAppPr
           </pre>
         )}
       </div>
-    </motion.div>
+    </RoomFrame>
   );
 }

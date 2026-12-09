@@ -6,6 +6,7 @@ import { ThemeConfig } from '../lib/theme';
 import { cn } from '../lib/utils';
 import { fetchCompanionsPayload } from '../lib/house';
 import { RoomHeader } from './RoomHeader';
+import { RoomFrame } from './RoomFrame';
 import { apiFetch, markRead } from '../aerie';
 import { RoomLines, alternatingSides } from './RoomTable';
 import { holdAtBottom, holdMessageInView, searchJumpReporter } from '../lib/hold-message';
@@ -298,12 +299,7 @@ export function TreehouseApp({ themeConfig, themeMode, onClose, jumpTo, onJumpTa
   }, [messages, companions, colors.panelBorder, colors.textMuted]);
 
   return (
-    <motion.div
-      initial={{ opacity: 0, y: 20 }}
-      animate={{ opacity: 1, y: 0 }}
-      exit={{ opacity: 0, y: 20 }}
-      className={cn('fixed inset-0 z-30 flex flex-col', colors.textMain)}
-    >
+    <RoomFrame colors={colors}>
       {/* Header */}
       <RoomHeader icon={TreePine}
         title="The Treehouse"
@@ -379,6 +375,6 @@ export function TreehouseApp({ themeConfig, themeMode, onClose, jumpTo, onJumpTa
           Companions only — you're just peeking in
         </p>
       </div>
-    </motion.div>
+    </RoomFrame>
   );
 }
