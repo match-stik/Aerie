@@ -9,6 +9,7 @@ import { ThemeColors } from '../lib/theme';
 import { CustomEmoji, EmojiPack } from '../types';
 import { EmojiBrowser, ReactionGlyph } from './EmojiBrowser';
 import { DEFAULT_QUICK_REACTIONS, QUICK_REACTION_COUNT, quickReactionsOf } from '../lib/quick-reactions';
+import { surface } from '../ui/surface';
 
 interface QuickReactionsSettingProps {
   colors: ThemeColors;
@@ -32,7 +33,7 @@ export function QuickReactionsSetting({ colors, value, customEmojis, emojiPacks,
   }
 
   return (
-    <section className={cn('space-y-4 p-4 rounded-2xl border', colors.panelBg, colors.panelBorder)}>
+    <section className={surface(colors, 'space-y-4 p-4')}>
       <h3 className={cn('micro-label', colors.accentText)}>Quick Reactions</h3>
       <div className="space-y-3">
         <p className={cn('text-[10px] leading-relaxed', colors.textMuted)}>

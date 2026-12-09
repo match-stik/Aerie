@@ -10,6 +10,7 @@ import { ComboInput } from './ComboInput';
 import { CortexUrl } from './CortexUrl';
 import { CortexTidy } from './CortexTidy';
 import { askConfirm } from '../lib/ask-confirm';
+import { surface } from '../ui/surface';
 
 interface CortexAppProps {
   onClose: () => void;
@@ -374,7 +375,7 @@ export function CortexApp({ onClose, themeConfig, themeMode, embedded }: CortexA
 
       {/* Dashboard */}
       {tab === 'dashboard' && (
-        <div className={cn("space-y-4 p-4 rounded-2xl border backdrop-blur-md", colors.panelBg, colors.panelBorder)}>
+        <div className={surface(colors, "space-y-4 p-4 backdrop-blur-md")}>
           {/* Connection status */}
           <div className="flex items-center gap-2">
             <div className="w-2 h-2 rounded-full" style={{ backgroundColor: colors.accent, opacity: isOnline ? 1 : 0.4 }} />
@@ -512,7 +513,7 @@ export function CortexApp({ onClose, themeConfig, themeMode, embedded }: CortexA
           </div>
 
           {/* Memory count + pagination info */}
-          <div className={cn('rounded-2xl border p-3 backdrop-blur-md text-xs flex items-center justify-between', colors.panelBg, colors.panelBorder, colors.textMuted)}>
+          <div className={surface(colors, 'p-3 backdrop-blur-md text-xs flex items-center justify-between', colors.textMuted)}>
             <span>{displayTotal} {searchResults !== null ? 'results' : 'memories'}</span>
             {totalPages > 1 && (
               <span>Page {vaultPage.page} of {totalPages}</span>
@@ -522,9 +523,9 @@ export function CortexApp({ onClose, themeConfig, themeMode, embedded }: CortexA
           {/* Entries */}
           <div className="space-y-2">
             {isLoading ? (
-              <div className={cn('rounded-2xl border', colors.panelBg, colors.panelBorder, 'text-center py-8 text-sm', colors.textMuted)}>Loading memories…</div>
+              <div className={surface(colors, 'text-center py-8 text-sm', colors.textMuted)}>Loading memories…</div>
             ) : displayEntries.length === 0 ? (
-              <div className={cn('rounded-2xl border', colors.panelBg, colors.panelBorder, 'text-center py-8 text-sm', colors.textMuted)}>
+              <div className={surface(colors, 'text-center py-8 text-sm', colors.textMuted)}>
                 {searchResults !== null ? 'No results found' : 'No memories yet'}
               </div>
             ) : (
@@ -567,7 +568,7 @@ export function CortexApp({ onClose, themeConfig, themeMode, embedded }: CortexA
 
       {tab === 'ledger' && (
         <div className="space-y-3">
-          <div className={cn('p-3 rounded-2xl border flex items-center gap-3', colors.panelBg, colors.panelBorder)}>
+          <div className={surface(colors, 'p-3 flex items-center gap-3')}>
             <div className="flex-1">
               <div className="text-sm font-medium">Memory receipts</div>
               <div className="text-xs text-[var(--aerie-text-subtle)]">What surfaced, changed, or was checked—without copying memory bodies.</div>
@@ -601,7 +602,7 @@ export function CortexApp({ onClose, themeConfig, themeMode, embedded }: CortexA
       {tab === 'cortex' && (
         <div className="space-y-4">
           {/* System Capabilities — moved above MCP tools */}
-          <div className={cn('p-3 rounded-2xl border backdrop-blur-md space-y-3', colors.panelBg, colors.panelBorder)}>
+          <div className={surface(colors, 'p-3 backdrop-blur-md space-y-3')}>
             <div className={cn('p-3 rounded-xl border', colors.panelBorder)}>
               <Brain size={16} style={{ color: colors.accentInk }} className="mb-2" />
               <div className="text-sm font-medium mb-1">Cognitive Memory</div>
@@ -628,7 +629,7 @@ export function CortexApp({ onClose, themeConfig, themeMode, embedded }: CortexA
           </div>
 
           {/* Available MCP Tools */}
-          <div className={cn('p-3 rounded-2xl border backdrop-blur-md', colors.panelBg, colors.panelBorder)}>
+          <div className={surface(colors, 'p-3 backdrop-blur-md')}>
             <div className="flex items-center justify-between mb-3">
               <div className="flex items-center gap-1.5 text-xs opacity-70">
                 <Wrench size={12} />

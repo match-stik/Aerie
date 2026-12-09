@@ -11,6 +11,7 @@ import { ImageLightbox } from '../ImageLightbox';
 import { ACCENT_TEXT_COLOR_BY_THEME, CODEX_MODELS, PROMPT_STYLES, PROMPT_DIRECTIVES, SIZE_PRESETS, MIN_DIMENSION, MAX_DIMENSION, clampDimension } from './constants';
 import { MashupSheet } from './mashup/MashupSheet';
 import { StudioModelPicker } from './StudioModelPicker';
+import { surface } from '../../ui/surface';
 
 const BACKEND_BUTTONS: ReadonlyArray<{ key: Backend; label: string }> = [
   { key: 'codex', label: 'Codex' },
@@ -89,7 +90,7 @@ export function GenerationControls({
     ? SIZE_PRESETS.filter((p) => painter.ratios!.includes(p.value))
     : backend === 'codex' ? SIZE_PRESETS : SIZE_PRESETS.filter((p) => p.value !== 'custom');
   return (
-    <div className={cn("p-4 rounded-2xl border backdrop-blur-md space-y-4", colors.panelBg, colors.panelBorder)}>
+    <div className={surface(colors, "p-4 backdrop-blur-md space-y-4")}>
       {/* Backend Picker */}
       <div>
         <label className={cn("block text-xs font-medium mb-1.5 uppercase tracking-wide", colors.textMuted)}>Backend</label>

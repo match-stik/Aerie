@@ -5,6 +5,7 @@ import { ThemeConfig } from '../../lib/theme';
 import { cn } from '../../lib/utils';
 import { apiFetch } from '../../aerie';
 import { HouseSelect } from '../HouseSelect';
+import { surface } from '../../ui/surface';
 
 const CC_API = '/api/cc';
 
@@ -113,7 +114,7 @@ export function CcCalendar({ themeConfig, themeMode }: CcSubPageProps) {
 
   return (
     <>
-      <div className={cn('rounded-2xl border p-3 mb-3 backdrop-blur-md', colors.panelBg, colors.panelBorder)}>
+      <div className={surface(colors, 'p-3 mb-3 backdrop-blur-md')}>
         <div className="flex items-center justify-between mb-3">
           <button onClick={() => shiftMonth(-1)} className={cn('rounded-full p-2', colors.textMuted)}>
             <ChevronLeft size={18} />
@@ -154,7 +155,7 @@ export function CcCalendar({ themeConfig, themeMode }: CcSubPageProps) {
         </div>
       </div>
 
-      <div className={cn('rounded-2xl border p-3', colors.panelBg, colors.panelBorder)}>
+      <div className={surface(colors, 'p-3')}>
         <div className="flex items-center justify-between mb-2">
           <span className={cn('text-sm font-semibold', colors.textMain)}>{shortDate(selectedDate)}</span>
           <button aria-label="Add event" onClick={() => setShowAdd(!showAdd)} className="rounded-full p-1.5 aerie-on-accent" style={{ background: colors.accent }}>

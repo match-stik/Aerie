@@ -6,6 +6,7 @@ import { DESK_DOCK_MAX, deskDockIdsOf, deskDockOf, deskChatOf, type DeskDock, ty
 import { laptopApp, reportFromLaptop, type LaptopAbout } from "../../lib/laptop-app";
 import { APPS, migrateAppIds, useAppName } from "../../lib/apps";
 import type { SettingsState } from './use-settings-state';
+import { surface } from '../../ui/surface';
 
 // The laptop's own pieces of Settings (lib/desk.ts). There is no Desktop page
 // of its own any more: the dock sits under Home, where the phone's
@@ -140,7 +141,7 @@ export function LaptopAppSettings({ s }: { s: SettingsState }) {
 
   if (!app) return null;
   return (
-    <section className={cn("space-y-4 p-4 rounded-2xl border", colors.panelBg, colors.panelBorder)}>
+    <section className={surface(colors, "space-y-4 p-4")}>
       <h3 className={cn("micro-label", colors.accentText)}>The laptop app</h3>
       {about?.startWithWindows !== null && about !== null && (
         <div className="flex items-center justify-between gap-3">

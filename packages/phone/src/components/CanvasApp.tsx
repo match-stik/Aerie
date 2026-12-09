@@ -7,6 +7,7 @@ import { cn } from '../lib/utils';
 import { apiFetch } from '../aerie';
 import { useBackHandler } from '../lib/use-back-handler';
 import { HouseSelect } from './HouseSelect';
+import { surface } from '../ui/surface';
 
 interface CanvasAppProps {
   onClose: () => void;
@@ -140,7 +141,7 @@ export function CanvasApp({ onClose, themeConfig, themeMode }: CanvasAppProps) {
         }
       >
         <div className="flex min-h-0 flex-1 flex-col gap-3">
-          <section className={cn('shrink-0 rounded-2xl border p-3 shadow-sm backdrop-blur-md', colors.panelBg, colors.panelBorder)}>
+          <section className={surface(colors, 'shrink-0 p-3 shadow-sm backdrop-blur-md')}>
             <div className={cn('mb-1 text-[10px] font-bold uppercase tracking-[0.12em]', colors.textMuted)}>Document title</div>
             <input
               className={cn('w-full border-none bg-transparent p-0 text-base font-semibold outline-none', colors.textMain)}
@@ -157,7 +158,7 @@ export function CanvasApp({ onClose, themeConfig, themeMode }: CanvasAppProps) {
               )}
             </div>
           </section>
-          <section className={cn('flex min-h-[24rem] flex-1 flex-col overflow-hidden rounded-2xl border shadow-sm backdrop-blur-md', colors.panelBg, colors.panelBorder)}>
+          <section className={surface(colors, 'flex min-h-[24rem] flex-1 flex-col overflow-hidden shadow-sm backdrop-blur-md')}>
             <div className={cn('shrink-0 px-4 pt-3 text-[10px] font-bold uppercase tracking-[0.12em]', colors.textMuted)}>Content</div>
             <textarea
               value={draft}
@@ -191,7 +192,7 @@ export function CanvasApp({ onClose, themeConfig, themeMode }: CanvasAppProps) {
         </button>
       }
     >
-      <div className={cn('rounded-2xl border p-3 backdrop-blur-md', colors.panelBg, colors.panelBorder)}>
+      <div className={surface(colors, 'p-3 backdrop-blur-md')}>
         <div className="flex items-center justify-between mb-3">
           <span className={cn('text-[11px] font-bold uppercase tracking-[0.12em]', colors.textMuted)}>Documents</span>
           <button onClick={() => setShowCreate(!showCreate)} className="rounded-full p-1.5 aerie-on-accent" style={{ background: colors.accent }}>
@@ -216,9 +217,9 @@ export function CanvasApp({ onClose, themeConfig, themeMode }: CanvasAppProps) {
         )}
 
         {loading ? (
-          <div className={cn('rounded-2xl border', colors.panelBg, colors.panelBorder, 'text-xs py-6 text-center', colors.textMuted)}>Loading…</div>
+          <div className={surface(colors, 'text-xs py-6 text-center', colors.textMuted)}>Loading…</div>
         ) : list.length === 0 ? (
-          <div className={cn('rounded-2xl border', colors.panelBg, colors.panelBorder, 'text-xs py-6 text-center', colors.textMuted)}>No canvases yet.</div>
+          <div className={surface(colors, 'text-xs py-6 text-center', colors.textMuted)}>No canvases yet.</div>
         ) : (
           <div className="space-y-2">
             {list.map((c) => (

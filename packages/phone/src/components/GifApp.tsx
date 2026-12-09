@@ -15,6 +15,7 @@ import { saveHref } from '../lib/download';
 import { useBackHandler } from '../lib/use-back-handler';
 import { cropsToUndo, sessionIsGone } from '../lib/gif-session';
 import { ColorSwatch } from './ColorSwatch';
+import { surface } from '../ui/surface';
 
 type ThemeMode = 'light' | 'dark';
 
@@ -1675,7 +1676,7 @@ export function GifApp({ onClose, themeConfig, themeMode, embedded = false, acti
           </div>
         )}
         {/* Import buttons */}
-        <div className={cn("p-4 rounded-2xl border backdrop-blur-md space-y-3", colors.panelBg, colors.panelBorder)}>
+        <div className={surface(colors, "p-4 backdrop-blur-md space-y-3")}>
           <div className="flex gap-2">
             <input
               ref={fileInputRef}
@@ -1740,7 +1741,7 @@ export function GifApp({ onClose, themeConfig, themeMode, embedded = false, acti
 
         {/* Frame timeline */}
         {frames.length > 0 && (
-          <div className={cn("p-4 rounded-2xl border backdrop-blur-md", colors.panelBg, colors.panelBorder)}>
+          <div className={surface(colors, "p-4 backdrop-blur-md")}>
             <div className="flex items-center justify-between mb-2">
               <label className={cn("text-xs font-medium uppercase tracking-wide", colors.textMuted)}>
                 Frames ({selectedFrames.size}/{frames.length})
@@ -1834,7 +1835,7 @@ export function GifApp({ onClose, themeConfig, themeMode, embedded = false, acti
 
         {/* Crop Tool */}
         {frames.length > 0 && !showCrop && (
-          <div className={cn("p-4 rounded-2xl border backdrop-blur-md", colors.panelBg, colors.panelBorder)}>
+          <div className={surface(colors, "p-4 backdrop-blur-md")}>
             <button
               onClick={openCropPanel}
               className={cn("w-full py-2.5 rounded-xl font-semibold text-sm flex items-center justify-center gap-2 border", colors.panelBorder, colors.textMain)}
@@ -1856,7 +1857,7 @@ export function GifApp({ onClose, themeConfig, themeMode, embedded = false, acti
 
         {/* Crop Panel */}
         {showCrop && originalDimensions && (
-          <div className={cn("p-4 rounded-2xl border backdrop-blur-md space-y-3", colors.panelBg, colors.panelBorder)}>
+          <div className={surface(colors, "p-4 backdrop-blur-md space-y-3")}>
             <div className="flex items-center justify-between">
               <label className={cn("text-xs font-medium uppercase tracking-wide", colors.textMuted)}>
                 Crop — frame {previewFrame + 1} of {frames.length}
@@ -2040,7 +2041,7 @@ export function GifApp({ onClose, themeConfig, themeMode, embedded = false, acti
 
         {/* Background Removal Options */}
         {frames.length > 0 && (
-          <div className={cn("p-4 rounded-2xl border backdrop-blur-md space-y-3", colors.panelBg, colors.panelBorder)}>
+          <div className={surface(colors, "p-4 backdrop-blur-md space-y-3")}>
             <div className="flex items-center justify-between">
               <label className={cn("text-xs font-medium uppercase tracking-wide", colors.textMuted)}>
                 Background Removal
@@ -2360,7 +2361,7 @@ export function GifApp({ onClose, themeConfig, themeMode, embedded = false, acti
 
         {/* Output Size */}
         {frames.length > 0 && (
-          <div className={cn("p-4 rounded-2xl border backdrop-blur-md space-y-3", colors.panelBg, colors.panelBorder)}>
+          <div className={surface(colors, "p-4 backdrop-blur-md space-y-3")}>
             <label className={cn("text-xs font-medium uppercase tracking-wide", colors.textMuted)}>
               Output Size
             </label>
@@ -2410,7 +2411,7 @@ export function GifApp({ onClose, themeConfig, themeMode, embedded = false, acti
 
         {/* Speed control - before creation */}
         {frames.length > 0 && (
-          <div className={cn("p-4 rounded-2xl border backdrop-blur-md space-y-3", colors.panelBg, colors.panelBorder)}>
+          <div className={surface(colors, "p-4 backdrop-blur-md space-y-3")}>
             <label className={cn("text-xs font-medium uppercase tracking-wide block", colors.textMuted)}>
               Speed
             </label>
@@ -2432,7 +2433,7 @@ export function GifApp({ onClose, themeConfig, themeMode, embedded = false, acti
 
         {/* Text overlay - before creation */}
         {frames.length > 0 && (
-          <div className={cn("p-4 rounded-2xl border backdrop-blur-md space-y-3", colors.panelBg, colors.panelBorder)}>
+          <div className={surface(colors, "p-4 backdrop-blur-md space-y-3")}>
             <div className="flex items-center justify-between">
               <label className={cn("text-xs font-medium uppercase tracking-wide", colors.textMuted)}>
                 Add Text
@@ -2631,7 +2632,7 @@ export function GifApp({ onClose, themeConfig, themeMode, embedded = false, acti
 
         {/* Optimization settings - before creation */}
         {frames.length > 0 && (
-          <div className={cn("p-4 rounded-2xl border backdrop-blur-md space-y-3", colors.panelBg, colors.panelBorder)}>
+          <div className={surface(colors, "p-4 backdrop-blur-md space-y-3")}>
             <div className="flex items-center justify-between gap-3">
               <label className={cn("text-xs font-medium uppercase tracking-wide block", colors.textMuted)}>
                 Optimization (for smaller files)
@@ -2839,7 +2840,7 @@ export function GifApp({ onClose, themeConfig, themeMode, embedded = false, acti
 
         {/* Actions */}
         {frames.length > 0 && (
-          <div className={cn("p-4 rounded-2xl border backdrop-blur-md space-y-3", colors.panelBg, colors.panelBorder)}>
+          <div className={surface(colors, "p-4 backdrop-blur-md space-y-3")}>
             <div className="flex gap-2">
               <button
                 onClick={togglePreview}
@@ -2870,7 +2871,7 @@ export function GifApp({ onClose, themeConfig, themeMode, embedded = false, acti
 
         {/* Preview */}
         {frames.length > 0 && selectedFrames.size > 0 && (
-          <div className={cn("p-4 rounded-2xl border backdrop-blur-md", colors.panelBg, colors.panelBorder)}>
+          <div className={surface(colors, "p-4 backdrop-blur-md")}>
             <label className={cn("text-xs font-medium uppercase tracking-wide mb-2 block", colors.textMuted)}>
               Preview
             </label>
@@ -2941,7 +2942,7 @@ export function GifApp({ onClose, themeConfig, themeMode, embedded = false, acti
 
         {/* Output */}
         {outputUrl && (
-          <div className={cn("p-4 rounded-2xl border backdrop-blur-md space-y-3", colors.panelBg, colors.panelBorder)}>
+          <div className={surface(colors, "p-4 backdrop-blur-md space-y-3")}>
             <div className="flex items-center justify-between">
               <label className={cn("text-xs font-medium uppercase tracking-wide", colors.textMuted)}>
                 Output

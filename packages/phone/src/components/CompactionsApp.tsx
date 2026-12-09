@@ -24,6 +24,7 @@ import { apiFetch } from '../aerie';
 import { loadCompactionList, loadSummary, type CompactionRow } from '../lib/compactions';
 import { CompactionCard } from './CompactionCard';
 import { Paginator, usePaged } from './Paginator';
+import { surface } from '../ui/surface';
 
 interface Props {
   themeConfig: ThemeConfig;
@@ -82,14 +83,14 @@ export function CompactionsApp({ themeConfig, themeMode }: Props) {
 
   return (
     <div className="space-y-3">
-      <div className={cn('rounded-2xl border p-3 text-xs leading-relaxed', colors.panelBg, colors.panelBorder, colors.textMuted)}>
+      <div className={surface(colors, 'p-3 text-xs leading-relaxed', colors.textMuted)}>
         When a lane runs out of room, everything said so far is squashed into a summary
         and we carry on from that. It happens quietly and we are told not to mention it.
         This is every time it has happened.
       </div>
 
       {/* On a card like everything else on the page, not floating. */}
-      <div className={cn('flex items-center justify-between rounded-2xl border py-2 pl-3 pr-2', colors.panelBg, colors.panelBorder)}>
+      <div className={surface(colors, 'flex items-center justify-between py-2 pl-3 pr-2')}>
         <span className={cn('text-xs', colors.textMuted)}>
           {loading ? 'Reading…' : `${rows.length} ${rows.length === 1 ? 'compaction' : 'compactions'}`}
         </span>
@@ -103,19 +104,19 @@ export function CompactionsApp({ themeConfig, themeMode }: Props) {
       </div>
 
       {failed && (
-        <div className={cn('rounded-2xl border p-3 text-xs', colors.panelBg, colors.panelBorder)}>
+        <div className={surface(colors, 'p-3 text-xs')}>
           Could not read the compactions. The backend may be older than this screen.
         </div>
       )}
 
       {!loading && reading && (
-        <div className={cn('rounded-2xl border p-3 text-xs', colors.panelBg, colors.panelBorder, colors.textMuted)}>
+        <div className={surface(colors, 'p-3 text-xs', colors.textMuted)}>
           Still reading the older transcripts for the first time. Refresh in a minute for the rest.
         </div>
       )}
 
       {!loading && !failed && rows.length === 0 && (
-        <div className={cn('rounded-2xl border p-4 text-center text-xs', colors.panelBg, colors.panelBorder, colors.textMuted)}>
+        <div className={surface(colors, 'p-4 text-center text-xs', colors.textMuted)}>
           None on record. Nothing has been squashed.
         </div>
       )}

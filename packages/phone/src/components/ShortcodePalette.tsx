@@ -2,6 +2,7 @@
 import React from 'react';
 import { ThemeConfig, ThemeMode } from '../lib/theme';
 import { cn } from '../lib/utils';
+import { surface } from '../ui/surface';
 
 // The sibling of CommandPalette: same shape, same keyboard contract, pointed
 // at `:` instead of `/`. Where that one lists commands, this lists the things
@@ -54,7 +55,7 @@ export function ShortcodePalette({
 
   return (
     <div
-      className={cn('rounded-2xl border overflow-hidden mb-1', colors.panelBg, colors.panelBorder)}
+      className={surface(colors, 'overflow-hidden mb-1')}
       role="listbox"
       aria-label={`${kind === 'sticker' ? 'Stickers' : 'Emoji'} matching ${prefix}${query}`}
     >

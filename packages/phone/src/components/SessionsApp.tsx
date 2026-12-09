@@ -6,6 +6,7 @@ import { ThemeConfig } from '../lib/theme';
 import { Paginator, usePaged } from './Paginator';
 import { cn } from '../lib/utils';
 import { apiFetch } from '../aerie';
+import { surface } from '../ui/surface';
 
 interface SessionsAppProps {
   onClose: () => void;
@@ -111,7 +112,7 @@ export function SessionsApp({ onClose, themeConfig, themeMode, embedded }: Sessi
   }, []);
 
   // Every line here sits on a card, the waiting and empty ones too.
-  const card = cn('rounded-2xl border p-3', colors.panelBg, colors.panelBorder);
+  const card = surface(colors, 'p-3');
 
   return (
     <AppShell

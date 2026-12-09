@@ -9,6 +9,7 @@ import { lockSpotifyLookOf, lockSpotifyOf, type LockSpotifyLook } from "../../li
 import { lockCardBacksOf, lockCardsOf, type LockCardChoice } from "../../lib/lock-cards";
 import { lockClockAtOf, lockFaceOf, lockHiddenOf, lockPositionOf, lockShortcutsOf, lockShowOf, lockSizeOf, lockWeatherAtOf, withHidden, lockWeatherLookOf, type LockFace, type LockPiece, type LockShow, type LockSize, type LockWeatherLook } from "../../lib/lock-clock";
 import type { SettingsState } from './use-settings-state';
+import { surface } from '../../ui/surface';
 
 export function LockPane({ s }: { s: SettingsState }) {
   const { colors, lockCorner, setLockCorner, nameOf, handleImageUpload, theme, onThemeChange } = s;
@@ -55,7 +56,7 @@ export function LockPane({ s }: { s: SettingsState }) {
         { id: "ring", label: "Ring", hint: "The hour in a circle that fills as it goes" },
       ];
       return (<>
-        <section className={cn("space-y-4 p-4 rounded-2xl border", colors.panelBg, colors.panelBorder)}>
+        <section className={surface(colors, "space-y-4 p-4")}>
           <h3 className={cn("micro-label", colors.accentText)}>Wallpaper</h3>
           {/* Its own picture, which falls back to the home wallpaper when unset. */}
           <div className="flex gap-6 items-center">
@@ -120,7 +121,7 @@ export function LockPane({ s }: { s: SettingsState }) {
           </div>
         </section>
         {/* The clock and everything about it in one place. */}
-        <section className={cn("space-y-4 p-4 rounded-2xl border", colors.panelBg, colors.panelBorder)}>
+        <section className={surface(colors, "space-y-4 p-4")}>
           <h3 className={cn("micro-label", colors.accentText)}>Clock</h3>
           <div className={cn("grid gap-3", deskScreen ? "grid-cols-2" : "grid-cols-3")}>
             {FACES.map((f) => (
@@ -158,7 +159,7 @@ export function LockPane({ s }: { s: SettingsState }) {
             ))}
           </div>
         </section>
-        <section className={cn("space-y-3 p-4 rounded-2xl border", colors.panelBg, colors.panelBorder)}>
+        <section className={surface(colors, "space-y-3 p-4")}>
           <h3 className={cn("micro-label", colors.accentText)}>Weather</h3>
           <p className={cn("text-[10px] leading-relaxed", colors.textMuted)}>
             How the weather looks on the lock screen. It's the weather wherever this {device} is.
@@ -181,7 +182,7 @@ export function LockPane({ s }: { s: SettingsState }) {
         </section>
         {/* Every card on the lock screen, together: what each one shows, then
             how they all look. */}
-        <section className={cn("space-y-3 p-4 rounded-2xl border", colors.panelBg, colors.panelBorder)}>
+        <section className={surface(colors, "space-y-3 p-4")}>
           <h3 className={cn("micro-label", colors.accentText)}>Cards</h3>
           <h3 className={cn("micro-label pt-1", colors.accentText)}>Who's written you</h3>
           <p className={cn("text-[10px] leading-relaxed", colors.textMuted)}>
@@ -246,7 +247,7 @@ export function LockPane({ s }: { s: SettingsState }) {
             onThemeChange({ lockShortcuts: next });
           };
           return (
-            <section className={cn("space-y-3 p-4 rounded-2xl border", colors.panelBg, colors.panelBorder)}>
+            <section className={surface(colors, "space-y-3 p-4")}>
               <h3 className={cn("micro-label", colors.accentText)}>Shortcuts</h3>
               <p className={cn("text-[10px] leading-relaxed", colors.textMuted)}>
                 Two circles in the bottom corners of the lock screen. Each one opens its app straight away.
@@ -282,7 +283,7 @@ export function LockPane({ s }: { s: SettingsState }) {
           );
         })()}
         {/* Moving things, what is tucked away, and starting over. */}
-        <section className={cn("space-y-3 p-4 rounded-2xl border", colors.panelBg, colors.panelBorder)}>
+        <section className={surface(colors, "space-y-3 p-4")}>
           <h3 className={cn("micro-label", colors.accentText)}>Layout</h3>
           <p className={cn("text-[10px] leading-relaxed", colors.textMuted)}>
             Press and hold any piece until it lifts, the clock, the weather, Spotify or a card, and drag it: a dashed box shows exactly where it will land. A piece let go of near another settles flush against it, and one dropped right on top of another sends that one to the nearest open spot. Drag the clock or the weather up to the top to hide it, and show it again from its own section above.

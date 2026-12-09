@@ -15,6 +15,7 @@ import { useDesk } from "../../lib/use-desk";
 import { useHouseRoster } from "../../lib/house";
 import { DESK_FACE_SIZES, deskFaceSizeOf } from "../../lib/desk";
 import type { SettingsState } from './use-settings-state';
+import { surface } from '../../ui/surface';
 
 // A stand-in companion for the bubble preview: a neutral name and color, not
 // any real companion in the house.
@@ -77,7 +78,7 @@ export function LookPane({ s }: { s: SettingsState }) {
         </span>
       );
       return (<>
-    <section className={cn("space-y-4 p-4 rounded-2xl border", colors.panelBg, colors.panelBorder)}>
+    <section className={surface(colors, "space-y-4 p-4")}>
       <h3 className={cn("micro-label", colors.accentText)}>
         Bubble Shape
       </h3>
@@ -110,7 +111,7 @@ export function LookPane({ s }: { s: SettingsState }) {
         </span>
       </span>
     </section>
-        <section className={cn("space-y-3 p-4 rounded-2xl border", colors.panelBg, colors.panelBorder)}>
+        <section className={surface(colors, "space-y-3 p-4")}>
           <h3 className={cn("micro-label", colors.accentText)}>Bubbles</h3>
           <div className="space-y-2">
             {SWITCHES.map((sw) => (
@@ -291,7 +292,7 @@ export function LookPane({ s }: { s: SettingsState }) {
         </section>
         {/* How many apps sit in a row of the drawer;
             each row size keeps its own arrangement (lib/apps.ts). */}
-        <section className={cn("space-y-3 p-4 rounded-2xl border", colors.panelBg, colors.panelBorder)}>
+        <section className={surface(colors, "space-y-3 p-4")}>
           <h3 className={cn("micro-label", colors.accentText)}>App Drawer</h3>
           <div className="flex items-center gap-2">
             <span className={cn("w-20 shrink-0 text-[11px] font-bold", colors.textMain)}>In a row</span>
@@ -360,7 +361,7 @@ export function LookPane({ s }: { s: SettingsState }) {
         ...(on ? { background: 'var(--aerie-selected-fill)', color: 'var(--aerie-on-accent)' } : {}),
       });
       return (
-        <section className={cn("space-y-4 p-4 rounded-2xl border", colors.panelBg, colors.panelBorder)}>
+        <section className={surface(colors, "space-y-4 p-4")}>
           <h3 className={cn("micro-label", colors.accentText)}>Fonts</h3>
           <div className="space-y-2">
             <span className={cn("text-[11px] font-bold", colors.textMain)}>Titles</span>
@@ -435,7 +436,7 @@ export function LookPane({ s }: { s: SettingsState }) {
     })()}
 
     {/* Send button icon */}
-    <section className={cn("space-y-4 p-4 rounded-2xl border", colors.panelBg, colors.panelBorder)}>
+    <section className={surface(colors, "space-y-4 p-4")}>
       <h3 className={cn("micro-label", colors.accentText)}>
         Send Button
       </h3>

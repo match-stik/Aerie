@@ -14,6 +14,7 @@ import { fetchCompanionsPayload } from '../lib/house';
 import { useBackHandler } from '../lib/use-back-handler';
 import { HouseSelect } from './HouseSelect';
 import { askConfirm } from '../lib/ask-confirm';
+import { surface } from '../ui/surface';
 
 interface MemoryBlocksAppProps {
   onClose: () => void;
@@ -395,9 +396,9 @@ export function MemoryBlocksApp({ onClose, themeConfig, themeMode, embedded }: M
       {tab === 'blocks' && (
         <div className="space-y-2">
           {isLoading ? (
-            <div className={cn('rounded-2xl border', colors.panelBg, colors.panelBorder, 'text-center py-8 text-sm', colors.textMuted)}>Loading blocks…</div>
+            <div className={surface(colors, 'text-center py-8 text-sm', colors.textMuted)}>Loading blocks…</div>
           ) : blocks.length === 0 ? (
-            <div className={cn('rounded-2xl border', colors.panelBg, colors.panelBorder, 'text-center py-8 text-sm', colors.textMuted)}>No memory blocks yet</div>
+            <div className={surface(colors, 'text-center py-8 text-sm', colors.textMuted)}>No memory blocks yet</div>
           ) : selectedBlock ? (
             <div className={cn('p-4 rounded-lg border', colors.panelBorder, colors.panelBg)}>
               <div className="flex items-center justify-between mb-3">
@@ -538,7 +539,7 @@ export function MemoryBlocksApp({ onClose, themeConfig, themeMode, embedded }: M
 
       {/* Create new block */}
       {tab === 'create' && (
-        <div className={cn('rounded-2xl border p-4 backdrop-blur-md space-y-4', colors.panelBg, colors.panelBorder)}>
+        <div className={surface(colors, 'p-4 backdrop-blur-md space-y-4')}>
           <div>
             <label className={cn('text-xs mb-1 block', colors.textMuted)}>Scope</label>
             <HouseSelect
@@ -593,7 +594,7 @@ export function MemoryBlocksApp({ onClose, themeConfig, themeMode, embedded }: M
       {/* Operations (Letta-style) */}
       {tab === 'operations' && (
         <div className="space-y-4">
-          <div className={cn('rounded-2xl border p-3 backdrop-blur-md', colors.panelBg, colors.panelBorder)}>
+          <div className={surface(colors, 'p-3 backdrop-blur-md')}>
             <label className={cn('text-xs mb-1 block', colors.textMuted)}>Target Block</label>
             <HouseSelect
               value={opIndex}

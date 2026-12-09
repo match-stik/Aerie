@@ -3,6 +3,7 @@ import React, { useEffect, useState } from 'react';
 import { ThemeConfig } from '../lib/theme';
 import { cn } from '../lib/utils';
 import { apiFetch } from '../aerie';
+import { surface } from '../ui/surface';
 
 interface VoiceUsage {
   tier: string;
@@ -78,7 +79,7 @@ export function VoiceUsageMeter({ themeConfig, themeMode }: VoiceUsageMeterProps
   }, []);
 
   return (
-    <div className={cn('rounded-2xl border p-3 mb-3', colors.panelBg, colors.panelBorder)}>
+    <div className={surface(colors, 'p-3 mb-3')}>
       <div className={cn('text-[11px] font-bold uppercase tracking-[0.12em] mb-2', colors.textMuted)}>
         ElevenLabs credits
       </div>

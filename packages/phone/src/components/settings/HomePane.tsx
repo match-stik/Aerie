@@ -11,6 +11,7 @@ import { useDesk } from "../../lib/use-desk";
 import { useRoomAspect } from "../../lib/use-room-aspect";
 import { LaptopDockSettings } from "./LaptopPane";
 import type { SettingsState } from './use-settings-state';
+import { surface } from '../../ui/surface';
 
 export function HomePane({ s }: { s: SettingsState }) {
   const { colors, nameOf, handleImageUpload, removeSlideshowImage, theme, appSettings, onThemeChange, onSettingsChange, onClose } = s;
@@ -22,7 +23,7 @@ export function HomePane({ s }: { s: SettingsState }) {
   return (
     <>
     {/* A wallpaper for each mode. */}
-    <section className={cn("space-y-3 p-4 rounded-2xl border", colors.panelBg, colors.panelBorder)}>
+    <section className={surface(colors, "space-y-3 p-4")}>
       <div className="flex items-center justify-between gap-3">
         <h3 className={cn("micro-label", colors.accentText)}>
           Day & Night Wallpapers
@@ -70,7 +71,7 @@ export function HomePane({ s }: { s: SettingsState }) {
     </section>
 
     {/* Wallpaper */}
-    <section className={cn("space-y-4 p-4 rounded-2xl border", colors.panelBg, colors.panelBorder)}>
+    <section className={surface(colors, "space-y-4 p-4")}>
       <div className="flex items-center justify-between">
         <h3 className={cn("micro-label", colors.accentText)}>
           Atmosphere
@@ -266,7 +267,7 @@ export function HomePane({ s }: { s: SettingsState }) {
 
     {/* Home widgets. A long press on the home screen
         opens the same choices. */}
-    <section className={cn("space-y-3 p-4 rounded-2xl border", colors.panelBg, colors.panelBorder)}>
+    <section className={surface(colors, "space-y-3 p-4")}>
       <h3 className={cn("micro-label", colors.accentText)}>Widgets</h3>
       <p className={cn("text-[10px] leading-relaxed", colors.textMuted)}>
         They sit low on your home screen so your wallpaper keeps the top. Holding an empty spot on the home screen opens these too, and holding a widget lets you put it anywhere on the grid.
@@ -366,7 +367,7 @@ export function HomePane({ s }: { s: SettingsState }) {
 
     {/* Dock apps. On the laptop its own dock, where it sits and the
         conversation's place are chosen here too. */}
-    <section className={cn("space-y-3 p-4 rounded-2xl border", colors.panelBg, colors.panelBorder)}>
+    <section className={surface(colors, "space-y-3 p-4")}>
       <h3 className={cn("micro-label", colors.accentText)}>
         {onDesk ? "Dock" : "Home dock"}
       </h3>

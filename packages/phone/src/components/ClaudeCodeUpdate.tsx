@@ -11,6 +11,7 @@ import { cn } from '../lib/utils';
 import { apiFetch } from '../aerie';
 import type { ThemeConfig } from '../lib/theme';
 import { everyWhileShown } from '../lib/every-while-shown';
+import { surface } from '../ui/surface';
 
 interface Status {
   installed: string | null;
@@ -79,7 +80,7 @@ export function ClaudeCodeUpdate({ themeConfig, themeMode }: { themeConfig: Them
   const behind = !!(installed && latest && older(installed, latest));
 
   return (
-    <section className={cn('space-y-3 p-4 rounded-2xl border', colors.panelBg, colors.panelBorder)}>
+    <section className={surface(colors, 'space-y-3 p-4')}>
       <h3 className={cn('micro-label', colors.accentText)}>Claude Code</h3>
       <div className="flex items-start gap-3">
         <Terminal size={16} className="mt-0.5 shrink-0" style={{ color: colors.accentInk }} />

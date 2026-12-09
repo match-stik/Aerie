@@ -10,6 +10,7 @@ import { Plus, X, Trash2, Upload, Check } from 'lucide-react';
 import { apiFetch } from '../aerie';
 import { cn } from '../lib/utils';
 import { useBackHandler } from '../lib/use-back-handler';
+import { surface } from '../ui/surface';
 
 interface Favorite {
   id: string;
@@ -101,7 +102,7 @@ export const FavoritesShelf: React.FC<{
         </button>
       </div>
       {favorites === null ? (
-        <div className={cn('h-20 rounded-2xl border', colors.panelBg, colors.panelBorder)} />
+        <div className={surface(colors, 'h-20')} />
       ) : favorites.length === 0 ? (
         <p className={cn('text-sm italic', colors.textMuted)}>
           Nothing on {name}'s shelf yet.

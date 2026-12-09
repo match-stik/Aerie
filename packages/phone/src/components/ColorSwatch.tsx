@@ -8,6 +8,7 @@ import { HexColorInput, HexColorPicker } from 'react-colorful';
 import { cn } from '../lib/utils';
 import { contrastTextColor } from '../lib/theme';
 import { useBackHandler } from '../lib/use-back-handler';
+import { surface } from '../ui/surface';
 
 interface ColorSwatchProps {
   value: string;
@@ -62,7 +63,7 @@ export function ColorSwatch({ value, onChange, label, colors, className, style, 
           <div
             role="dialog"
             aria-label={label}
-            className={cn('w-[248px] p-4 rounded-2xl border shadow-xl', colors.panelBg, colors.panelBorder)}
+            className={surface(colors, 'w-[248px] p-4 shadow-xl')}
             onClick={(e) => e.stopPropagation()}
           >
             <div className={cn('mb-3 text-xs font-semibold', colors.textMain)}>{label}</div>

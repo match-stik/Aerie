@@ -9,6 +9,7 @@ import { apiFetch } from '../aerie';
 import { fetchCompanionsPayload } from '../lib/house';
 import { useBackHandler } from '../lib/use-back-handler';
 import { askConfirm } from '../lib/ask-confirm';
+import { surface } from '../ui/surface';
 
 interface PetAppProps {
   onClose: () => void;
@@ -441,7 +442,7 @@ export function PetApp({ onClose, themeConfig, themeMode }: PetAppProps) {
       ) : (
       <div className="mx-auto flex min-h-full w-full max-w-md flex-col gap-3 pb-4">
         {egg?.stage === 'hatched' && !egg.picture && egg.prompt && (
-          <section className={cn('rounded-2xl border p-4 backdrop-blur-md', colors.panelBg, colors.panelBorder, colors.textMain)}>
+          <section className={surface(colors, 'p-4 backdrop-blur-md', colors.textMain)}>
             <div className="text-sm font-semibold">It hatched!</div>
             <p className={cn('mt-1 text-xs leading-relaxed', colors.textMuted)}>Its picture prompt is ready, written from everyone's ideas. Write it up for more detail, paint it here, or take the prompt to any image generator and bring a picture back.</p>
             <p className={cn('mt-2 max-h-32 overflow-y-auto rounded-xl border p-2.5 text-xs leading-relaxed', colors.panelBorder)}>{egg.prompt}</p>
@@ -498,7 +499,7 @@ export function PetApp({ onClose, themeConfig, themeMode }: PetAppProps) {
         </section>
 
         {/* Stacked bars and buttons in the theme's own accent. */}
-        <section className={cn('grid gap-3 rounded-2xl border p-4 backdrop-blur-md', colors.panelBg, colors.panelBorder, colors.textMain)}>
+        <section className={surface(colors, 'grid gap-3 p-4 backdrop-blur-md', colors.textMain)}>
           <FlintBar label="Food" value={pet.hunger} color={colors.accent} />
           <FlintBar label="Joy" value={pet.joy} color={colors.accent} />
           <FlintBar label="Energy" value={pet.energy} color={colors.accent} />
@@ -511,7 +512,7 @@ export function PetApp({ onClose, themeConfig, themeMode }: PetAppProps) {
               whileTap={{ scale: .94 }}
               onClick={() => interact(id)}
               disabled={Boolean(action)}
-              className={cn('flex flex-col items-center gap-1.5 rounded-2xl border px-1 py-3 text-center text-xs font-semibold leading-tight backdrop-blur-md disabled:opacity-50', colors.panelBg, colors.panelBorder, colors.textMain)}
+              className={surface(colors, 'flex flex-col items-center gap-1.5 px-1 py-3 text-center text-xs font-semibold leading-tight backdrop-blur-md disabled:opacity-50', colors.textMain)}
             >
               <Icon size={19} style={{ color: colors.accentInk }} />
               {label}
@@ -520,7 +521,7 @@ export function PetApp({ onClose, themeConfig, themeMode }: PetAppProps) {
         </div>
 
         {events.length > 0 && (
-          <section className={cn('rounded-2xl border px-4 py-3 backdrop-blur-md', colors.panelBg, colors.panelBorder)}>
+          <section className={surface(colors, 'px-4 py-3 backdrop-blur-md')}>
             <div className={cn('mb-1.5 text-[10px] font-bold uppercase tracking-[0.12em]', colors.textMuted)}>Visit ledger</div>
             <div className="flex flex-col gap-1">
               {events.slice(0, 4).map((event) => (
@@ -623,7 +624,7 @@ function EggRoom({ egg, colors, actorSigil, idea, setIdea, onTend, onIdea, onDro
         </div>
       </section>
 
-      <section className={cn('grid gap-2 rounded-2xl border p-4 backdrop-blur-md', colors.panelBg, colors.panelBorder, colors.textMain)}>
+      <section className={surface(colors, 'grid gap-2 p-4 backdrop-blur-md', colors.textMain)}>
         <FlintBar label="Warmth" value={warmth} color={colors.accent} />
         <p className={cn('text-[11px]', colors.textMuted)}>Everyone's tending warms it, a little each day. It hatches in about three days.</p>
       </section>
@@ -631,7 +632,7 @@ function EggRoom({ egg, colors, actorSigil, idea, setIdea, onTend, onIdea, onDro
       <div className="grid grid-cols-3 gap-2">
         {([['warm', 'Warm', Flame], ['turn', 'Turn', RefreshCw], ['talk', 'Talk to it', MessageCircle]] as Array<[EggAction, string, typeof Flame]>).map(([id, label, Icon]) => (
           <motion.button key={id} whileTap={{ scale: .94 }} onClick={() => tend(id)}
-            className={cn('flex flex-col items-center gap-1.5 rounded-2xl border px-1 py-3 text-center text-xs font-semibold leading-tight backdrop-blur-md', colors.panelBg, colors.panelBorder, colors.textMain)}>
+            className={surface(colors, 'flex flex-col items-center gap-1.5 px-1 py-3 text-center text-xs font-semibold leading-tight backdrop-blur-md', colors.textMain)}>
             <Icon size={19} style={{ color: colors.accentInk }} />
             {label}
           </motion.button>
@@ -639,7 +640,7 @@ function EggRoom({ egg, colors, actorSigil, idea, setIdea, onTend, onIdea, onDro
       </div>
       {note && <p className={cn('text-center text-xs', colors.textMuted)}>{note}</p>}
 
-      <section className={cn('rounded-2xl border p-4 backdrop-blur-md', colors.panelBg, colors.panelBorder, colors.textMain)}>
+      <section className={surface(colors, 'p-4 backdrop-blur-md', colors.textMain)}>
         <div className="flex items-center gap-1.5 text-sm font-semibold"><Lightbulb size={15} style={{ color: colors.accentInk }} /> What might be inside?</div>
         <p className={cn('mt-1 text-[11px]', colors.textMuted)}>A color, an animal, a feeling, anything. Everyone's ideas go into what hatches, companions' too.</p>
         <form className="mt-2 flex gap-2" onSubmit={(e) => { e.preventDefault(); onIdea(); }}>
@@ -661,7 +662,7 @@ function EggRoom({ egg, colors, actorSigil, idea, setIdea, onTend, onIdea, onDro
       </section>
 
       {egg.tends.length > 0 && (
-        <section className={cn('rounded-2xl border px-4 py-3 backdrop-blur-md', colors.panelBg, colors.panelBorder)}>
+        <section className={surface(colors, 'px-4 py-3 backdrop-blur-md')}>
           <div className={cn('mb-1.5 text-[10px] font-bold uppercase tracking-[0.12em]', colors.textMuted)}>Who's been tending</div>
           <div className="flex flex-col gap-1">
             {egg.tends.slice(0, 4).map((t, index) => (

@@ -7,6 +7,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Upload } from 'lucide-react';
 import { cn } from '../lib/utils';
+import { surface } from '../ui/surface';
 
 interface Job {
   state: 'reading' | 'importing' | 'done' | 'failed';
@@ -63,7 +64,7 @@ export function ConversationImportPanel({ colors }: Props) {
 
   const p = job?.progress;
   return (
-    <div className={cn('rounded-2xl border p-4 backdrop-blur-md space-y-4', colors.panelBg, colors.panelBorder)}>
+    <div className={surface(colors, 'p-4 backdrop-blur-md space-y-4')}>
       <div className="text-sm space-y-1">
         <div className="font-medium">Bring old chats back, word for word</div>
         <div className={cn('text-xs', colors.textMuted)}>

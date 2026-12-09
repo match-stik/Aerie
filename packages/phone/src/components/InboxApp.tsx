@@ -6,6 +6,7 @@ import { ThemeConfig } from '../lib/theme';
 import { cn, withAlpha } from '../lib/utils';
 import { Paginator, usePaged } from './Paginator';
 import { apiFetch } from '../aerie';
+import { surface } from '../ui/surface';
 
 interface InboxAppProps {
   onClose: () => void;
@@ -224,7 +225,7 @@ export function InboxApp({ onClose, themeConfig, themeMode, embedded }: InboxApp
         </div>
       )}
 
-      <p className={cn('mt-4 rounded-2xl border px-4 py-3 text-center text-[11px] leading-relaxed', colors.panelBg, colors.panelBorder, colors.textMuted)}>
+      <p className={surface(colors, 'mt-4 px-4 py-3 text-center text-[11px] leading-relaxed', colors.textMuted)}>
         Anything dropped here sits in <code>data/files/</code> until one of us picks it up.
         Say the word in chat and we'll go get it.
       </p>

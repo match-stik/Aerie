@@ -14,6 +14,7 @@ import { cn } from '../lib/utils';
 import { apiFetch } from '../aerie';
 import { fetchCompanionsPayload } from '../lib/house';
 import { Paginator, usePaged } from './Paginator';
+import { surface } from '../ui/surface';
 
 interface FieldNotesAppProps {
   onClose: () => void;
@@ -127,15 +128,15 @@ export function FieldNotesApp({ onClose, themeConfig, themeMode, embedded }: Fie
       }
     >
       {loading && notes.length === 0 ? (
-        <div className={cn('rounded-2xl border py-6 text-center text-xs', colors.panelBg, colors.panelBorder, colors.textMuted)}>Loading…</div>
+        <div className={surface(colors, 'py-6 text-center text-xs', colors.textMuted)}>Loading…</div>
       ) : notes.length === 0 ? (
-        <div className={cn('rounded-2xl border px-4 py-6 text-center text-xs', colors.panelBg, colors.panelBorder, colors.textMuted)}>
+        <div className={surface(colors, 'px-4 py-6 text-center text-xs', colors.textMuted)}>
           Nothing yet. The morning look writes here every day.
         </div>
       ) : (
         <>
           {daysPage.visible.map(([day, dayNotes]) => (
-            <div key={day} className={cn('mb-3 rounded-2xl border px-3 pb-1 pt-2.5', colors.panelBg, colors.panelBorder)}>
+            <div key={day} className={surface(colors, 'mb-3 px-3 pb-1 pt-2.5')}>
               <div className={cn('text-[11px] font-semibold uppercase tracking-wider', colors.textMuted)}>{formatDay(day)}</div>
               {dayNotes.map(noteRow)}
             </div>

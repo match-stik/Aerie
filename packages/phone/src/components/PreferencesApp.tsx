@@ -6,6 +6,7 @@ import { ThemeConfig } from '../lib/theme';
 import { cn } from '../lib/utils';
 import { apiFetch } from '../aerie';
 import { HouseSelect } from './HouseSelect';
+import { surface } from '../ui/surface';
 
 interface PreferencesAppProps {
   onClose: () => void;
@@ -256,7 +257,7 @@ export function PreferencesApp({ onClose, themeConfig, themeMode, embedded }: Pr
     }
   }
 
-  const card = cn('rounded-2xl border p-3 mb-3', colors.panelBg, colors.panelBorder);
+  const card = surface(colors, 'p-3 mb-3');
   const title = cn('text-[11px] font-bold uppercase tracking-[0.12em] mb-2', colors.textMuted);
   const label = cn('text-[11px] mb-1', colors.textMuted);
   const input = cn('w-full rounded-lg border px-2.5 py-2 text-sm bg-transparent', colors.panelBorder, colors.textMain);
@@ -316,7 +317,7 @@ export function PreferencesApp({ onClose, themeConfig, themeMode, embedded }: Pr
   if (loading) {
     return (
       <AppShell embedded={embedded} title="Preferences" icon={SlidersHorizontal} onClose={onClose} themeConfig={themeConfig} themeMode={themeMode}>
-        <div className={cn('rounded-2xl border', colors.panelBg, colors.panelBorder, 'text-xs py-6 text-center', colors.textMuted)}>Loading preferences…</div>
+        <div className={surface(colors, 'text-xs py-6 text-center', colors.textMuted)}>Loading preferences…</div>
       </AppShell>
     );
   }

@@ -6,6 +6,7 @@ import { ThemeConfig } from '../lib/theme';
 import { cn } from '../lib/utils';
 import { Paginator, usePaged } from './Paginator';
 import { api } from '../aerie';
+import { surface } from '../ui/surface';
 
 interface IdentityAppProps {
   onClose: () => void;
@@ -98,7 +99,7 @@ export function IdentityApp({ onClose, themeConfig, themeMode, embedded }: Ident
     }
   }
 
-  const card = cn('rounded-2xl border p-3 backdrop-blur-md', colors.panelBg, colors.panelBorder);
+  const card = surface(colors, 'p-3 backdrop-blur-md');
   const codeBlock = cn(
     'rounded-xl border p-2.5 text-[11px] font-mono whitespace-pre-wrap break-words max-h-80 overflow-y-auto',
     colors.panelBorder,
@@ -258,7 +259,7 @@ export function IdentityApp({ onClose, themeConfig, themeMode, embedded }: Ident
           ) : (
             <div className="space-y-1.5">
               {memoryPage.visible.map((file) => (
-                <div key={file.name} className={cn('rounded-2xl border', colors.panelBg, colors.panelBorder)}>
+                <div key={file.name} className={surface(colors)}>
                   <button
                     onClick={() => setExpandedMemory(expandedMemory === file.name ? null : file.name)}
                     className="flex w-full items-center justify-between p-3"

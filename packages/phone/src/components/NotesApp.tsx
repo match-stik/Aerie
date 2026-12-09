@@ -8,6 +8,7 @@ import { cn } from '../lib/utils';
 import { fetchCompanionsPayload } from '../lib/house';
 import { noteColorsForAccent, noteColorsForPalette, NOTE_ROLES, noteRoleToken, resolveNoteColor, isNoteRole, isPinnedNoteColor, pinnedNoteColorToken, nearestSwatchIndex, paperFor, noteInk } from '../lib/note-colors';
 import { everyWhileShown } from '../lib/every-while-shown';
+import { surface } from '../ui/surface';
 
 /** The home screen note's handwriting, so a note reads the same in both places. */
 const HANDWRITING = "'Caveat', 'Segoe Print', 'Bradley Hand', cursive";
@@ -518,11 +519,11 @@ export function NotesApp({ onClose, themeConfig, themeMode, stickyNoteColors, th
       >
         {editingNote && noteCard(editingNote, true)}
         {months.length === 0 ? (
-          <div className={cn('rounded-2xl border px-4 py-6 text-center text-xs', colors.panelBg, colors.panelBorder, colors.textMuted)}>
+          <div className={surface(colors, 'px-4 py-6 text-center text-xs', colors.textMuted)}>
             Nothing in the archive yet. Notes come here once there are more than {BOARD_SIZE} on the board.
           </div>
         ) : months.map((month) => (
-          <div key={month.key} className={cn('mb-3 rounded-2xl border px-3 py-2', colors.panelBg, colors.panelBorder)}>
+          <div key={month.key} className={surface(colors, 'mb-3 px-3 py-2')}>
             <button onClick={() => toggleMonth(month.key)} className={cn('flex w-full items-center gap-2 py-1 text-xs font-semibold uppercase tracking-wider', colors.textMuted)}>
               {month.label} · {month.notes.length}
               <ChevronDown size={14} className={cn('ml-auto transition-transform', monthOpen(month.key) && 'rotate-180')} />
@@ -566,7 +567,7 @@ export function NotesApp({ onClose, themeConfig, themeMode, stickyNoteColors, th
       }
     >
       {notes.length === 0 ? (
-        <div className={cn('rounded-2xl border px-4 py-6 text-center text-xs', colors.panelBg, colors.panelBorder, colors.textMuted)}>
+        <div className={surface(colors, 'px-4 py-6 text-center text-xs', colors.textMuted)}>
           No notes yet. Tap + to leave one.
         </div>
       ) : (
@@ -576,7 +577,7 @@ export function NotesApp({ onClose, themeConfig, themeMode, stickyNoteColors, th
           {older.length > 0 && (
             <button
               onClick={() => setArchiveOpen(true)}
-              className={cn('mb-3 flex w-full items-center gap-2 rounded-2xl border px-3 py-2.5 text-xs font-semibold uppercase tracking-wider', colors.panelBg, colors.panelBorder, colors.textMuted)}
+              className={surface(colors, 'mb-3 flex w-full items-center gap-2 px-3 py-2.5 text-xs font-semibold uppercase tracking-wider', colors.textMuted)}
             >
               <Archive size={14} />
               Archive · {older.length}

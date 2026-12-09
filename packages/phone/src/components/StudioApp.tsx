@@ -33,6 +33,7 @@ import { StudioGalleryView } from './studio/StudioGalleryView';
 import { VideoToolsSheet } from './studio/VideoToolsSheet';
 import { ZoomableImage } from './ZoomableImage';
 import { FlipArrows, useFlip } from './studio/ViewerFlip';
+import { surface } from '../ui/surface';
 
 export function StudioApp({ onClose, themeConfig, themeMode }: StudioAppProps) {
   const colors = themeConfig[themeMode];
@@ -167,7 +168,7 @@ export function StudioApp({ onClose, themeConfig, themeMode }: StudioAppProps) {
   };
 
   const sectionTabs = (
-    <div className={cn('mb-4 rounded-2xl border p-2 backdrop-blur-md', colors.panelBg, colors.panelBorder)}>
+    <div className={surface(colors, 'mb-4 p-2 backdrop-blur-md')}>
       <SegmentedControl
         options={[
           { value: 'create', label: 'Create' },
@@ -315,7 +316,7 @@ export function StudioApp({ onClose, themeConfig, themeMode }: StudioAppProps) {
               the job dies. A line of text, never a gate — the meter is read off
               session transcripts and being wrong should cost the user a sentence. */}
           {windowWarning && backend === 'codex' && (
-            <div className={cn('rounded-2xl border px-3 py-2 text-xs', colors.panelBg, colors.panelBorder, colors.textMuted)}>
+            <div className={surface(colors, 'px-3 py-2 text-xs', colors.textMuted)}>
               <span className={cn('font-semibold', colors.textMain)}>
                 {windowWarning.limitReached
                   ? 'Codex is refusing right now.'
@@ -331,7 +332,7 @@ export function StudioApp({ onClose, themeConfig, themeMode }: StudioAppProps) {
               silently changes what comes back and a reference you can't see is
               worse than no reference. */}
           {sketchRef && (
-            <div className={cn('flex items-center gap-3 rounded-2xl border p-2', colors.panelBg, colors.panelBorder)}>
+            <div className={surface(colors, 'flex items-center gap-3 p-2')}>
               <img src={sketchRef.preview} alt="Attached sketch" className="h-14 w-14 rounded-xl object-cover" />
               <div className="flex-1">
                 <div className={cn('text-xs font-semibold', colors.textMain)}>Sketch attached</div>
@@ -411,7 +412,7 @@ export function StudioApp({ onClose, themeConfig, themeMode }: StudioAppProps) {
             />
           )}
           {failedJobs.length > 0 && (
-            <div className={cn("p-3 rounded-2xl border backdrop-blur-md", colors.panelBg, colors.panelBorder)}>
+            <div className={surface(colors, "p-3 backdrop-blur-md")}>
               <div className="flex items-center justify-between mb-2">
                 <label className={cn("text-xs font-medium uppercase tracking-wide", colors.textMuted)}>
                   Didn't paint ({failedJobs.length})
@@ -436,7 +437,7 @@ export function StudioApp({ onClose, themeConfig, themeMode }: StudioAppProps) {
             </div>
           )}
           {activeJobs.length > 0 && (
-            <div className={cn("p-3 rounded-2xl border backdrop-blur-md", colors.panelBg, colors.panelBorder)}>
+            <div className={surface(colors, "p-3 backdrop-blur-md")}>
               <label className={cn("text-xs font-medium uppercase tracking-wide mb-2 block", colors.textMuted)}>
                 Queue ({activeJobs.length})
               </label>
@@ -571,7 +572,7 @@ export function StudioApp({ onClose, themeConfig, themeMode }: StudioAppProps) {
         {showSettings && (
           <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="absolute inset-0 z-30 flex items-center justify-center p-6">
             <div className="absolute inset-0 bg-black/60 backdrop-blur-sm" onClick={() => setShowSettings(false)} />
-            <motion.div initial={{ scale: 0.95, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} exit={{ scale: 0.95, opacity: 0 }} className={cn("relative w-full max-w-sm rounded-2xl border p-6 space-y-4", colors.panelBg, colors.panelBorder)}>
+            <motion.div initial={{ scale: 0.95, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} exit={{ scale: 0.95, opacity: 0 }} className={surface(colors, "relative w-full max-w-sm p-6 space-y-4")}>
               <div className="flex items-center justify-between">
                 <h2 className={cn("text-lg font-semibold", colors.textMain)}>Backends</h2>
                 <button onClick={() => setShowSettings(false)} className={colors.textMuted}><X className="w-5 h-5" /></button>

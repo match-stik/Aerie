@@ -15,6 +15,7 @@ import { saveHref } from '../lib/download';
 import { useBackHandler } from '../lib/use-back-handler';
 import { sessionIsGone } from '../lib/gif-session';
 import { ColorSwatch } from './ColorSwatch';
+import { surface } from '../ui/surface';
 
 interface CutoutAppProps {
   themeConfig: ThemeConfig;
@@ -1128,7 +1129,7 @@ export function CutoutApp({ themeConfig, themeMode, active = true }: CutoutAppPr
     }
   }, [sessionId, filename, preset, format]);
 
-  const panel = cn('rounded-2xl border p-3 backdrop-blur-md', colors.panelBg, colors.panelBorder);
+  const panel = surface(colors, 'p-3 backdrop-blur-md');
   const label = cn('text-[11px] font-semibold uppercase tracking-wider', colors.textMuted);
 
   return (

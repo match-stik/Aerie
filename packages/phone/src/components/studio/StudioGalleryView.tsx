@@ -23,6 +23,7 @@ import { FlipArrows, useFlip } from './ViewerFlip';
 import { ZoomableImage } from '../ZoomableImage';
 import { HouseSelect } from '../HouseSelect';
 import { askConfirm } from '../../lib/ask-confirm';
+import { surface } from '../../ui/surface';
 
 type Collection =
   | { kind: 'recent' }
@@ -501,7 +502,7 @@ export function StudioGalleryView({
     <div className="aerie-app-body flex-1 overflow-y-auto px-4 pb-24 pt-3">
       {topSlot}
       <div className="space-y-4">
-        <section className={cn('space-y-3 rounded-2xl border p-3 shadow-lg backdrop-blur-md', colors.panelBg, colors.panelBorder)}>
+        <section className={surface(colors, 'space-y-3 p-3 shadow-lg backdrop-blur-md')}>
           <div className="flex gap-2 overflow-x-auto pb-1 scrollbar-hide">
             {([
               { key: 'recent', label: 'Recent', collection: { kind: 'recent' } as Collection },
@@ -611,7 +612,7 @@ export function StudioGalleryView({
           )}
         </section>
 
-        <div className={cn('flex items-center justify-between rounded-2xl border px-3 py-2.5 shadow-lg backdrop-blur-md', colors.panelBg, colors.panelBorder)}>
+        <div className={surface(colors, 'flex items-center justify-between px-3 py-2.5 shadow-lg backdrop-blur-md')}>
           <div>
             <p className={cn('text-sm font-semibold', colors.textMain)}>{collection.kind === 'recent' ? 'Newest creations' : `${total} ${total === 1 ? 'creation' : 'creations'}`}</p>
             <p className={cn('text-[10px]', colors.textMuted)}>{collection.kind === 'recent' ? `The latest ${items.length}` : (hasMore ? 'Loading them all' : 'All of them')}</p>
@@ -834,7 +835,7 @@ export function StudioGalleryView({
                 );
               })}
             </div>
-            <div className={cn('mt-4 rounded-2xl border p-3', colors.panelBg, colors.panelBorder)}>
+            <div className={surface(colors, 'mt-4 p-3')}>
               <div className="mb-2 flex items-baseline justify-between gap-3">
                 <p className={cn('text-xs font-semibold', colors.textMain)}>Other people</p>
                 <p className={cn('text-[10px]', colors.textMuted)}>Reusable in every image</p>

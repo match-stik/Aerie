@@ -11,6 +11,7 @@ import type { ThemeConfig } from '../lib/theme';
 // with the Story Shelf's scene widgets, so they live in one place.
 import { fillSealedPage, getVendorBundle, inlineHouseImages, sealedPageTemplate } from '../lib/sealed-frame';
 import { askConfirm } from '../lib/ask-confirm';
+import { surface } from '../ui/surface';
 
 interface ArtifactsAppProps {
   onClose: () => void;
@@ -177,11 +178,11 @@ export function ArtifactsApp({ onClose, themeConfig, themeMode }: ArtifactsAppPr
       {/* Content */}
       <div className="aerie-app-body flex-1 overflow-auto">
         {loading ? (
-          <div className={cn('m-4 rounded-2xl border py-6 text-center text-sm', colors.panelBg, colors.panelBorder, colors.textMuted)}>
+          <div className={surface(colors, 'm-4 py-6 text-center text-sm', colors.textMuted)}>
             Loading…
           </div>
         ) : error ? (
-          <div className={cn('m-4 rounded-2xl border p-4 text-sm', colors.panelBg, colors.panelBorder)} style={{ color: colors.accentInk }}>{error}</div>
+          <div className={surface(colors, 'm-4 p-4 text-sm')} style={{ color: colors.accentInk }}>{error}</div>
         ) : view === 'list' ? (
           <div className="p-4 space-y-3">
             {artifacts.length === 0 ? (

@@ -6,6 +6,7 @@ import { PALETTE_THEME_IDS, THEMES } from "../../lib/theme";
 import { cn } from "../../lib/utils";
 import type { SettingsState } from './use-settings-state';
 import { askConfirm } from '../../lib/ask-confirm';
+import { surface } from '../../ui/surface';
 import { ColorSwatch } from "../ColorSwatch";
 import { customPalette, customFromPalette } from "../../lib/custom-palette";
 import { PALETTES } from "../../lib/palettes";
@@ -57,7 +58,7 @@ export function ThemePane({ s }: { s: SettingsState }) {
   return (
     <>
     {/* Appearance Mode */}
-    <section className={cn("space-y-4 p-4 rounded-2xl border", colors.panelBg, colors.panelBorder)}>
+    <section className={surface(colors, "space-y-4 p-4")}>
       <div className="grid grid-cols-2 gap-4">
         <button
           onClick={() => onThemeChange({ mode: "light" })}
@@ -102,7 +103,7 @@ export function ThemePane({ s }: { s: SettingsState }) {
 
     {/* The multi-color palettes, on their own page beside the
         themes above, so the differences are easy to see. */}
-    <section className={cn("space-y-4 p-4 rounded-2xl border", colors.panelBg, colors.panelBorder)}>
+    <section className={surface(colors, "space-y-4 p-4")}>
       <h3 className={cn("micro-label", colors.accentText)}>
         Palettes
       </h3>
@@ -361,7 +362,7 @@ export function ThemePane({ s }: { s: SettingsState }) {
     )}
 
     {/* Sticky Note Colors */}
-    <section className={cn("space-y-4 p-4 rounded-2xl border", colors.panelBg, colors.panelBorder)}>
+    <section className={surface(colors, "space-y-4 p-4")}>
       <div className="flex items-center justify-between">
         <h3 className={cn("micro-label", colors.accentText)}>
           Sticky Note Colors

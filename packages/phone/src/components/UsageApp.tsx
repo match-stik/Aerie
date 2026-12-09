@@ -8,6 +8,7 @@ import { cn } from '../lib/utils';
 import { apiFetch } from '../aerie';
 import { SubscriptionUsageMeters } from './SubscriptionUsageMeters';
 import { tokenCount } from '../lib/token-count';
+import { surface } from '../ui/surface';
 
 const POPOVER_WIDTH = 224;
 
@@ -218,7 +219,7 @@ const LOG_PAGE = 50;
     setLogLimit(LOG_PAGE);
   }, [range]);
 
-  const card = cn('rounded-2xl border p-3', colors.panelBg, colors.panelBorder);
+  const card = surface(colors, 'p-3');
   const panelTitle = cn('text-[11px] font-bold uppercase tracking-[0.12em] mb-2', colors.textMuted);
   const totalTokens =
     (total?.input_tokens ?? 0) +
@@ -388,7 +389,7 @@ const LOG_PAGE = 50;
       }
     >
       {/* Range selector */}
-      <div className={cn('rounded-2xl border p-3 backdrop-blur-md mb-3', colors.panelBg, colors.panelBorder)}>
+      <div className={surface(colors, 'p-3 backdrop-blur-md mb-3')}>
         <div className="flex gap-1.5">
           {RANGES.map((r) => (
             <button
@@ -404,7 +405,7 @@ const LOG_PAGE = 50;
       </div>
 
       {/* Tabs */}
-      <div className={cn('rounded-2xl border p-3 backdrop-blur-md mb-4', colors.panelBg, colors.panelBorder)}>
+      <div className={surface(colors, 'p-3 backdrop-blur-md mb-4')}>
         <div className="flex gap-1.5">
           {TABS.map((t) => (
             <button

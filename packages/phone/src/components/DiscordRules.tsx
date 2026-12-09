@@ -11,6 +11,7 @@ import { ChipPicker } from './ChipPicker';
 import { ComboInput } from './ComboInput';
 import type { PickOption } from './PickerSheet';
 import { useDiscordPicks } from '../lib/discord-picks';
+import { surface } from '../ui/surface';
 
 interface DiscordRulesProps {
   /** Which servers we answer everyone in (the house's allow list), shown and
@@ -180,7 +181,7 @@ export function DiscordRules({ themeConfig, themeMode, answering }: DiscordRules
     }
   }
 
-  const card = cn('rounded-2xl border p-3 mb-3', colors.panelBg, colors.panelBorder);
+  const card = surface(colors, 'p-3 mb-3');
   const sectionTitle = cn('text-[11px] font-bold uppercase tracking-[0.12em]', colors.textMuted);
   const input = cn('w-full rounded-lg border px-2.5 py-1.5 text-xs bg-transparent', colors.panelBorder, colors.textMain);
   const fieldLabel = cn('text-[11px] mb-1', colors.textMuted);

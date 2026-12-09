@@ -5,6 +5,7 @@ import { cn } from '../../lib/utils';
 import { apiFetch } from '../../aerie';
 
 import { CC_API, ccLoad, CcLoadError } from './cc-load';
+import { surface } from '../../ui/surface';
 
 interface CcSubPageProps {
   themeConfig: ThemeConfig;
@@ -74,7 +75,7 @@ export function CcStats({ themeConfig, themeMode }: CcSubPageProps) {
   // eslint-disable-next-line react-hooks/exhaustive-deps
   useEffect(() => { if (!loading) load(); }, [days]);
 
-  const card = cn('rounded-2xl border p-3 mb-3', colors.panelBg, colors.panelBorder);
+  const card = surface(colors, 'p-3 mb-3');
   const title = cn('text-[11px] font-bold uppercase tracking-[0.12em] mb-2', colors.textMuted);
 
   function miniStat(value: React.ReactNode, label: string, danger?: boolean) {
@@ -115,7 +116,7 @@ export function CcStats({ themeConfig, themeMode }: CcSubPageProps) {
   }
 
   if (loading) {
-    return <div className={cn('rounded-2xl border p-3 backdrop-blur-md text-xs py-6 text-center', colors.panelBg, colors.panelBorder, colors.textMuted)}>Loading stats…</div>;
+    return <div className={surface(colors, 'p-3 backdrop-blur-md text-xs py-6 text-center', colors.textMuted)}>Loading stats…</div>;
   }
 
   const perDay = task.completedPerDay || [];
@@ -125,7 +126,7 @@ export function CcStats({ themeConfig, themeMode }: CcSubPageProps) {
   return (
     <>
       <CcLoadError failed={loadFailed} onRetry={() => load()} />
-      <div className={cn('p-3 rounded-2xl border backdrop-blur-md mb-3 flex justify-center', colors.panelBg, colors.panelBorder)}>
+      <div className={surface(colors, 'p-3 backdrop-blur-md mb-3 flex justify-center')}>
         <div className="flex gap-1.5">
           {[7, 14, 30].map((d) => (
             <button

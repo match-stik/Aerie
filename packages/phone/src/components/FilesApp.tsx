@@ -12,6 +12,7 @@ import { apiFetch } from '../aerie';
 import { thumbSrc } from '../lib/thumb';
 import { useBackHandler } from '../lib/use-back-handler';
 import { FilesShelf } from './FilesShelf';
+import { surface } from '../ui/surface';
 
 interface FilesAppProps {
   onClose: () => void;
@@ -268,7 +269,7 @@ export function FilesApp({ onClose, themeConfig, themeMode, embedded }: FilesApp
         </button>
       }
     >
-      <div className={cn("p-4 rounded-2xl border backdrop-blur-md mb-4 space-y-3", colors.panelBg, colors.panelBorder)}>
+      <div className={surface(colors, "p-4 backdrop-blur-md mb-4 space-y-3")}>
       <div className={cn('flex items-center justify-between gap-2 text-xs', colors.textMuted)}>
         <div className="flex items-center gap-2">
           <span>{totalCount} files</span>
@@ -337,9 +338,9 @@ export function FilesApp({ onClose, themeConfig, themeMode, embedded }: FilesApp
       {filter === 'shelf' ? (
         <FilesShelf colors={colors as never} onRestored={() => void load()} />
       ) : loading ? (
-        <div className={cn('rounded-2xl border', colors.panelBg, colors.panelBorder, 'text-xs py-6 text-center', colors.textMuted)}>Loading files…</div>
+        <div className={surface(colors, 'text-xs py-6 text-center', colors.textMuted)}>Loading files…</div>
       ) : filtered.length === 0 ? (
-        <div className={cn('rounded-2xl border', colors.panelBg, colors.panelBorder, 'text-xs py-6 text-center', colors.textMuted)}>
+        <div className={surface(colors, 'text-xs py-6 text-center', colors.textMuted)}>
           {filter === 'orphan' ? 'No unused files.' : filter === 'all' ? 'No files uploaded yet.' : `No ${filter} files.`}
         </div>
       ) : (
@@ -347,7 +348,7 @@ export function FilesApp({ onClose, themeConfig, themeMode, embedded }: FilesApp
           {paged.map((file) => {
             const badgeLabel = BADGE_LABELS[file.contentType] || 'FILE';
             return (
-              <div key={file.fileId} className={cn('flex gap-3 rounded-2xl border p-3', colors.panelBg, colors.panelBorder)}>
+              <div key={file.fileId} className={surface(colors, 'flex gap-3 p-3')}>
                 {/* Every file is stored under a uuid, so for a picture the name
                     says nothing; the picture says which one it is. */}
                 {file.contentType === 'image' && (
@@ -443,7 +444,7 @@ export function FilesApp({ onClose, themeConfig, themeMode, embedded }: FilesApp
           onClick={() => setPreview(null)}
         >
           <div
-            className={cn('w-full max-w-md rounded-2xl border p-4', colors.panelBg, colors.panelBorder)}
+            className={surface(colors, 'w-full max-w-md p-4')}
             onClick={(e) => e.stopPropagation()}
           >
             <div className={cn('mb-3 truncate text-sm font-medium', colors.textMain)}>{preview.filename}</div>

@@ -8,6 +8,7 @@ import { SecretInput } from './SecretInput';
 import { apiFetch } from '../aerie';
 import { canReadClipboard, checkKey, readClipboard, type KeyCheckResult } from '../lib/key-check';
 import { GetKeyLink, KeyCheckLine } from './KeyCheckLine';
+import { surface } from '../ui/surface';
 
 interface ProvidersAppProps {
   onClose: () => void;
@@ -251,7 +252,7 @@ export function ProvidersApp({ onClose, themeConfig, themeMode, embedded }: Prov
     }
   }
 
-  const card = cn('rounded-2xl border p-3 mb-3', colors.panelBg, colors.panelBorder);
+  const card = surface(colors, 'p-3 mb-3');
   const fieldLabel = cn('text-[11px] mb-1', colors.textMuted);
   const input = cn('w-full rounded-[var(--shape-control)] border px-2.5 py-2 text-xs bg-transparent', colors.panelBorder, colors.textMain);
 
@@ -274,11 +275,11 @@ export function ProvidersApp({ onClose, themeConfig, themeMode, embedded }: Prov
   return (
     <AppShell embedded={embedded} title="Providers" icon={Plug} onClose={onClose} themeConfig={themeConfig} themeMode={themeMode}>
       {loading ? (
-        <div className={cn('rounded-2xl border p-3 backdrop-blur-md text-xs py-6 text-center', colors.panelBg, colors.panelBorder, colors.textMuted)}>Loading providers…</div>
+        <div className={surface(colors, 'p-3 backdrop-blur-md text-xs py-6 text-center', colors.textMuted)}>Loading providers…</div>
       ) : (
         <>
           {/* Codex: the program's own sign-in, never one the house holds */}
-          <div className={cn('rounded-2xl border p-3 backdrop-blur-md mb-3', colors.panelBg, colors.panelBorder)}>
+          <div className={surface(colors, 'p-3 backdrop-blur-md mb-3')}>
             <div className="flex items-center justify-between mb-2">
               <span className={cn('text-sm font-semibold', colors.textMain)}>Codex (ChatGPT)</span>
               <span
@@ -301,7 +302,7 @@ export function ProvidersApp({ onClose, themeConfig, themeMode, embedded }: Prov
 
           {/* Claude: which road it runs on */}
           {claudeRoad && (
-            <div className={cn('rounded-2xl border p-3 backdrop-blur-md mb-3', colors.panelBg, colors.panelBorder)}>
+            <div className={surface(colors, 'p-3 backdrop-blur-md mb-3')}>
               <div className="flex items-center justify-between mb-2">
                 <span className={cn('text-sm font-semibold', colors.textMain)}>Claude</span>
                 <span className="rounded-[var(--shape-control)] px-2 py-0.5 text-[10px] font-semibold" style={{ background: `${colors.accent}26`, color: colors.accentInk }}>
@@ -337,7 +338,7 @@ export function ProvidersApp({ onClose, themeConfig, themeMode, embedded }: Prov
           )}
 
           {/* All providers in one panel */}
-          <div className={cn('rounded-2xl border p-3 backdrop-blur-md', colors.panelBg, colors.panelBorder)}>
+          <div className={surface(colors, 'p-3 backdrop-blur-md')}>
             <p className={cn('text-xs mb-3', colors.textMuted)}>
               Connect inference backends. Add an API key to enable a provider — its models appear in the model selector.
             </p>

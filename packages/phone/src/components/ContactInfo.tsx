@@ -16,6 +16,7 @@ import { useBackHandler } from '../lib/use-back-handler';
 import getCroppedImg, { createImage } from '../lib/cropImage';
 import { CARD_HEADER_REM, CARD_MAX_WIDTH_REM, CARD_SIDE_GAP_REM, FRAME_LEGEND, faceGuideStyle, liveContactCardAspect } from '../lib/contact-card-frame';
 import { HouseSelect } from './HouseSelect';
+import { surface } from '../ui/surface';
 
 interface ContactInfoProps {
   themeConfig: ThemeConfig;
@@ -523,7 +524,7 @@ export const ContactInfo: React.FC<ContactInfoProps> = ({ themeConfig, themeMode
                 {current.status}
               </p>
               {editingStatus && statusWho && (
-                <div className={cn("mt-3 p-3 rounded-2xl border", colors.panelBg, colors.panelBorder)}>
+                <div className={surface(colors, "mt-3 p-3")}>
                   <StatusEditor
                     who={statusWho}
                     current={cardStatusLine}
@@ -676,7 +677,7 @@ export const ContactInfo: React.FC<ContactInfoProps> = ({ themeConfig, themeMode
           {row && (
             <div className="space-y-4">
               <h3 className={cn("micro-label", colors.accentText)}>Lane</h3>
-              <div className={cn("p-4 rounded-2xl border space-y-4", colors.panelBg, colors.panelBorder)}>
+              <div className={surface(colors, "p-4 space-y-4")}>
                 <div className="grid grid-cols-2 gap-3">
                   <div>
                     <label className={cn('text-[10px] uppercase tracking-wider', colors.textMuted)}>Chat model</label>

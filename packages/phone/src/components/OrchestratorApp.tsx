@@ -11,6 +11,7 @@ import { apiFetch } from '../aerie';
 import { fetchCompanionsPayload } from '../lib/house';
 import { HouseSelect } from './HouseSelect';
 import { askConfirm } from '../lib/ask-confirm';
+import { surface } from '../ui/surface';
 
 interface OrchestratorAppProps {
   onClose: () => void;
@@ -700,7 +701,7 @@ export function OrchestratorApp({ onClose, themeConfig, themeMode, embedded }: O
       {/* The bells' on switch, moved here from Integrations, so it sits with the bells it turns on. */}
       <IntegrationsToggles themeConfig={themeConfig} themeMode={themeMode} keys={['orchestrator']} title="Bells" />
       {loading && tasks.length === 0 ? (
-        <div className={cn('rounded-2xl border', colors.panelBg, colors.panelBorder, 'text-xs py-6 text-center', colors.textMuted)}>Loading…</div>
+        <div className={surface(colors, 'text-xs py-6 text-center', colors.textMuted)}>Loading…</div>
       ) : (
         <>
           {wake.length > 0 && (
@@ -779,7 +780,7 @@ export function OrchestratorApp({ onClose, themeConfig, themeMode, embedded }: O
 
           {/* Spontaneous — the dice. Times are rolled daily and never shown. */}
           {spontaneous && (
-            <div className={cn('rounded-2xl border p-3 mt-3 backdrop-blur-md', colors.panelBg, colors.panelBorder)}>
+            <div className={surface(colors, 'p-3 mt-3 backdrop-blur-md')}>
               <div className="flex items-center justify-between mb-2">
                 <span className={cn('text-[11px] font-bold uppercase tracking-[0.12em]', colors.textMuted)}>Spontaneous</span>
                 {toggle(spontaneous.enabled, () => patchSpontaneous({ enabled: !spontaneous.enabled }))}
@@ -865,7 +866,7 @@ export function OrchestratorApp({ onClose, themeConfig, themeMode, embedded }: O
 
           {/* Home thread — where a wake with no room of its own lands. The
               endpoints for this shipped long before any way to reach them. */}
-          <div className={cn('rounded-2xl border p-3 mt-3 backdrop-blur-md', colors.panelBg, colors.panelBorder)}>
+          <div className={surface(colors, 'p-3 mt-3 backdrop-blur-md')}>
             <div className={cn('text-[11px] font-bold uppercase tracking-[0.12em] mb-2', colors.textMuted)}>Home thread</div>
             <HouseSelect
               value={wakeThreadId ?? ''}
@@ -884,7 +885,7 @@ export function OrchestratorApp({ onClose, themeConfig, themeMode, embedded }: O
 
           {/* Failsafe */}
           {failsafe && (
-            <div className={cn('rounded-2xl border p-3 mt-3 backdrop-blur-md', colors.panelBg, colors.panelBorder)}>
+            <div className={surface(colors, 'p-3 mt-3 backdrop-blur-md')}>
               <div className="flex items-center justify-between mb-2">
                 <span className={cn('text-[11px] font-bold uppercase tracking-[0.12em]', colors.textMuted)}>Failsafe</span>
                 {toggle(failsafe.enabled, () => patchFailsafe({ enabled: !failsafe.enabled }))}
@@ -914,7 +915,7 @@ export function OrchestratorApp({ onClose, themeConfig, themeMode, embedded }: O
           )}
 
           {/* Triggers */}
-          <div className={cn('rounded-2xl border p-3 mt-3 backdrop-blur-md', colors.panelBg, colors.panelBorder)}>
+          <div className={surface(colors, 'p-3 mt-3 backdrop-blur-md')}>
             <div className="flex items-center justify-between mb-2">
               <span className={cn('text-[11px] font-bold uppercase tracking-[0.12em]', colors.textMuted)}>Triggers</span>
               <button
@@ -1070,7 +1071,7 @@ export function OrchestratorApp({ onClose, themeConfig, themeMode, embedded }: O
 
           {/* Other wake prompts — failsafe tiers and the manual wake */}
           {promptReport && (
-            <div className={cn('rounded-2xl border p-3 mt-3 backdrop-blur-md', colors.panelBg, colors.panelBorder)}>
+            <div className={surface(colors, 'p-3 mt-3 backdrop-blur-md')}>
               <div className={cn('text-[11px] font-bold uppercase tracking-[0.12em] mb-1', colors.textMuted)}>Other prompts</div>
               {promptReport.wakes
                 .filter((w) => !w.scheduled && w.wakeType !== 'spontaneous')
@@ -1086,7 +1087,7 @@ export function OrchestratorApp({ onClose, themeConfig, themeMode, embedded }: O
 
           {/* Leftover file sections no wake actually reads */}
           {promptReport && promptReport.unusedSections.length > 0 && (
-            <div className={cn('rounded-2xl border p-3 mt-3 backdrop-blur-md', colors.panelBg, colors.panelBorder)}>
+            <div className={surface(colors, 'p-3 mt-3 backdrop-blur-md')}>
               <div className={cn('text-[11px] font-bold uppercase tracking-[0.12em] mb-1', colors.textMuted)}>Unused sections</div>
               <p className={cn('text-[10px] mb-2', colors.textMuted)}>
                 These sections exist in the wake prompts file but no scheduled wake reads them — usually leftovers from an older design.

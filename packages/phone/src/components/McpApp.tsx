@@ -14,6 +14,7 @@ import {
   type McpServerInfo,
 } from '../aerie';
 import { everyWhileShown } from '../lib/every-while-shown';
+import { surface } from '../ui/surface';
 
 interface McpAppProps {
   onClose: () => void;
@@ -33,7 +34,7 @@ export function McpApp({ onClose, themeConfig, themeMode, embedded }: McpAppProp
     return everyWhileShown(requestStatus, 15000);
   }, []);
 
-  const card = cn('rounded-2xl border p-4 mb-3', colors.panelBg, colors.panelBorder);
+  const card = surface(colors, 'p-4 mb-3');
   const label = cn('text-[11px] font-bold uppercase tracking-[0.12em]', colors.textMuted);
 
   return (

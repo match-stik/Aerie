@@ -4,6 +4,7 @@ import { Plus } from 'lucide-react';
 import { ThemeConfig } from '../../lib/theme';
 import { cn } from '../../lib/utils';
 import { apiFetch } from '../../aerie';
+import { surface } from '../../ui/surface';
 
 const CC_API = '/api/cc';
 
@@ -96,7 +97,7 @@ export function CcPets({ themeConfig, themeMode }: CcSubPageProps) {
     await load();
   }
 
-  const card = cn('rounded-2xl border p-3 mb-3', colors.panelBg, colors.panelBorder);
+  const card = surface(colors, 'p-3 mb-3');
   const input = cn('rounded-lg border px-3 py-2 text-sm bg-transparent w-full', colors.panelBorder, colors.textMain);
 
   function petForm(onSubmit: () => void, onCancel?: () => void) {
@@ -128,7 +129,7 @@ export function CcPets({ themeConfig, themeMode }: CcSubPageProps) {
     );
   }
 
-  if (loading) return <div className={cn('rounded-2xl border p-3 backdrop-blur-md text-xs py-6 text-center', colors.panelBg, colors.panelBorder, colors.textMuted)}>Loading…</div>;
+  if (loading) return <div className={surface(colors, 'p-3 backdrop-blur-md text-xs py-6 text-center', colors.textMuted)}>Loading…</div>;
 
   return (
     <>
@@ -160,7 +161,7 @@ export function CcPets({ themeConfig, themeMode }: CcSubPageProps) {
         </div>
       )}
 
-      <div className={cn('rounded-2xl border p-3 backdrop-blur-md', colors.panelBg, colors.panelBorder)}>
+      <div className={surface(colors, 'p-3 backdrop-blur-md')}>
         <div className="flex items-center justify-between mb-2">
           <span className={cn('text-[11px] font-bold uppercase tracking-[0.12em]', colors.textMuted)}>Pets</span>
           <button

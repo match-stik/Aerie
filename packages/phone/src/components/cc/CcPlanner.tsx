@@ -7,6 +7,7 @@ import { apiFetch } from '../../aerie';
 import { HouseSelect } from '../HouseSelect';
 
 import { CC_API, ccLoad, CcLoadError } from './cc-load';
+import { surface } from '../../ui/surface';
 
 interface CcSubPageProps {
   themeConfig: ThemeConfig;
@@ -244,7 +245,7 @@ export function CcPlanner({ themeConfig, themeMode }: CcSubPageProps) {
     <>
       <CcLoadError failed={loadFailed} onRetry={() => loadDay(selectedDate)} />
       {/* Week bar */}
-      <div className={cn('rounded-2xl border p-3 mb-3 backdrop-blur-md', colors.panelBg, colors.panelBorder)}>
+      <div className={surface(colors, 'p-3 mb-3 backdrop-blur-md')}>
         <div className="flex items-center gap-1">
           <button onClick={() => shiftWeek(-1)} className={cn('p-1 shrink-0', colors.textMuted)}>
             <ChevronLeft size={16} />
@@ -281,11 +282,11 @@ export function CcPlanner({ themeConfig, themeMode }: CcSubPageProps) {
       </div>
 
       {loading ? (
-        <div className={cn('rounded-2xl border p-3 backdrop-blur-md text-xs py-6 text-center', colors.panelBg, colors.panelBorder, colors.textMuted)}>Loading…</div>
+        <div className={surface(colors, 'p-3 backdrop-blur-md text-xs py-6 text-center', colors.textMuted)}>Loading…</div>
       ) : (
         <>
           {events.length > 0 && (
-            <div className={cn('rounded-2xl border p-3 mb-3', colors.panelBg, colors.panelBorder)} style={{ borderColor: colors.accent }}>
+            <div className={surface(colors, 'p-3 mb-3')} style={{ borderColor: colors.accent }}>
               <div className={cn('text-[11px] font-bold uppercase tracking-[0.12em] mb-1', colors.textMuted)}>Schedule</div>
               {events.map((ev) => (
                 <div key={ev.id} className="flex items-center gap-2 py-1">
@@ -297,7 +298,7 @@ export function CcPlanner({ themeConfig, themeMode }: CcSubPageProps) {
           )}
 
           {grouped.length === 0 && (
-            <div className={cn('rounded-2xl border p-3 backdrop-blur-md text-xs py-6 text-center mb-3', colors.panelBg, colors.panelBorder, colors.textMuted)}>No tasks yet.</div>
+            <div className={surface(colors, 'p-3 backdrop-blur-md text-xs py-6 text-center mb-3', colors.textMuted)}>No tasks yet.</div>
           )}
 
           {grouped.map(([key, group]) => {
@@ -306,7 +307,7 @@ export function CcPlanner({ themeConfig, themeMode }: CcSubPageProps) {
               // One card for the whole group, its tasks included: only the
               // header used to have the card's fill, so what sat under it read
               // as an empty box.
-              <div key={key} className={cn('rounded-2xl border mb-3 overflow-hidden backdrop-blur-md', colors.panelBg, colors.panelBorder)}>
+              <div key={key} className={surface(colors, 'mb-3 overflow-hidden backdrop-blur-md')}>
                 <div className="flex items-center justify-between px-3 py-2.5">
                   <div className="flex items-center gap-2 min-w-0">
                     {group.project?.color && (
@@ -459,7 +460,7 @@ export function CcPlanner({ themeConfig, themeMode }: CcSubPageProps) {
             );
           })}
 
-          <div className={cn('rounded-2xl border p-3 backdrop-blur-md', colors.panelBg, colors.panelBorder)}>
+          <div className={surface(colors, 'p-3 backdrop-blur-md')}>
             {showNewProject ? (
               <div className="flex gap-2">
                 <input className={cn(input, 'flex-1')} placeholder="Project name" value={projName} onChange={(e) => setProjName(e.target.value)} />

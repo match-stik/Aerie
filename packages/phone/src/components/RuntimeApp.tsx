@@ -5,6 +5,7 @@ import { AppShell } from './AppShell';
 import { ThemeConfig } from '../lib/theme';
 import { cn } from '../lib/utils';
 import { apiFetch } from '../aerie';
+import { surface } from '../ui/surface';
 
 interface RuntimeAppProps {
   onClose: () => void;
@@ -59,7 +60,7 @@ export function RuntimeApp({ onClose, themeConfig, themeMode, embedded }: Runtim
     load();
   }, []);
 
-  const card = cn('rounded-2xl border p-3 backdrop-blur-md', colors.panelBg, colors.panelBorder);
+  const card = surface(colors, 'p-3 backdrop-blur-md');
 
   return (
     <AppShell

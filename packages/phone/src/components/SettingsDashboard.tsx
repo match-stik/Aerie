@@ -16,6 +16,7 @@ import { HomePane } from './settings/HomePane';
 import { DataPane } from './settings/DataPane';
 import { deskRoomAspect, deskWindowAspect } from '../lib/use-room-aspect';
 import { useDesk, useDeskScreen } from '../lib/use-desk';
+import { surface } from '../ui/surface';
 
 export const SettingsDashboard: React.FC<SettingsDashboardProps> = (props) => {
   const s = useSettingsState(props);
@@ -183,7 +184,7 @@ export const SettingsDashboard: React.FC<SettingsDashboardProps> = (props) => {
                     <button
                       key={id}
                       onClick={() => setPane(id)}
-                      className={cn("flex flex-col items-start gap-3 p-4 rounded-2xl border text-left transition-transform active:scale-[0.98]", colors.panelBg, colors.panelBorder)}
+                      className={surface(colors, "flex flex-col items-start gap-3 p-4 text-left transition-transform active:scale-[0.98]")}
                     >
                       <Icon size={24} style={{ color: "var(--aerie-accent)" }} />
                       <span className={cn("text-sm font-bold", colors.textMain)}>{label}</span>
@@ -194,7 +195,7 @@ export const SettingsDashboard: React.FC<SettingsDashboardProps> = (props) => {
                       own Personalize page has it. */}
                   <button
                     onClick={() => setPane("lock")}
-                    className={cn("col-span-2 flex items-center justify-between gap-4 p-4 rounded-2xl border text-left transition-transform active:scale-[0.98]", colors.panelBg, colors.panelBorder)}
+                    className={surface(colors, "col-span-2 flex items-center justify-between gap-4 p-4 text-left transition-transform active:scale-[0.98]")}
                   >
                     <span className="flex flex-col gap-1">
                       <span className={cn("text-sm font-bold", colors.textMain)}>Lock screen</span>
@@ -218,7 +219,7 @@ export const SettingsDashboard: React.FC<SettingsDashboardProps> = (props) => {
                 // a bare "< Personalize" didn't say.
                 <button
                   onClick={() => setPane(null)}
-                  className={cn("w-full flex items-center gap-2 p-3 rounded-2xl border text-left", colors.panelBg, colors.panelBorder, colors.textMain)}
+                  className={surface(colors, "w-full flex items-center gap-2 p-3 text-left", colors.textMain)}
                 >
                   <ChevronLeft size={18} className={colors.accentText} />
                   <span className="text-sm font-semibold">Back to Personalize</span>

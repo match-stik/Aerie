@@ -9,6 +9,7 @@ import { RoomTabs } from '../ui/RoomTabs';
 import { apiFetch } from '../aerie';
 import { fetchCompanionsPayload } from '../lib/house';
 import { Paginator, usePaged } from './Paginator';
+import { surface } from '../ui/surface';
 
 interface SelfKnowledgeAppProps {
   onClose: () => void;
@@ -142,7 +143,7 @@ export function SelfKnowledgeApp({ onClose, themeConfig, themeMode, embedded }: 
     return (
       <div
         key={entry.id}
-        className={cn('rounded-2xl border p-3 mb-2 backdrop-blur-md', colors.panelBg, colors.panelBorder)}
+        className={surface(colors, 'p-3 mb-2 backdrop-blur-md')}
         style={{ borderLeftWidth: 3, borderLeftColor: accent, opacity: dismissed ? 0.5 : contradicted ? 0.6 : 1 }}
       >
         <div className="flex items-center gap-2">
@@ -277,9 +278,9 @@ export function SelfKnowledgeApp({ onClose, themeConfig, themeMode, embedded }: 
       </div>
 
       {loading && entries.length === 0 ? (
-        <div className={cn('rounded-2xl border py-6 text-center text-xs backdrop-blur-md', colors.panelBg, colors.panelBorder, colors.textMuted)}>Loading…</div>
+        <div className={surface(colors, 'py-6 text-center text-xs backdrop-blur-md', colors.textMuted)}>Loading…</div>
       ) : visible.length === 0 ? (
-        <div className={cn('rounded-2xl border py-6 text-center text-xs backdrop-blur-md', colors.panelBg, colors.panelBorder, colors.textMuted)}>
+        <div className={surface(colors, 'py-6 text-center text-xs backdrop-blur-md', colors.textMuted)}>
           {filter === 'review'
             ? 'Nothing to review yet. What they learn about themselves will surface here.'
             : 'Nothing here yet.'}

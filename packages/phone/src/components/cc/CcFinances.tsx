@@ -5,6 +5,7 @@ import { ThemeConfig } from '../../lib/theme';
 import { cn } from '../../lib/utils';
 import { apiFetch } from '../../aerie';
 import { HouseSelect } from '../HouseSelect';
+import { surface } from '../../ui/surface';
 
 const CC_API = '/api/cc';
 const CATEGORIES = ['groceries', 'bills', 'dining', 'transport', 'entertainment', 'health', 'home', 'other'];
@@ -103,14 +104,14 @@ export function CcFinances({ themeConfig, themeMode }: CcSubPageProps) {
     await load();
   }
 
-  const card = cn('rounded-2xl border p-3 mb-3', colors.panelBg, colors.panelBorder);
+  const card = surface(colors, 'p-3 mb-3');
   const input = cn('rounded-lg border px-3 py-2 text-sm bg-transparent', colors.panelBorder, colors.textMain);
 
-  if (loading) return <div className={cn('rounded-2xl border p-3 backdrop-blur-md text-xs py-6 text-center', colors.panelBg, colors.panelBorder, colors.textMuted)}>Loading…</div>;
+  if (loading) return <div className={surface(colors, 'p-3 backdrop-blur-md text-xs py-6 text-center', colors.textMuted)}>Loading…</div>;
 
   return (
     <>
-      <div className={cn('p-3 rounded-2xl border backdrop-blur-md mb-3 flex justify-center', colors.panelBg, colors.panelBorder)}>
+      <div className={surface(colors, 'p-3 backdrop-blur-md mb-3 flex justify-center')}>
         <div className="flex gap-1.5">
           {['week', 'month', 'year'].map((p) => (
             <button
@@ -144,7 +145,7 @@ export function CcFinances({ themeConfig, themeMode }: CcSubPageProps) {
           [`${currency}${(stats.dailyAverage || 0).toFixed(2)}`, 'daily avg'],
           [String(stats.count || 0), 'entries'],
         ].map(([v, l]) => (
-          <div key={l} className={cn('rounded-2xl border p-2.5 text-center', colors.panelBg, colors.panelBorder)}>
+          <div key={l} className={surface(colors, 'p-2.5 text-center')}>
             <div className={cn('text-base font-semibold', colors.textMain)}>{v}</div>
             <div className={cn('text-[10px] uppercase', colors.textMuted)}>{l}</div>
           </div>
@@ -164,7 +165,7 @@ export function CcFinances({ themeConfig, themeMode }: CcSubPageProps) {
         </div>
       )}
 
-      <div className={cn('rounded-2xl border p-3 backdrop-blur-md', colors.panelBg, colors.panelBorder)}>
+      <div className={surface(colors, 'p-3 backdrop-blur-md')}>
         <div className="flex items-center justify-between mb-2">
           <span className={cn('text-[11px] font-bold uppercase tracking-[0.12em]', colors.textMuted)}>Recent expenses</span>
           <button

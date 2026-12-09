@@ -4,6 +4,7 @@ import { Plus, ChevronLeft, X, Check } from 'lucide-react';
 import { ThemeConfig } from '../../lib/theme';
 import { cn } from '../../lib/utils';
 import { apiFetch } from '../../aerie';
+import { surface } from '../../ui/surface';
 
 const CC_API = '/api/cc';
 
@@ -92,10 +93,10 @@ export function CcLists({ themeConfig, themeMode }: CcSubPageProps) {
     await openList(selected.id);
   }
 
-  const card = cn('rounded-2xl border p-3 mb-3', colors.panelBg, colors.panelBorder);
+  const card = surface(colors, 'p-3 mb-3');
   const input = cn('rounded-lg border px-3 py-2 text-sm bg-transparent', colors.panelBorder, colors.textMain);
 
-  if (loading) return <div className={cn('rounded-2xl border p-3 backdrop-blur-md text-xs py-6 text-center', colors.panelBg, colors.panelBorder, colors.textMuted)}>Loading…</div>;
+  if (loading) return <div className={surface(colors, 'p-3 backdrop-blur-md text-xs py-6 text-center', colors.textMuted)}>Loading…</div>;
 
   if (selected) {
     const items: any[] = selected.items || [];
@@ -164,7 +165,7 @@ export function CcLists({ themeConfig, themeMode }: CcSubPageProps) {
   }
 
   return (
-    <div className={cn('rounded-2xl border p-3 backdrop-blur-md', colors.panelBg, colors.panelBorder)}>
+    <div className={surface(colors, 'p-3 backdrop-blur-md')}>
       <div className="flex items-center justify-between mb-2">
         <span className={cn('text-[11px] font-bold uppercase tracking-[0.12em]', colors.textMuted)}>Your lists</span>
         <button aria-label="New list" onClick={() => setShowAddList(!showAddList)} className="rounded-full p-1.5 aerie-on-accent" style={{ background: colors.accent }}>

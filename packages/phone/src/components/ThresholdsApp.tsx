@@ -32,6 +32,7 @@ import { useBackHandler } from '../lib/use-back-handler';
 import { hasNativeGeofence, openLocationSettings, syncArmedPlaces,
   type GeofenceStatus, ARRIVAL_FRESH_MS, onArrivalWhileOpen, takeWaitingArrival, type Arrival } from '../aerie/threshold-geofence';
 import { askConfirm } from '../lib/ask-confirm';
+import { surface } from '../ui/surface';
 
 interface ThresholdsAppProps {
   onClose: () => void;
@@ -113,7 +114,7 @@ function whenLabel(iso: string): string {
 export function ThresholdsApp({ onClose, themeConfig, themeMode, embedded }: ThresholdsAppProps) {
   const colors = themeConfig[themeMode];
   // Frosted glass over the wallpaper — the phone's one surface idiom.
-  const panel = cn('rounded-2xl border backdrop-blur-md', colors.panelBg, colors.panelBorder);
+  const panel = surface(colors, 'backdrop-blur-md');
   const onAccent = 'var(--aerie-on-accent)';
 
   const [places, setPlaces] = useState<Place[]>([]);

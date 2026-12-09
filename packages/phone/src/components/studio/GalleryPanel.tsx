@@ -11,6 +11,7 @@ import { thumbSrc } from '../../lib/thumb';
 import type { GalleryPanelProps, GeneratedImage } from './types';
 import type { ThemeColors } from '../../lib/theme';
 import { ACCENT_TEXT_COLOR_BY_THEME } from './constants';
+import { surface } from '../../ui/surface';
 
 const THUMB_SIZE = 64;
 const THUMB_GAP = 8;
@@ -105,7 +106,7 @@ export function GalleryPanel({
   return (
     <>
       {/* History strip */}
-      <div className={cn("p-4 rounded-2xl border backdrop-blur-md flex-1", colors.panelBg, colors.panelBorder)}>
+      <div className={surface(colors, "p-4 backdrop-blur-md flex-1")}>
         <div className="flex items-center justify-between mb-2">
           <div className="flex items-center gap-2">
             <label className={cn("text-xs font-medium uppercase tracking-wide", colors.textMuted)}>History ({history.length})</label>
@@ -401,7 +402,7 @@ export function GalleryPanel({
               initial={{ scale: 0.95, opacity: 0 }}
               animate={{ scale: 1, opacity: 1 }}
               exit={{ scale: 0.95, opacity: 0 }}
-              className={cn("relative w-full max-w-xs rounded-2xl border p-6 space-y-4", colors.panelBg, colors.panelBorder)}
+              className={surface(colors, "relative w-full max-w-xs p-6 space-y-4")}
             >
               <h2 className={cn("text-lg font-semibold text-center", colors.textMain)}>Delete this image?</h2>
               <p className={cn("text-sm text-center", colors.textMuted)}>This cannot be undone.</p>

@@ -5,6 +5,7 @@ import { AppShell } from './AppShell';
 import { ThemeConfig } from '../lib/theme';
 import { cn } from '../lib/utils';
 import { apiFetch } from '../aerie';
+import { surface } from '../ui/surface';
 
 interface SkillsAppProps {
   onClose: () => void;
@@ -62,17 +63,17 @@ export function SkillsApp({ onClose, themeConfig, themeMode, embedded }: SkillsA
       }
     >
       {loading ? (
-        <div className={cn('rounded-2xl border', colors.panelBg, colors.panelBorder, 'text-xs py-6 text-center', colors.textMuted)}>Loading skills…</div>
+        <div className={surface(colors, 'text-xs py-6 text-center', colors.textMuted)}>Loading skills…</div>
       ) : error ? (
-        <div className={cn('rounded-2xl border', colors.panelBg, colors.panelBorder, 'text-xs py-6 text-center')} style={{ color: colors.accentInk }}>{error}</div>
+        <div className={surface(colors, 'text-xs py-6 text-center')} style={{ color: colors.accentInk }}>{error}</div>
       ) : skills.length === 0 ? (
-        <div className={cn('rounded-2xl border', colors.panelBg, colors.panelBorder, 'text-xs py-6 text-center', colors.textMuted)}>No skills found in the agent workspace.</div>
+        <div className={surface(colors, 'text-xs py-6 text-center', colors.textMuted)}>No skills found in the agent workspace.</div>
       ) : (
         <div className="space-y-2">
           {skills.map((skill) => (
             <div
               key={skill.name}
-              className={cn('rounded-2xl border border-l-[3px] p-3', colors.panelBg, colors.panelBorder)}
+              className={surface(colors, 'border-l-[3px] p-3')}
               style={{ borderLeftColor: colors.accent }}
             >
               <div className={cn('text-sm font-semibold tracking-wide mb-1', colors.textMain)}>{skill.name}</div>

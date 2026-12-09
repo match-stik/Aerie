@@ -5,6 +5,7 @@ import localforage from 'localforage';
 import { cn } from '../lib/utils';
 import { apiFetch } from '../aerie';
 import type { ThemeConfig } from '../lib/theme';
+import { surface } from '../ui/surface';
 
 interface Props {
   themeConfig: ThemeConfig;
@@ -189,7 +190,7 @@ export function SetupSync({ themeConfig, themeMode }: Props) {
   }
 
   return (
-    <section className={cn('space-y-4 p-4 rounded-2xl border backdrop-blur-md', colors.panelBg, colors.panelBorder)}>
+    <section className={surface(colors, 'space-y-4 p-4 backdrop-blur-md')}>
       <h3 className={cn('micro-label', colors.accentText)}>Setup Sync</h3>
       <p className={cn('text-xs leading-relaxed', colors.textMuted)}>
         Theme, wallpapers, contacts, dock, custom emojis, Studio picks, game

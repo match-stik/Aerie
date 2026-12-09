@@ -18,6 +18,7 @@ import { Paginator, usePaged } from './Paginator';
 import { apiFetch } from '../aerie';
 import { fetchCompanionsPayload } from '../lib/house';
 import { fetchOwnerFromPreferences, ownerFromCompanionsPayload } from '../lib/owner';
+import { surface } from '../ui/surface';
 
 interface LettersAppProps {
   onClose: () => void;
@@ -243,7 +244,7 @@ export function LettersApp({ onClose, themeConfig, themeMode, embedded }: Letter
       <button
         key={letter.id}
         onClick={() => { setCurrent(letter); setView('read'); setConfirmOpen(false); }}
-        className={cn('w-full text-left rounded-2xl border p-3 mb-2 backdrop-blur-md flex items-center gap-3', colors.panelBg, colors.panelBorder)}
+        className={surface(colors, 'w-full text-left p-3 mb-2 backdrop-blur-md flex items-center gap-3')}
         style={{ borderLeftWidth: 3, borderLeftColor: colorOf(letter.author) }}
       >
         {waxSeal(letter, 40)}
@@ -271,7 +272,7 @@ export function LettersApp({ onClose, themeConfig, themeMode, embedded }: Letter
         <button onClick={() => { setView('list'); setCurrent(null); }} className={cn('self-start mb-3 flex items-center gap-1 text-xs', colors.textMuted)}>
           <ChevronLeft size={14} /> All letters
         </button>
-        <div className={cn('w-full rounded-2xl border p-5 backdrop-blur-md', colors.panelBg, colors.panelBorder)}>
+        <div className={surface(colors, 'w-full p-5 backdrop-blur-md')}>
           <div className="flex items-center gap-3 mb-4">
             {waxSeal(letter, 56)}
             <div className="min-w-0">
@@ -346,7 +347,7 @@ export function LettersApp({ onClose, themeConfig, themeMode, embedded }: Letter
         <button onClick={() => { setView('list'); resetForm(); }} className={cn('mb-3 flex items-center gap-1 text-xs', colors.textMuted)}>
           <ChevronLeft size={14} /> All letters
         </button>
-        <div className={cn('rounded-2xl border p-4 backdrop-blur-md flex flex-col gap-4', colors.panelBg, colors.panelBorder)}>
+        <div className={surface(colors, 'p-4 backdrop-blur-md flex flex-col gap-4')}>
           <div>
             <div className={cn('text-[11px] font-semibold uppercase tracking-wider mb-1.5', colors.textMuted)}>To</div>
             <div className="flex flex-wrap gap-1.5">
@@ -527,13 +528,13 @@ export function LettersApp({ onClose, themeConfig, themeMode, embedded }: Letter
       {view === 'write' ? writeView() : view === 'read' && current ? readView(current) : (
         <>
           {loading && letters.length === 0 ? (
-            <div className={cn('rounded-2xl border py-6 text-center text-xs backdrop-blur-md', colors.panelBg, colors.panelBorder, colors.textMuted)}>Loading…</div>
+            <div className={surface(colors, 'py-6 text-center text-xs backdrop-blur-md', colors.textMuted)}>Loading…</div>
           ) : vaultAsleep ? (
-            <div className={cn('rounded-2xl border py-8 px-4 text-center text-xs backdrop-blur-md', colors.panelBg, colors.panelBorder, colors.textMuted)}>
+            <div className={surface(colors, 'py-8 px-4 text-center text-xs backdrop-blur-md', colors.textMuted)}>
               The vault is built but still asleep — it wakes with the next backend restart.
             </div>
           ) : letters.length === 0 ? (
-            <div className={cn('rounded-2xl border py-8 px-4 text-center text-xs backdrop-blur-md', colors.panelBg, colors.panelBorder, colors.textMuted)}>
+            <div className={surface(colors, 'py-8 px-4 text-center text-xs backdrop-blur-md', colors.textMuted)}>
               No letters yet. The first thing sealed in this room will outlast everything else in the house.
             </div>
           ) : (

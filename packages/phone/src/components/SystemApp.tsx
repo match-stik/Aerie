@@ -16,6 +16,7 @@ import {
   requestStatus,
 } from '../aerie';
 import { everyWhileShown } from '../lib/every-while-shown';
+import { surface } from '../ui/surface';
 
 interface SystemAppProps {
   onClose: () => void;
@@ -57,7 +58,7 @@ export function SystemApp({ onClose, themeConfig, themeMode, embedded }: SystemA
 
   const connected = connection === 'connected';
 
-  const card = cn('rounded-2xl border p-4 mb-3', colors.panelBg, colors.panelBorder);
+  const card = surface(colors, 'p-4 mb-3');
   const label = cn('text-[11px] font-bold uppercase tracking-[0.12em]', colors.textMuted);
   const value = cn('text-sm font-medium', colors.textMain);
 
@@ -164,7 +165,7 @@ export function SystemApp({ onClose, themeConfig, themeMode, embedded }: SystemA
       )}
 
       {!status && (
-        <p className={cn('rounded-2xl border', colors.panelBg, colors.panelBorder, 'text-center text-xs py-4', colors.textMuted)}>
+        <p className={surface(colors, 'text-center text-xs py-4', colors.textMuted)}>
           {connected ? 'Loading system status…' : 'Offline — connect to view system status.'}
         </p>
       )}

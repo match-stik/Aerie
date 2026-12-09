@@ -21,6 +21,7 @@ import { useBackHandler } from '../lib/use-back-handler';
 import { HouseSelect } from './HouseSelect';
 import { type ModelOption, modelOptionGroups } from '../lib/model-groups';
 import { askConfirm } from '../lib/ask-confirm';
+import { surface } from '../ui/surface';
 
 interface CompanionsAppProps {
   onClose: () => void;
@@ -394,7 +395,7 @@ export function CompanionsApp({
         )}
 
         {loading ? (
-          <div className={cn('rounded-2xl border', colors.panelBg, colors.panelBorder, 'text-center py-8 text-sm', colors.textMuted)}>Loading…</div>
+          <div className={surface(colors, 'text-center py-8 text-sm', colors.textMuted)}>Loading…</div>
         ) : (
           <>
             {error && (
@@ -405,7 +406,7 @@ export function CompanionsApp({
             {companions.map((c) => (
               <div
                 key={c.id}
-                className={cn('rounded-2xl border overflow-hidden', colors.panelBg, colors.panelBorder)}
+                className={surface(colors, 'overflow-hidden')}
               >
                 {/* Header row - always visible */}
                 <div
@@ -695,7 +696,7 @@ export function CompanionsApp({
             ))}
 
             {/* Add New Companion */}
-            <div className={cn('rounded-2xl border p-3 backdrop-blur-md', colors.panelBg, colors.panelBorder)}>
+            <div className={surface(colors, 'p-3 backdrop-blur-md')}>
             {showAddForm ? (
               <div className="space-y-3">
                 <h3 className={cn('text-sm font-bold', colors.textMain)}>New Companion</h3>

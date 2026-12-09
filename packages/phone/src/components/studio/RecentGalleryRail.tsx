@@ -4,6 +4,7 @@ import { cn } from '../../lib/utils';
 import { thumbSrc } from '../../lib/thumb';
 import type { ThemeColors } from '../../lib/theme';
 import type { GeneratedImage } from './types';
+import { surface } from '../../ui/surface';
 
 interface RecentGalleryRailProps {
   colors: ThemeColors;
@@ -21,7 +22,7 @@ export function RecentGalleryRail({
   onOpenGallery,
 }: RecentGalleryRailProps) {
   return (
-    <section className={cn('rounded-2xl border p-4 backdrop-blur-md', colors.panelBg, colors.panelBorder)}>
+    <section className={surface(colors, 'p-4 backdrop-blur-md')}>
       <div className="mb-3 flex items-center justify-between">
         <div className="flex items-center gap-2">
           <Images className="h-4 w-4" style={{ color: colors.accentInk }} />

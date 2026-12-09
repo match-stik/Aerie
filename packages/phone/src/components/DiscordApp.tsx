@@ -12,6 +12,7 @@ import { ChipPicker } from './ChipPicker';
 import type { PickOption } from './PickerSheet';
 import { useDiscordPicks } from '../lib/discord-picks';
 import { SecretsManager } from './SecretsManager';
+import { surface } from '../ui/surface';
 
 interface DiscordAppProps {
   onClose: () => void;
@@ -270,7 +271,7 @@ export function DiscordApp({ onClose, themeConfig, themeMode, embedded }: Discor
     setSettingsDirty(true);
   }
 
-  const card = cn('rounded-2xl border p-3 mb-3', colors.panelBg, colors.panelBorder);
+  const card = surface(colors, 'p-3 mb-3');
   const sectionTitle = cn('text-[11px] font-bold uppercase tracking-[0.12em] mb-2', colors.textMuted);
 
   function toggle(on: boolean, onClick: () => void, disabled?: boolean) {

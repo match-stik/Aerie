@@ -19,6 +19,7 @@ import { Scissors, Loader2, ChevronDown, ChevronRight } from 'lucide-react';
 import type { ThemeColors } from '../lib/theme';
 import { cn } from '../lib/utils';
 import { previewLabel, whenLabel, type CompactionRow } from '../lib/compactions';
+import { surface } from '../ui/surface';
 
 interface Props {
   row: CompactionRow;
@@ -40,7 +41,7 @@ export function CompactionCard({ row, isOpen, fullText, opening, colors, onToggl
   const showPreview = row.previewFrom !== null && row.preview.length > 0;
   const body = fullText ?? (row.id ? null : row.preview);
   return (
-    <div className={cn('rounded-2xl border overflow-hidden', colors.panelBg, colors.panelBorder)}>
+    <div className={surface(colors, 'overflow-hidden')}>
       <button onClick={() => onToggle(row)} className="w-full p-3 text-left flex items-start gap-2" aria-expanded={isOpen}>
         <Scissors size={14} className="mt-0.5 shrink-0" style={{ color: colors.accentInk }} />
         <span className="flex-1 min-w-0">

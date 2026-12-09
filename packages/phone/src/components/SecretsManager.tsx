@@ -7,6 +7,7 @@ import type { ThemeConfig } from '../lib/theme';
 import { SecretInput } from './SecretInput';
 import { canReadClipboard, checkKey, readClipboard, type KeyCheckResult } from '../lib/key-check';
 import { GetKeyLink, KeyCheckLine } from './KeyCheckLine';
+import { surface } from '../ui/surface';
 
 interface SecretStatus {
   name: string;
@@ -205,7 +206,7 @@ export function SecretsManager({ themeConfig, themeMode, onGoTo, only, heading =
   }, [shown, only]);
 
   const setCount = shown.filter((s) => s.hasValue).length;
-  const panel = cn('rounded-2xl border p-3 backdrop-blur-md', colors.panelBg, colors.panelBorder);
+  const panel = surface(colors, 'p-3 backdrop-blur-md');
   const card = cn('rounded-[var(--shape-surface)] border p-3', colors.panelBg, colors.panelBorder);
   const quietButton = cn(
     'inline-flex min-h-[40px] items-center justify-center gap-1.5 rounded-[var(--shape-control)] border px-3 text-xs font-semibold disabled:opacity-50',

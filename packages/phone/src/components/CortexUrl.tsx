@@ -5,6 +5,7 @@ import { cn } from '../lib/utils';
 import { copyToClipboard } from '../lib/clipboard';
 import { apiFetch } from '../aerie';
 import type { ThemeConfig } from '../lib/theme';
+import { surface } from '../ui/surface';
 
 interface Props {
   themeConfig: ThemeConfig;
@@ -258,7 +259,7 @@ export function CortexUrl({ themeConfig, themeMode, onSaved }: Props) {
   const colors = themeConfig[themeMode];
 
   return (
-    <section className={cn("space-y-4 p-4 rounded-2xl border backdrop-blur-md", colors.panelBg, colors.panelBorder)}>
+    <section className={surface(colors, "space-y-4 p-4 backdrop-blur-md")}>
       <h3 className={cn('micro-label', colors.accentText)}>Cortex (Memory)</h3>
       <div className="space-y-3">
         <p className={cn('text-[10px] leading-relaxed', colors.textMuted)}>

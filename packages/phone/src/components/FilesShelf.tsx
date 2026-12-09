@@ -8,6 +8,7 @@ import { Loader2, RotateCcw, Trash2 } from 'lucide-react';
 import { Paginator, usePaged } from './Paginator';
 import { cn } from '../lib/utils';
 import { apiFetch } from '../aerie';
+import { surface } from '../ui/surface';
 
 interface ShelfItem {
   fileId: string;
@@ -86,7 +87,7 @@ export function FilesShelf({ colors, onRestored, onCount }: Props) {
   }
 
   const spares = (items ?? []).filter((i) => i.spareOf);
-  const card = cn('rounded-2xl border', colors.panelBg, colors.panelBorder);
+  const card = surface(colors);
   const quiet = cn('flex items-center gap-1 rounded-lg border px-2.5 py-1 text-[11px]', colors.panelBorder, colors.textMain);
 
   if (!items) {

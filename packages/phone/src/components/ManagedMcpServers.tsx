@@ -5,6 +5,7 @@ import { cn, withAlpha } from '../lib/utils';
 import { apiFetch } from '../aerie';
 import type { ThemeConfig, ThemeColors } from '../lib/theme';
 import { SecretInput } from './SecretInput';
+import { surface } from '../ui/surface';
 
 // Editor for the "managed" (HTTP-backed) MCP servers — the ones router
 // providers (OpenRouter / OpenAI / Groq / etc.) need configured manually,
@@ -166,7 +167,7 @@ export function ManagedMcpServers({ themeConfig, themeMode }: ManagedMcpServersP
     }
   }
 
-  const card = cn('rounded-2xl border p-4 mb-3', colors.panelBg, colors.panelBorder);
+  const card = surface(colors, 'p-4 mb-3');
 
   return (
     <div className={card}>

@@ -14,6 +14,7 @@ import { Paginator, usePaged } from './Paginator';
 import { apiFetch } from '../aerie';
 import { fetchCompanionsPayload } from '../lib/house';
 import { whispersToHeadings } from '../lib/whisper-lines';
+import { surface } from '../ui/surface';
 
 interface JournalAppProps {
   onClose: () => void;
@@ -144,7 +145,7 @@ export function JournalApp({ onClose, themeConfig, themeMode, embedded }: Journa
       <div
         key={entry.id}
         onClick={() => recall(entry)}
-        className={cn('rounded-2xl border p-3 mb-2 backdrop-blur-md', colors.panelBg, colors.panelBorder, isDream && !entry.anchored_at && 'cursor-pointer')}
+        className={surface(colors, 'p-3 mb-2 backdrop-blur-md', isDream && !entry.anchored_at && 'cursor-pointer')}
         style={{ borderLeftWidth: 3, borderLeftColor: accent, opacity: faded ? 0.45 : 1 }}
       >
         <div className="flex items-center gap-2">
@@ -227,9 +228,9 @@ export function JournalApp({ onClose, themeConfig, themeMode, embedded }: Journa
       </div>
 
       {loading && entries.length === 0 ? (
-        <div className={cn('rounded-2xl border py-6 text-center text-xs backdrop-blur-md', colors.panelBg, colors.panelBorder, colors.textMuted)}>Loading…</div>
+        <div className={surface(colors, 'py-6 text-center text-xs backdrop-blur-md', colors.textMuted)}>Loading…</div>
       ) : entries.length === 0 ? (
-        <div className={cn('rounded-2xl border py-6 text-center text-xs backdrop-blur-md', colors.panelBg, colors.panelBorder, colors.textMuted)}>
+        <div className={surface(colors, 'py-6 text-center text-xs backdrop-blur-md', colors.textMuted)}>
           No entries yet. The pages are waiting.
         </div>
       ) : (

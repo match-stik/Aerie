@@ -5,6 +5,7 @@ import { cn } from "../../lib/utils";
 import { Toggle } from "../Toggle";
 import { ColorSwatch } from "../ColorSwatch";
 import type { SettingsState } from './use-settings-state';
+import { surface } from '../../ui/surface';
 
 export function YouPane({ s }: { s: SettingsState }) {
   const { avatarInputRef, colors, handleImageUpload, theme, appSettings, onSettingsChange } = s;
@@ -12,7 +13,7 @@ export function YouPane({ s }: { s: SettingsState }) {
     <>
     {/* Your Avatar — their person's bubble face + ring color, the
         user-side counterpart of the companion voice avatars */}
-    <section className={cn("space-y-4 p-4 rounded-2xl border", colors.panelBg, colors.panelBorder)}>
+    <section className={surface(colors, "space-y-4 p-4")}>
       <h3 className={cn("micro-label", colors.accentText)}>
         Your Avatar
       </h3>
@@ -86,7 +87,7 @@ export function YouPane({ s }: { s: SettingsState }) {
     </section>
 
     {/* App Identity */}
-    <section className={cn("space-y-4 p-4 rounded-2xl border", colors.panelBg, colors.panelBorder)}>
+    <section className={surface(colors, "space-y-4 p-4")}>
       <h3 className={cn("micro-label", colors.accentText)}>
         App Identity
       </h3>

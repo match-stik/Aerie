@@ -10,6 +10,7 @@ import { Toggle } from "../Toggle";
 import { LaptopAppSettings } from "./LaptopPane";
 import { useDesk } from "../../lib/use-desk";
 import type { SettingsState } from './use-settings-state';
+import { surface } from '../../ui/surface';
 import { apiFetch } from "../../aerie";
 
 export function DataPane({ s }: { s: SettingsState }) {
@@ -20,7 +21,7 @@ export function DataPane({ s }: { s: SettingsState }) {
   return (
     <>
     {/* Backend & Worker URLs */}
-    <section className={cn("space-y-4 p-4 rounded-2xl border", colors.panelBg, colors.panelBorder)}>
+    <section className={surface(colors, "space-y-4 p-4")}>
       <h3 className={cn("micro-label", colors.accentText)}>
         Notifications
       </h3>

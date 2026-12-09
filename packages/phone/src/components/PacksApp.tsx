@@ -9,6 +9,7 @@ import { apiFetch } from '../aerie';
 import Cropper from 'react-easy-crop';
 import type { Area } from 'react-easy-crop';
 import { useBackHandler } from '../lib/use-back-handler';
+import { surface } from '../ui/surface';
 
 interface PacksAppProps {
   onClose: () => void;
@@ -436,7 +437,7 @@ export function PacksApp({ onClose, themeConfig, themeMode, onEmojisChanged }: P
   const looseItems = items.filter((i) => i.pack_id === null);
   const hasLoose = looseItems.length > 0;
   const isLooseView = selectedPack === null && hasLoose;
-  const card = cn('rounded-2xl border p-3 mb-3', colors.panelBg, colors.panelBorder);
+  const card = surface(colors, 'p-3 mb-3');
 
   return (
     <AppShell
@@ -456,7 +457,7 @@ export function PacksApp({ onClose, themeConfig, themeMode, onEmojisChanged }: P
       }
     >
       {/* Kind toggle */}
-      <div className={cn('rounded-2xl border p-3 backdrop-blur-md mb-3', colors.panelBg, colors.panelBorder)}>
+      <div className={surface(colors, 'p-3 backdrop-blur-md mb-3')}>
         <div className="flex gap-1.5">
           {(['stickers', 'emojis'] as Kind[]).map((k) => (
             <button
@@ -472,11 +473,11 @@ export function PacksApp({ onClose, themeConfig, themeMode, onEmojisChanged }: P
       </div>
 
       {loading ? (
-        <div className={cn('rounded-2xl border p-3 backdrop-blur-md text-xs py-6 text-center', colors.panelBg, colors.panelBorder, colors.textMuted)}>Loading…</div>
+        <div className={surface(colors, 'p-3 backdrop-blur-md text-xs py-6 text-center', colors.textMuted)}>Loading…</div>
       ) : (
         <>
           {/* Pack selector and new pack */}
-          <div className={cn('rounded-2xl border p-3 backdrop-blur-md mb-3', colors.panelBg, colors.panelBorder)}>
+          <div className={surface(colors, 'p-3 backdrop-blur-md mb-3')}>
             {/* Pack selector — real packs plus a virtual "Unpacked" chip
                 when there are loose items (typically legacy emojis with
                 null pack_id). */}
