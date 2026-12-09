@@ -19,6 +19,7 @@ import { apiFetch } from '../aerie';
 import { fetchCompanionsPayload } from '../lib/house';
 import { fetchOwnerFromPreferences, ownerFromCompanionsPayload } from '../lib/owner';
 import { surface } from '../ui/surface';
+import { RoomNote } from '../ui/RoomNote';
 
 interface LettersAppProps {
   onClose: () => void;
@@ -528,15 +529,15 @@ export function LettersApp({ onClose, themeConfig, themeMode, embedded }: Letter
       {view === 'write' ? writeView() : view === 'read' && current ? readView(current) : (
         <>
           {loading && letters.length === 0 ? (
-            <div className={surface(colors, 'py-6 text-center text-xs backdrop-blur-md', colors.textMuted)}>Loading…</div>
+            <RoomNote colors={colors}>Loading…</RoomNote>
           ) : vaultAsleep ? (
-            <div className={surface(colors, 'py-8 px-4 text-center text-xs backdrop-blur-md', colors.textMuted)}>
+            <RoomNote colors={colors}>
               The vault is built but still asleep — it wakes with the next backend restart.
-            </div>
+            </RoomNote>
           ) : letters.length === 0 ? (
-            <div className={surface(colors, 'py-8 px-4 text-center text-xs backdrop-blur-md', colors.textMuted)}>
+            <RoomNote colors={colors}>
               No letters yet. The first thing sealed in this room will outlast everything else in the house.
-            </div>
+            </RoomNote>
           ) : (
             <>
               {lettersPage.visible.map(letterCard)}

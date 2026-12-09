@@ -12,6 +12,7 @@ import type { ThemeConfig } from '../lib/theme';
 import { fillSealedPage, getVendorBundle, inlineHouseImages, sealedPageTemplate } from '../lib/sealed-frame';
 import { askConfirm } from '../lib/ask-confirm';
 import { surface } from '../ui/surface';
+import { RoomNote } from '../ui/RoomNote';
 
 interface ArtifactsAppProps {
   onClose: () => void;
@@ -178,9 +179,9 @@ export function ArtifactsApp({ onClose, themeConfig, themeMode }: ArtifactsAppPr
       {/* Content */}
       <div className="aerie-app-body flex-1 overflow-auto">
         {loading ? (
-          <div className={surface(colors, 'm-4 py-6 text-center text-sm', colors.textMuted)}>
+          <RoomNote colors={colors}>
             Loading…
-          </div>
+          </RoomNote>
         ) : error ? (
           <div className={surface(colors, 'm-4 p-4 text-sm')} style={{ color: colors.accentInk }}>{error}</div>
         ) : view === 'list' ? (

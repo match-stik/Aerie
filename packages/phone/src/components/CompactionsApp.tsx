@@ -25,6 +25,7 @@ import { loadCompactionList, loadSummary, type CompactionRow } from '../lib/comp
 import { CompactionCard } from './CompactionCard';
 import { Paginator, usePaged } from './Paginator';
 import { surface } from '../ui/surface';
+import { RoomNote } from '../ui/RoomNote';
 
 interface Props {
   themeConfig: ThemeConfig;
@@ -116,9 +117,9 @@ export function CompactionsApp({ themeConfig, themeMode }: Props) {
       )}
 
       {!loading && !failed && rows.length === 0 && (
-        <div className={surface(colors, 'p-4 text-center text-xs', colors.textMuted)}>
+        <RoomNote colors={colors}>
           None on record. Nothing has been squashed.
-        </div>
+        </RoomNote>
       )}
 
       {paged.visible.map((row) => (

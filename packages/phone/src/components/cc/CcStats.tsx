@@ -6,6 +6,7 @@ import { apiFetch } from '../../aerie';
 
 import { CC_API, ccLoad, CcLoadError } from './cc-load';
 import { surface } from '../../ui/surface';
+import { RoomNote } from '../../ui/RoomNote';
 
 interface CcSubPageProps {
   themeConfig: ThemeConfig;
@@ -116,7 +117,7 @@ export function CcStats({ themeConfig, themeMode }: CcSubPageProps) {
   }
 
   if (loading) {
-    return <div className={surface(colors, 'p-3 backdrop-blur-md text-xs py-6 text-center', colors.textMuted)}>Loading stats…</div>;
+    return <RoomNote colors={colors}>Loading stats…</RoomNote>;
   }
 
   const perDay = task.completedPerDay || [];

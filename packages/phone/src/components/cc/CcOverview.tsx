@@ -7,6 +7,7 @@ import { apiFetch } from '../../aerie';
 
 import { CC_API, ccLoad, CcLoadError } from './cc-load';
 import { surface } from '../../ui/surface';
+import { RoomNote } from '../../ui/RoomNote';
 
 interface CcSubPageProps {
   themeConfig: ThemeConfig;
@@ -113,7 +114,7 @@ export function CcOverview({ themeConfig, themeMode }: CcSubPageProps) {
   const title = cn('text-[11px] font-bold uppercase tracking-[0.12em] mb-2', colors.textMuted);
   const input = cn('rounded-lg border px-3 py-2 text-sm bg-transparent', colors.panelBorder, colors.textMain);
 
-  if (loading) return <div className={surface(colors, 'p-3 backdrop-blur-md text-xs py-6 text-center', colors.textMuted)}>Loading…</div>;
+  if (loading) return <RoomNote colors={colors}>Loading…</RoomNote>;
 
   return (
     <>

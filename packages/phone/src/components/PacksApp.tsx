@@ -10,6 +10,7 @@ import Cropper from 'react-easy-crop';
 import type { Area } from 'react-easy-crop';
 import { useBackHandler } from '../lib/use-back-handler';
 import { surface } from '../ui/surface';
+import { RoomNote } from '../ui/RoomNote';
 
 interface PacksAppProps {
   onClose: () => void;
@@ -473,7 +474,7 @@ export function PacksApp({ onClose, themeConfig, themeMode, onEmojisChanged }: P
       </div>
 
       {loading ? (
-        <div className={surface(colors, 'p-3 backdrop-blur-md text-xs py-6 text-center', colors.textMuted)}>Loading…</div>
+        <RoomNote colors={colors}>Loading…</RoomNote>
       ) : (
         <>
           {/* Pack selector and new pack */}

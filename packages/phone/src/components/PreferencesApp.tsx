@@ -7,6 +7,7 @@ import { cn } from '../lib/utils';
 import { apiFetch } from '../aerie';
 import { HouseSelect } from './HouseSelect';
 import { surface } from '../ui/surface';
+import { RoomNote } from '../ui/RoomNote';
 
 interface PreferencesAppProps {
   onClose: () => void;
@@ -317,7 +318,7 @@ export function PreferencesApp({ onClose, themeConfig, themeMode, embedded }: Pr
   if (loading) {
     return (
       <AppShell embedded={embedded} title="Preferences" icon={SlidersHorizontal} onClose={onClose} themeConfig={themeConfig} themeMode={themeMode}>
-        <div className={surface(colors, 'text-xs py-6 text-center', colors.textMuted)}>Loading preferences…</div>
+        <RoomNote colors={colors}>Loading preferences…</RoomNote>
       </AppShell>
     );
   }

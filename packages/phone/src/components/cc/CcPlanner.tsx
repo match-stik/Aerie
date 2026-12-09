@@ -8,6 +8,7 @@ import { HouseSelect } from '../HouseSelect';
 
 import { CC_API, ccLoad, CcLoadError } from './cc-load';
 import { surface } from '../../ui/surface';
+import { RoomNote } from '../../ui/RoomNote';
 
 interface CcSubPageProps {
   themeConfig: ThemeConfig;
@@ -282,7 +283,7 @@ export function CcPlanner({ themeConfig, themeMode }: CcSubPageProps) {
       </div>
 
       {loading ? (
-        <div className={surface(colors, 'p-3 backdrop-blur-md text-xs py-6 text-center', colors.textMuted)}>Loading…</div>
+        <RoomNote colors={colors}>Loading…</RoomNote>
       ) : (
         <>
           {events.length > 0 && (
@@ -298,7 +299,7 @@ export function CcPlanner({ themeConfig, themeMode }: CcSubPageProps) {
           )}
 
           {grouped.length === 0 && (
-            <div className={surface(colors, 'p-3 backdrop-blur-md text-xs py-6 text-center mb-3', colors.textMuted)}>No tasks yet.</div>
+            <RoomNote colors={colors} className="mb-3">No tasks yet.</RoomNote>
           )}
 
           {grouped.map(([key, group]) => {

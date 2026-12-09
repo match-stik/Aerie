@@ -8,6 +8,7 @@ import { apiFetch } from '../aerie';
 import { useBackHandler } from '../lib/use-back-handler';
 import { HouseSelect } from './HouseSelect';
 import { surface } from '../ui/surface';
+import { RoomNote } from '../ui/RoomNote';
 
 interface CanvasAppProps {
   onClose: () => void;
@@ -217,9 +218,9 @@ export function CanvasApp({ onClose, themeConfig, themeMode }: CanvasAppProps) {
         )}
 
         {loading ? (
-          <div className={surface(colors, 'text-xs py-6 text-center', colors.textMuted)}>Loading…</div>
+          <RoomNote colors={colors}>Loading…</RoomNote>
         ) : list.length === 0 ? (
-          <div className={surface(colors, 'text-xs py-6 text-center', colors.textMuted)}>No canvases yet.</div>
+          <RoomNote colors={colors}>No canvases yet.</RoomNote>
         ) : (
           <div className="space-y-2">
             {list.map((c) => (

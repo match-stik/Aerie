@@ -13,6 +13,7 @@ import { thumbSrc } from '../lib/thumb';
 import { useBackHandler } from '../lib/use-back-handler';
 import { FilesShelf } from './FilesShelf';
 import { surface } from '../ui/surface';
+import { RoomNote } from '../ui/RoomNote';
 
 interface FilesAppProps {
   onClose: () => void;
@@ -338,7 +339,7 @@ export function FilesApp({ onClose, themeConfig, themeMode, embedded }: FilesApp
       {filter === 'shelf' ? (
         <FilesShelf colors={colors as never} onRestored={() => void load()} />
       ) : loading ? (
-        <div className={surface(colors, 'text-xs py-6 text-center', colors.textMuted)}>Loading files…</div>
+        <RoomNote colors={colors}>Loading files…</RoomNote>
       ) : filtered.length === 0 ? (
         <div className={surface(colors, 'text-xs py-6 text-center', colors.textMuted)}>
           {filter === 'orphan' ? 'No unused files.' : filter === 'all' ? 'No files uploaded yet.' : `No ${filter} files.`}

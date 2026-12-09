@@ -9,6 +9,7 @@ import { apiFetch } from '../aerie';
 import { canReadClipboard, checkKey, readClipboard, type KeyCheckResult } from '../lib/key-check';
 import { GetKeyLink, KeyCheckLine } from './KeyCheckLine';
 import { surface } from '../ui/surface';
+import { RoomNote } from '../ui/RoomNote';
 
 interface ProvidersAppProps {
   onClose: () => void;
@@ -275,7 +276,7 @@ export function ProvidersApp({ onClose, themeConfig, themeMode, embedded }: Prov
   return (
     <AppShell embedded={embedded} title="Providers" icon={Plug} onClose={onClose} themeConfig={themeConfig} themeMode={themeMode}>
       {loading ? (
-        <div className={surface(colors, 'p-3 backdrop-blur-md text-xs py-6 text-center', colors.textMuted)}>Loading providers…</div>
+        <RoomNote colors={colors}>Loading providers…</RoomNote>
       ) : (
         <>
           {/* Codex: the program's own sign-in, never one the house holds */}

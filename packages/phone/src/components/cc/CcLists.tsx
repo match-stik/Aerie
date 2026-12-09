@@ -5,6 +5,7 @@ import { ThemeConfig } from '../../lib/theme';
 import { cn } from '../../lib/utils';
 import { apiFetch } from '../../aerie';
 import { surface } from '../../ui/surface';
+import { RoomNote } from '../../ui/RoomNote';
 
 const CC_API = '/api/cc';
 
@@ -96,7 +97,7 @@ export function CcLists({ themeConfig, themeMode }: CcSubPageProps) {
   const card = surface(colors, 'p-3 mb-3');
   const input = cn('rounded-lg border px-3 py-2 text-sm bg-transparent', colors.panelBorder, colors.textMain);
 
-  if (loading) return <div className={surface(colors, 'p-3 backdrop-blur-md text-xs py-6 text-center', colors.textMuted)}>Loading…</div>;
+  if (loading) return <RoomNote colors={colors}>Loading…</RoomNote>;
 
   if (selected) {
     const items: any[] = selected.items || [];

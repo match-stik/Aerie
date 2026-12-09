@@ -9,6 +9,7 @@ import { fetchCompanionsPayload } from '../lib/house';
 import { noteColorsForAccent, noteColorsForPalette, NOTE_ROLES, noteRoleToken, resolveNoteColor, isNoteRole, isPinnedNoteColor, pinnedNoteColorToken, nearestSwatchIndex, paperFor, noteInk } from '../lib/note-colors';
 import { everyWhileShown } from '../lib/every-while-shown';
 import { surface } from '../ui/surface';
+import { RoomNote } from '../ui/RoomNote';
 
 /** The home screen note's handwriting, so a note reads the same in both places. */
 const HANDWRITING = "'Caveat', 'Segoe Print', 'Bradley Hand', cursive";
@@ -567,9 +568,9 @@ export function NotesApp({ onClose, themeConfig, themeMode, stickyNoteColors, th
       }
     >
       {notes.length === 0 ? (
-        <div className={surface(colors, 'px-4 py-6 text-center text-xs', colors.textMuted)}>
+        <RoomNote colors={colors}>
           No notes yet. Tap + to leave one.
-        </div>
+        </RoomNote>
       ) : (
         <>
           {editingNote && noteCard(editingNote, true)}

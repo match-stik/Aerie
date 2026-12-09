@@ -33,6 +33,7 @@ import {
   type SpotifyTrouble,
 } from '../../lib/spotify';
 import { surface } from '../../ui/surface';
+import { RoomNote } from '../../ui/RoomNote';
 
 /** Where a cover will be: a shade lifted off the panel. */
 export const SHEET = 'color-mix(in oklch, var(--aerie-text) 7%, var(--aerie-panel-base))';
@@ -536,7 +537,7 @@ export function SpotifyHomeView({
   onNewPlaylist?: (() => void) | null;
 }) {
   if (!home) {
-    return <div className={surface(colors, 'px-4 py-6 text-center text-xs', colors.textMuted)}>Loading…</div>;
+    return <RoomNote colors={colors}>Loading…</RoomNote>;
   }
   const whole = wholeAppTrouble(home);
   if (whole) {

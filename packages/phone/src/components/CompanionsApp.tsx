@@ -22,6 +22,7 @@ import { HouseSelect } from './HouseSelect';
 import { type ModelOption, modelOptionGroups } from '../lib/model-groups';
 import { askConfirm } from '../lib/ask-confirm';
 import { surface } from '../ui/surface';
+import { RoomNote } from '../ui/RoomNote';
 
 interface CompanionsAppProps {
   onClose: () => void;
@@ -395,7 +396,7 @@ export function CompanionsApp({
         )}
 
         {loading ? (
-          <div className={surface(colors, 'text-center py-8 text-sm', colors.textMuted)}>Loading…</div>
+          <RoomNote colors={colors}>Loading…</RoomNote>
         ) : (
           <>
             {error && (

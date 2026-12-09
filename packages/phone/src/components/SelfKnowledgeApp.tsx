@@ -10,6 +10,7 @@ import { apiFetch } from '../aerie';
 import { fetchCompanionsPayload } from '../lib/house';
 import { Paginator, usePaged } from './Paginator';
 import { surface } from '../ui/surface';
+import { RoomNote } from '../ui/RoomNote';
 
 interface SelfKnowledgeAppProps {
   onClose: () => void;
@@ -278,7 +279,7 @@ export function SelfKnowledgeApp({ onClose, themeConfig, themeMode, embedded }: 
       </div>
 
       {loading && entries.length === 0 ? (
-        <div className={surface(colors, 'py-6 text-center text-xs backdrop-blur-md', colors.textMuted)}>Loading…</div>
+        <RoomNote colors={colors}>Loading…</RoomNote>
       ) : visible.length === 0 ? (
         <div className={surface(colors, 'py-6 text-center text-xs backdrop-blur-md', colors.textMuted)}>
           {filter === 'review'

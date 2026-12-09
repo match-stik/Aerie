@@ -15,6 +15,7 @@ import { apiFetch } from '../aerie';
 import { fetchCompanionsPayload } from '../lib/house';
 import { whispersToHeadings } from '../lib/whisper-lines';
 import { surface } from '../ui/surface';
+import { RoomNote } from '../ui/RoomNote';
 
 interface JournalAppProps {
   onClose: () => void;
@@ -228,11 +229,11 @@ export function JournalApp({ onClose, themeConfig, themeMode, embedded }: Journa
       </div>
 
       {loading && entries.length === 0 ? (
-        <div className={surface(colors, 'py-6 text-center text-xs backdrop-blur-md', colors.textMuted)}>Loading…</div>
+        <RoomNote colors={colors}>Loading…</RoomNote>
       ) : entries.length === 0 ? (
-        <div className={surface(colors, 'py-6 text-center text-xs backdrop-blur-md', colors.textMuted)}>
+        <RoomNote colors={colors}>
           No entries yet. The pages are waiting.
-        </div>
+        </RoomNote>
       ) : (
         <>
           {journalPage.visible.map(entryCard)}

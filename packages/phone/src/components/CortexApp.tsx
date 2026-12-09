@@ -11,6 +11,7 @@ import { CortexUrl } from './CortexUrl';
 import { CortexTidy } from './CortexTidy';
 import { askConfirm } from '../lib/ask-confirm';
 import { surface } from '../ui/surface';
+import { RoomNote } from '../ui/RoomNote';
 
 interface CortexAppProps {
   onClose: () => void;
@@ -523,7 +524,7 @@ export function CortexApp({ onClose, themeConfig, themeMode, embedded }: CortexA
           {/* Entries */}
           <div className="space-y-2">
             {isLoading ? (
-              <div className={surface(colors, 'text-center py-8 text-sm', colors.textMuted)}>Loading memories…</div>
+              <RoomNote colors={colors}>Loading memories…</RoomNote>
             ) : displayEntries.length === 0 ? (
               <div className={surface(colors, 'text-center py-8 text-sm', colors.textMuted)}>
                 {searchResults !== null ? 'No results found' : 'No memories yet'}

@@ -15,6 +15,7 @@ import { useBackHandler } from '../lib/use-back-handler';
 import { HouseSelect } from './HouseSelect';
 import { askConfirm } from '../lib/ask-confirm';
 import { surface } from '../ui/surface';
+import { RoomNote } from '../ui/RoomNote';
 
 interface MemoryBlocksAppProps {
   onClose: () => void;
@@ -396,9 +397,9 @@ export function MemoryBlocksApp({ onClose, themeConfig, themeMode, embedded }: M
       {tab === 'blocks' && (
         <div className="space-y-2">
           {isLoading ? (
-            <div className={surface(colors, 'text-center py-8 text-sm', colors.textMuted)}>Loading blocks…</div>
+            <RoomNote colors={colors}>Loading blocks…</RoomNote>
           ) : blocks.length === 0 ? (
-            <div className={surface(colors, 'text-center py-8 text-sm', colors.textMuted)}>No memory blocks yet</div>
+            <RoomNote colors={colors}>No memory blocks yet</RoomNote>
           ) : selectedBlock ? (
             <div className={cn('p-4 rounded-lg border', colors.panelBorder, colors.panelBg)}>
               <div className="flex items-center justify-between mb-3">

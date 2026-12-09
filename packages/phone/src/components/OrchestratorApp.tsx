@@ -12,6 +12,7 @@ import { fetchCompanionsPayload } from '../lib/house';
 import { HouseSelect } from './HouseSelect';
 import { askConfirm } from '../lib/ask-confirm';
 import { surface } from '../ui/surface';
+import { RoomNote } from '../ui/RoomNote';
 
 interface OrchestratorAppProps {
   onClose: () => void;
@@ -701,7 +702,7 @@ export function OrchestratorApp({ onClose, themeConfig, themeMode, embedded }: O
       {/* The bells' on switch, moved here from Integrations, so it sits with the bells it turns on. */}
       <IntegrationsToggles themeConfig={themeConfig} themeMode={themeMode} keys={['orchestrator']} title="Bells" />
       {loading && tasks.length === 0 ? (
-        <div className={surface(colors, 'text-xs py-6 text-center', colors.textMuted)}>Loading…</div>
+        <RoomNote colors={colors}>Loading…</RoomNote>
       ) : (
         <>
           {wake.length > 0 && (

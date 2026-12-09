@@ -6,6 +6,7 @@ import { ThemeConfig } from '../lib/theme';
 import { cn } from '../lib/utils';
 import { apiFetch } from '../aerie';
 import { surface } from '../ui/surface';
+import { RoomNote } from '../ui/RoomNote';
 
 interface SkillsAppProps {
   onClose: () => void;
@@ -63,11 +64,11 @@ export function SkillsApp({ onClose, themeConfig, themeMode, embedded }: SkillsA
       }
     >
       {loading ? (
-        <div className={surface(colors, 'text-xs py-6 text-center', colors.textMuted)}>Loading skills…</div>
+        <RoomNote colors={colors}>Loading skills…</RoomNote>
       ) : error ? (
         <div className={surface(colors, 'text-xs py-6 text-center')} style={{ color: colors.accentInk }}>{error}</div>
       ) : skills.length === 0 ? (
-        <div className={surface(colors, 'text-xs py-6 text-center', colors.textMuted)}>No skills found in the agent workspace.</div>
+        <RoomNote colors={colors}>No skills found in the agent workspace.</RoomNote>
       ) : (
         <div className="space-y-2">
           {skills.map((skill) => (

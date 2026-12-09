@@ -15,6 +15,7 @@ import { apiFetch } from '../aerie';
 import { fetchCompanionsPayload } from '../lib/house';
 import { Paginator, usePaged } from './Paginator';
 import { surface } from '../ui/surface';
+import { RoomNote } from '../ui/RoomNote';
 
 interface FieldNotesAppProps {
   onClose: () => void;
@@ -128,11 +129,11 @@ export function FieldNotesApp({ onClose, themeConfig, themeMode, embedded }: Fie
       }
     >
       {loading && notes.length === 0 ? (
-        <div className={surface(colors, 'py-6 text-center text-xs', colors.textMuted)}>Loading…</div>
+        <RoomNote colors={colors}>Loading…</RoomNote>
       ) : notes.length === 0 ? (
-        <div className={surface(colors, 'px-4 py-6 text-center text-xs', colors.textMuted)}>
+        <RoomNote colors={colors}>
           Nothing yet. The morning look writes here every day.
-        </div>
+        </RoomNote>
       ) : (
         <>
           {daysPage.visible.map(([day, dayNotes]) => (
