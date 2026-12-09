@@ -15,6 +15,7 @@ import {
   useLastError,
   requestStatus,
 } from '../aerie';
+import { everyWhileShown } from '../lib/every-while-shown';
 
 interface SystemAppProps {
   onClose: () => void;
@@ -51,8 +52,7 @@ export function SystemApp({ onClose, themeConfig, themeMode, embedded }: SystemA
 
   useEffect(() => {
     requestStatus();
-    const interval = setInterval(requestStatus, 15000);
-    return () => clearInterval(interval);
+    return everyWhileShown(requestStatus, 15000);
   }, []);
 
   const connected = connection === 'connected';

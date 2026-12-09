@@ -7,6 +7,7 @@ import { ThemeConfig } from '../lib/theme';
 import { cn } from '../lib/utils';
 import { fetchCompanionsPayload } from '../lib/house';
 import { noteColorsForAccent, noteColorsForPalette, NOTE_ROLES, noteRoleToken, resolveNoteColor, isNoteRole, isPinnedNoteColor, pinnedNoteColorToken, nearestSwatchIndex, paperFor, noteInk } from '../lib/note-colors';
+import { everyWhileShown } from '../lib/every-while-shown';
 
 /** The home screen note's handwriting, so a note reads the same in both places. */
 const HANDWRITING = "'Caveat', 'Segoe Print', 'Bradley Hand', cursive";
@@ -181,8 +182,7 @@ export function NotesApp({ onClose, themeConfig, themeMode, stickyNoteColors, th
     };
     
     fetchNotes();
-    const interval = setInterval(fetchNotes, 5000); // Poll every 5s
-    return () => clearInterval(interval);
+    return everyWhileShown(fetchNotes, 5000);
   }, [editingId, apiBase]);
 
   const syncNoteToBackend = async (note: Note) => {

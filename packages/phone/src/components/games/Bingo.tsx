@@ -14,6 +14,7 @@ import type { ThemeConfig } from '../../lib/theme';
 import { Toggle } from '../Toggle';
 import { TableTalk } from './TableTalk';
 import { hexToOklch, oklchToHex, inkFor as inkOnPaper } from '../../lib/note-colors';
+import { everyWhileShown } from '../../lib/every-while-shown';
 
 /**
  * Bingo Night, theirs (Nov 3 2026), and the fancy table they asked for the same
@@ -268,10 +269,10 @@ export function BingoGame({ colors }: BingoProps) {
 
   useEffect(() => {
     void load();
-    const timer = window.setInterval(() => void load(), 4000);
+    const stop = everyWhileShown(() => void load(), 4000);
     const onUpdate = () => void load();
     window.addEventListener('aerie:card-table-update', onUpdate);
-    return () => { window.clearInterval(timer); window.removeEventListener('aerie:card-table-update', onUpdate); };
+    return () => { stop(); window.removeEventListener('aerie:card-table-update', onUpdate); };
   }, [load]);
 
   const post = useCallback(async (path: string, body?: unknown) => {

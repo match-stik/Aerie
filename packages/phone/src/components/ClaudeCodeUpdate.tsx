@@ -10,6 +10,7 @@ import { copyToClipboard } from '../lib/clipboard';
 import { cn } from '../lib/utils';
 import { apiFetch } from '../aerie';
 import type { ThemeConfig } from '../lib/theme';
+import { everyWhileShown } from '../lib/every-while-shown';
 
 interface Status {
   installed: string | null;
@@ -55,8 +56,7 @@ export function ClaudeCodeUpdate({ themeConfig, themeMode }: { themeConfig: Them
   const running = status?.last?.state === 'running';
   useEffect(() => {
     if (!running) return;
-    const t = window.setInterval(() => void load(), 4000);
-    return () => window.clearInterval(t);
+    return everyWhileShown(() => void load(), 4000);
   }, [running, load]);
 
   async function install(version: string, action: 'update' | 'rollback') {

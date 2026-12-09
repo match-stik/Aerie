@@ -13,6 +13,7 @@ import {
   apiFetch,
   type McpServerInfo,
 } from '../aerie';
+import { everyWhileShown } from '../lib/every-while-shown';
 
 interface McpAppProps {
   onClose: () => void;
@@ -29,8 +30,7 @@ export function McpApp({ onClose, themeConfig, themeMode, embedded }: McpAppProp
 
   useEffect(() => {
     requestStatus();
-    const interval = setInterval(requestStatus, 15000);
-    return () => clearInterval(interval);
+    return everyWhileShown(requestStatus, 15000);
   }, []);
 
   const card = cn('rounded-2xl border p-4 mb-3', colors.panelBg, colors.panelBorder);

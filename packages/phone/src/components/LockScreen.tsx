@@ -12,6 +12,7 @@ import { apiFetch } from '../aerie';
 import { NOTES_SEEN_KEY, unseenCompanionNote } from '../lib/home-widgets';
 import { LockSpotifyCard } from './LockSpotifyCard';
 import { lockCardInk, useLockCardLook, type LockCardChoice } from '../lib/lock-cards';
+import { everyWhileShown } from '../lib/every-while-shown';
 
 interface LockFaceDot {
   url: string | null;
@@ -121,8 +122,8 @@ export function LockScreen({ onUnlock, wallpaper, face, position, size, shortcut
     let gone = false;
     const load = () => apiFetch('/api/notes').then((r) => (r.ok ? r.json() : [])).then((rows) => { if (!gone && Array.isArray(rows)) setNotes(rows); }).catch(() => {});
     load();
-    const t = setInterval(load, 60_000);
-    return () => { gone = true; clearInterval(t); };
+    const stop = everyWhileShown(load, 60_000);
+    return () => { gone = true; stop(); };
   }, []);
   const [seenAt] = useState(notesSeenAt);
   const note = show === 'nothing' ? null : unseenCompanionNote(notes, writers.map((w) => w.slug), seenAt);

@@ -21,6 +21,7 @@ import { apiFetch } from '../aerie';
 import { cn } from '../lib/utils';
 import { PasteButton } from './PasteButton';
 import type { ThemeConfig } from '../lib/theme';
+import { everyWhileShown } from '../lib/every-while-shown';
 
 interface Screening {
   id: string;
@@ -157,14 +158,13 @@ export function ScreeningApp({ onClose, themeConfig, themeMode }: Props) {
   const fetching = videos.find((v) => v.status === 'fetching') ?? null;
   useEffect(() => {
     if (!fetching) return;
-    const timer = window.setInterval(() => { void loadVideos(); void load(); }, 4000);
-    return () => window.clearInterval(timer);
+    return everyWhileShown(() => { void loadVideos(); void load(); }, 4000);
   }, [fetching, load, loadVideos]);
   useEffect(() => {
     const onUpdate = () => { void load(); void loadVideos(); };
     window.addEventListener('aerie:card-table-update', onUpdate);
-    const poll = window.setInterval(() => void load(), 15_000);
-    return () => { window.removeEventListener('aerie:card-table-update', onUpdate); window.clearInterval(poll); };
+    const stop = everyWhileShown(() => void load(), 15_000);
+    return () => { window.removeEventListener('aerie:card-table-update', onUpdate); stop(); };
   }, [load, loadVideos]);
   useEffect(() => {
     const tick = window.setInterval(() => setNow(Date.now()), 500);
