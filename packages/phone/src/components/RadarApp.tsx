@@ -11,6 +11,7 @@ import { motion, AnimatePresence } from 'motion/react';
 import { ChevronLeft, Compass, Mountain } from 'lucide-react';
 import { ThemeConfig } from '../lib/theme';
 import { cn } from '../lib/utils';
+import { RoomHeader } from './RoomHeader';
 import { useAerie } from '../aerie';
 import { getOwnerAvatar } from '../lib/house';
 import { liveStatus, refreshStatuses, useMinuteClock } from '../lib/statuses';
@@ -155,20 +156,7 @@ export function RadarApp({ onClose, themeConfig, themeMode, companions, customEm
       animate={{ opacity: 1, y: 0 }}
       exit={{ opacity: 0, y: 20 }}
     >
-      <header
-        className={cn("aerie-shell-header flex items-center gap-3 px-4 pb-3", colors.pageBg)}
-        style={{ paddingTop: 'calc(var(--sat) + 0.75rem)' }}
-      >
-        <button aria-label="Back"
-          onClick={onClose}
-          className={cn("p-1.5 rounded-full transition-colors", colors.textMuted, "hover:bg-black/10 dark:hover:bg-white/10")}
-        >
-          <ChevronLeft className="w-5 h-5" />
-        </button>
-        <div className="flex-1">
-          <h1 className={cn("text-lg font-semibold", colors.textMain)}>Radar</h1>
-        </div>
-      </header>
+      <RoomHeader title="Radar" onBack={onClose} colors={colors} />
 
       <div className="relative flex flex-1 items-center justify-center overflow-hidden p-6 bg-black" onClick={() => setSelected(null)}>
         <div className="absolute inset-0 overflow-hidden pointer-events-none">

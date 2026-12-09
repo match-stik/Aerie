@@ -4,6 +4,7 @@ import { motion, AnimatePresence } from 'motion/react';
 import { ChevronLeft, ChevronDown, TreePine, Users } from 'lucide-react';
 import { ThemeConfig } from '../lib/theme';
 import { cn } from '../lib/utils';
+import { RoomHeader } from './RoomHeader';
 import { apiFetch, markRead } from '../aerie';
 import { RoomLines, alternatingSides } from './RoomTable';
 import { holdAtBottom, holdMessageInView, searchJumpReporter } from '../lib/hold-message';
@@ -304,10 +305,12 @@ export function TreehouseApp({ themeConfig, themeMode, onClose, jumpTo, onJumpTa
       className={cn('fixed inset-0 z-30 flex flex-col', colors.textMain)}
     >
       {/* Header */}
-      <div className={cn('aerie-shell-header flex items-center gap-3 px-4 pb-3', colors.pageBg)} style={{ paddingTop: 'calc(var(--sat) + 0.75rem)' }}>
-        <button aria-label="Back" onClick={onClose} className={cn('p-1 rounded-full', colors.textMuted)}>
-          <ChevronLeft size={22} />
-        </button>
+      <RoomHeader
+        title="The Treehouse"
+        subtitle={info ? `${info.messageCount} messages` : 'Loading...'}
+        onBack={onClose}
+        colors={colors}
+        lead={
         <div className="flex -space-x-2">
           {companions.map((c, i) => (
             <div
@@ -327,14 +330,9 @@ export function TreehouseApp({ themeConfig, themeMode, onClose, jumpTo, onJumpTa
             </div>
           ))}
         </div>
-        <div className="flex-1">
-          <h1 className={cn('text-base font-semibold', colors.textMain)}>The Treehouse</h1>
-          <p className={cn('text-xs', colors.textMuted)}>
-            {info ? `${info.messageCount} messages` : 'Loading...'}
-          </p>
-        </div>
-        <TreePine size={20} style={{ color: colors.accentInk }} />
-      </div>
+        }
+        right={<TreePine size={20} style={{ color: colors.accentInk }} />}
+      />
 
       {/* Messages */}
       <div ref={scrollRef} onScroll={handleScroll} className="aerie-app-body flex-1 overflow-y-auto scrollbar-hide px-4 py-3 space-y-4">

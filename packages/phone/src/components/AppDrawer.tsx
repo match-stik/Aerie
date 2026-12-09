@@ -6,6 +6,7 @@ import { ThemeConfig } from '../lib/theme';
 import { AppLabel } from './AppLabel';
 import { DEFAULT_DRAWER_LOOK, drawerIconPx, drawerTileStyle, type DrawerLook } from '../lib/drawer-look';
 import { cn, haptic } from '../lib/utils';
+import { RoomHeader } from './RoomHeader';
 import { useBackHandler } from '../lib/use-back-handler';
 import { APPS, applyAppLayout, loadAppLayout, saveAppLayout, trimTrailingEmpty, useAppName, type AppDef, type AppSlot, type DrawerColumns } from '../lib/apps';
 
@@ -181,22 +182,13 @@ export function AppDrawer({ onClose, onOpenApp, themeConfig, themeMode, columns 
         onClick={sheet ? (e) => e.stopPropagation() : undefined}
       >
       {sheet && <div className="mx-auto mt-2 h-1 w-10 shrink-0 rounded-full" style={{ background: 'var(--aerie-hairline)' }} />}
-      <header
-        className={cn('aerie-shell-header flex items-center gap-2 px-3 pb-3', !sheet && colors.pageBg)}
-        style={{ paddingTop: sheet ? '0.5rem' : 'calc(var(--sat) + 0.75rem)', ...(sheet ? { background: 'transparent' } : null) }}
-      >
-        {/* Back to home — a normal header back arrow like every other app.
-            The X is reserved for exiting edit mode, never for closing the
-            drawer itself (owner's call). */}
-        <button
-          onClick={() => { haptic(55); onClose(); }}
-          className={cn('rounded-full p-2 -ml-1 transition-colors hover:bg-black/10 dark:hover:bg-white/10', colors.textMuted)}
-          title="Back to home"
-        >
-          <ChevronLeft size={20} />
-        </button>
-        <h1 className={cn('text-base font-semibold', colors.textMain)}>Apps</h1>
-        <div className="ml-auto flex items-center gap-1">
+      <RoomHeader
+        title="Apps"
+        backLabel="Back to home"
+        onBack={() => { haptic(55); onClose(); }}
+        colors={colors}
+        style={sheet ? { paddingTop: '0.5rem', background: 'transparent' } : undefined}
+        right={<>
           {editing ? (
             <button
               onClick={() => { haptic(55); setEditing(false); }}
@@ -222,8 +214,8 @@ export function AppDrawer({ onClose, onOpenApp, themeConfig, themeMode, columns 
               <Pencil size={18} />
             </button>
           )}
-        </div>
-      </header>
+        </>}
+      />
 
       {editing && (
         <div className={cn('mx-5 mt-1 mb-2 px-3 py-2 rounded-xl border backdrop-blur-md', colors.panelBg, colors.panelBorder)}>

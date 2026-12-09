@@ -7,6 +7,7 @@ import {
 } from 'lucide-react';
 import { askConfirm } from '../lib/ask-confirm';
 import { cn } from '../lib/utils';
+import { RoomHeader } from './RoomHeader';
 import { apiFetch } from '../aerie';
 import { useBackHandler } from '../lib/use-back-handler';
 import { SegmentedControl } from '../ui';
@@ -191,21 +192,8 @@ export function StudioApp({ onClose, themeConfig, themeMode }: StudioAppProps) {
       className={cn("absolute inset-0 flex flex-col z-20")}
     >
       {/* Header */}
-      <header
-        className={cn("aerie-shell-header flex items-center gap-3 px-4 pb-3", colors.pageBg)}
-        style={{ paddingTop: 'calc(var(--sat) + 0.75rem)', borderBottom: 'none' }}
-      >
-        <button
-          onClick={viewMode === 'generate' ? onClose : () => setViewMode('generate')}
-          className={cn("p-1.5 rounded-full transition-colors", colors.textMuted, "hover:bg-black/10 dark:hover:bg-white/10")}
-        >
-          <ChevronLeft className="w-5 h-5" />
-        </button>
-        <div className="flex-1">
-          <h1 className={cn("text-lg font-semibold", colors.textMain)}>
-            {viewMode === 'edit' ? 'Edit Image' : viewMode === 'draw' ? 'Sketch' : viewMode === 'refs' ? 'References' : 'Studio'}
-          </h1>
-        </div>
+      <RoomHeader title={viewMode === 'edit' ? 'Edit Image' : viewMode === 'draw' ? 'Sketch' : viewMode === 'refs' ? 'References' : 'Studio'} onBack={viewMode === 'generate' ? onClose : () => setViewMode('generate')} colors={colors} style={{ borderBottom: 'none' }}
+        right={<>
         {viewMode === 'generate' && section === 'create' && (
           <div className="flex items-center gap-2">
             <button
@@ -242,7 +230,8 @@ export function StudioApp({ onClose, themeConfig, themeMode }: StudioAppProps) {
             Apply
           </button>
         )}
-      </header>
+        </>}
+      />
 
       {/* Rendered INSIDE each section's scroll container rather than pinned above
           them, so it scrolls away with the page like every other app's nav row.

@@ -5,6 +5,7 @@ import { Box, ChevronLeft, Play, Trash2, Code, Eye } from 'lucide-react';
 import { cn, withAlpha } from '../lib/utils';
 import { useBackHandler } from '../lib/use-back-handler';
 import { Paginator, usePaged } from './Paginator';
+import { RoomHeader } from './RoomHeader';
 import type { ThemeConfig } from '../lib/theme';
 // The runtime, the vendor inlining and the house-image inlining are shared
 // with the Story Shelf's scene widgets, so they live in one place.
@@ -142,24 +143,15 @@ export function ArtifactsApp({ onClose, themeConfig, themeMode }: ArtifactsAppPr
       }}
     >
       {/* Header */}
-      <header className={cn("aerie-shell-header flex items-center gap-3 px-4 pb-3", colors.pageBg)} style={{ paddingTop: 'calc(var(--sat) + 0.75rem)' }}>
-        <button
-          onClick={() => {
+      <RoomHeader title={view === 'list' ? 'Artifacts' : selectedArtifact?.name || 'Artifact'} onBack={() => {
             if (view !== 'list') {
               setView('list');
               setSelectedArtifact(null);
             } else {
               onClose();
             }
-          }}
-          className={cn("p-2 -ml-2 rounded-full transition-colors hover:bg-black/10 dark:hover:bg-white/10", colors.textMuted)}
-        >
-          <ChevronLeft className="h-5 w-5" />
-        </button>
-        <Box className="h-5 w-5" style={{ color: colors.accentInk }} />
-        <h1 className={cn("text-lg font-semibold flex-1", colors.textMain)}>
-          {view === 'list' ? 'Artifacts' : selectedArtifact?.name || 'Artifact'}
-        </h1>
+          }} colors={colors} icon={Box} accentIcon
+        right={<>
         {selectedArtifact && (
           <div className="flex items-center gap-2">
             <button
@@ -179,7 +171,8 @@ export function ArtifactsApp({ onClose, themeConfig, themeMode }: ArtifactsAppPr
             </button>
           </div>
         )}
-      </header>
+        </>}
+      />
 
       {/* Content */}
       <div className="aerie-app-body flex-1 overflow-auto">

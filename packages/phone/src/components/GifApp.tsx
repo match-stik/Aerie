@@ -7,6 +7,7 @@ import {
   ZoomIn, RotateCcw, Crop, ChevronDown, ChevronRight, Brush, Eraser, Undo2,
 } from 'lucide-react';
 import { cn } from '../lib/utils';
+import { RoomHeader } from './RoomHeader';
 import { usePaint, LOUPE } from '../lib/paint';
 import { apiFetch } from '../aerie';
 import type { ThemeConfig } from '../lib/theme';
@@ -1636,14 +1637,8 @@ export function GifApp({ onClose, themeConfig, themeMode, embedded = false, acti
     >
       {/* Header */}
       {!embedded && (
-        <header
-          className={cn("aerie-shell-header flex items-center gap-3 px-4 pb-3", colors.pageBg)}
-          style={{ paddingTop: 'calc(var(--sat) + 0.75rem)' }}
-        >
-          <button aria-label="Back" onClick={onClose} className={cn("p-1.5 rounded-full transition-colors", colors.textMuted)}>
-            <ChevronLeft className="w-5 h-5" />
-          </button>
-          <h1 className={cn("text-lg font-semibold flex-1", colors.textMain)}>GIF Lab</h1>
+        <RoomHeader title="GIF Lab" onBack={onClose} colors={colors}
+          right={<>
           {frames.length > 0 && (
             <button
               onClick={startFresh}
@@ -1653,7 +1648,8 @@ export function GifApp({ onClose, themeConfig, themeMode, embedded = false, acti
               <RotateCcw className="w-4 h-4" />
             </button>
           )}
-        </header>
+          </>}
+        />
       )}
 
       {/* Content */}
