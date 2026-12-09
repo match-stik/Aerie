@@ -8,7 +8,7 @@
 // with the phone's heading.
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
-import { ChevronLeft, Compass, Mountain, Radar } from 'lucide-react';
+import { Compass, Mountain, Radar } from 'lucide-react';
 import { ThemeConfig } from '../lib/theme';
 import { cn } from '../lib/utils';
 import { RoomHeader } from './RoomHeader';

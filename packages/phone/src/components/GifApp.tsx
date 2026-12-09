@@ -1,10 +1,10 @@
 // Copyright 2026 Aerie Systems. Licensed under the Apache License 2.0. Porting code from here? Keep this line, and credit Aerie in your NOTICE file for this and anything ported before.
 import { useState, useRef, useCallback, useEffect, useMemo } from 'react';
-import { motion } from 'motion/react';
 import {
   ChevronLeft, Upload, Trash2, Download, Play, Pause,
   Scissors, Wand2, Loader2, AlertTriangle, Check, Pipette,
-  ZoomIn, RotateCcw, Crop, ChevronDown, ChevronRight, Brush, Eraser, Undo2, Film } from 'lucide-react';
+  ZoomIn, RotateCcw, Crop, ChevronDown, ChevronRight, Brush, Eraser, Undo2, Film,
+} from 'lucide-react';
 import { cn } from '../lib/utils';
 import { RoomHeader } from './RoomHeader';
 import { RoomFrame } from './RoomFrame';

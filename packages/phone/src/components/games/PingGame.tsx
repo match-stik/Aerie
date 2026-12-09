@@ -10,7 +10,7 @@ import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import { ChevronsLeftRight, RotateCcw } from 'lucide-react';
 import { cn, haptic } from '../../lib/utils';
-import { useHeldKeys, useKeyPress, isTypingTarget } from './gameKeys';
+import { useHeldKeys, useKeyPress } from './gameKeys';
 import { type Paint, drawLabel, fitCanvas, readNumber, readPaint, readText, writeValue } from './arcade-kit';
 import { runFixedLoop } from './fixed-step';
 import { followPress, padFraction } from './arcade-kit';

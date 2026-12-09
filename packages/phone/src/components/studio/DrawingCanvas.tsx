@@ -2,7 +2,7 @@
 import { PenTool, Eraser, Undo2, Trash2, ImagePlus, Check, Loader2 } from 'lucide-react';
 import { cn, withAlpha } from '../../lib/utils';
 import type { DrawingCanvasProps } from './types';
-import { ACCENT_TEXT_COLOR_BY_THEME, DRAW_COLORS } from './constants';
+import { DRAW_COLORS } from './constants';
 
 export function DrawingCanvas({
   colors,

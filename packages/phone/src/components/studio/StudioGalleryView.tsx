@@ -11,7 +11,6 @@ import { thumbSrc } from '../../lib/thumb';
 import { useBackHandler } from '../../lib/use-back-handler';
 import { useHouseRoster } from '../../lib/house';
 import type { ThemeColors } from '../../lib/theme';
-import { ACCENT_TEXT_COLOR_BY_THEME } from './constants';
 import {
   canonicalCast, castCollectionLabel, copyStudioText, exactCastKey, galleryItemToImage,
   personTagLabel, personTagSlug,

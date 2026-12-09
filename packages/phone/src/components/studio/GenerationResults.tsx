@@ -2,7 +2,6 @@
 import { Download, Image as ImageIcon, Edit3, Copy, Maximize2, Clapperboard } from 'lucide-react';
 import { cn } from '../../lib/utils';
 import type { GenerationResultsProps } from './types';
-import { ACCENT_TEXT_COLOR_BY_THEME } from './constants';
 
 export function GenerationResults({
   colors, themeMode,

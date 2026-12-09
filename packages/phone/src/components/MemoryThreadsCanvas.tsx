@@ -4,7 +4,7 @@
 // table shows the height. The memories are small knots of light on the threads, not pearls.
 import React, { useCallback, useMemo } from 'react';
 import type { Companion } from '../lib/constellation';
-import { SHARED_INK, makeScene, threadPoint, type Lane, type Pin, type StudyStar } from '../lib/memory-map-layout';
+import { makeScene, threadPoint, type Lane, type Pin, type StudyStar } from '../lib/memory-map-layout';
 import { ember, label, type TerrainNeighbour } from '../lib/memory-terrain';
 import { hash } from '../lib/sky3d';
 import { TAU, projector, type TableHit, type TiltView } from '../lib/tilt-table';

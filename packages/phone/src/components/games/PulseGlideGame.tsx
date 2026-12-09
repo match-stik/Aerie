@@ -12,7 +12,7 @@
 // buttons around it.
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { motion, AnimatePresence, useReducedMotion } from 'motion/react';
-import { RotateCcw, Lock } from 'lucide-react';
+import { RotateCcw } from 'lucide-react';
 import { GameFront, FrontChoice } from './GameFront';
 import { ACCENT_INK, PANEL, PRIMARY, SELECTED } from './game-look';
 import { cn, haptic } from '../../lib/utils';

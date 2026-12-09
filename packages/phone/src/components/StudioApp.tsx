@@ -2,8 +2,9 @@
 import React, { useCallback, useState } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import {
-  ChevronLeft, Download, Info, PenTool,
-  Trash2, Users, X, Paintbrush } from 'lucide-react';
+   Download, Info, PenTool,
+  Trash2, Users, X, Paintbrush,
+} from 'lucide-react';
 import { askConfirm } from '../lib/ask-confirm';
 import { cn } from '../lib/utils';
 import { RoomHeader } from './RoomHeader';
@@ -14,7 +15,7 @@ import { SegmentedControl } from '../ui';
 import { GifApp } from './GifApp';
 import { CutoutApp } from './CutoutApp';
 import {
-  ACCENT_TEXT_COLOR_BY_THEME,
+
   CODEX_MODELS,
   OPENART_MODELS,
   DrawingCanvas,

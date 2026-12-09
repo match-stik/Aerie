@@ -10,7 +10,6 @@ import { CompactionsApp } from './CompactionsApp';
 import { MemoryImportTab } from './MemoryImportTab';
 import { ConstellationMap } from './ConstellationMap';
 import { ThemeConfig } from '../lib/theme';
-import { cn } from '../lib/utils';
 
 interface MemoryAppProps {
   onClose: () => void;

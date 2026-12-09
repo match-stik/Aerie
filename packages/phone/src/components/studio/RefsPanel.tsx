@@ -4,7 +4,6 @@ import { Upload, Trash2, Loader2, Plus, X } from 'lucide-react';
 import { cn } from '../../lib/utils';
 import { refThumbSrc } from '../../lib/thumb';
 import { DRAWER_KIND_NAMES, type DrawerKind, type RefsPanelProps } from './types';
-import { ACCENT_TEXT_COLOR_BY_THEME } from './constants';
 import { askConfirm } from '../../lib/ask-confirm';
 
 export function RefsPanel({

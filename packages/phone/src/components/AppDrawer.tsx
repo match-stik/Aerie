@@ -1,7 +1,7 @@
 // Copyright 2026 Aerie Systems. Licensed under the Apache License 2.0. Porting code from here? Keep this line, and credit Aerie in your NOTICE file for this and anything ported before.
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { motion, useIsPresent } from 'motion/react';
-import { X, Pencil, Search, ChevronLeft, LayoutGrid } from 'lucide-react';
+import { X, Pencil, Search, LayoutGrid } from 'lucide-react';
 import { ThemeConfig } from '../lib/theme';
 import { AppLabel } from './AppLabel';
 import { DEFAULT_DRAWER_LOOK, drawerIconPx, drawerTileStyle, type DrawerLook } from '../lib/drawer-look';

@@ -17,7 +17,6 @@ import {
   unpinThread,
   loadThreads,
   apiFetch,
-  getState,
 } from '../aerie';
 import type { ThreadSummary } from '../aerie';
 

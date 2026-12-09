@@ -6,7 +6,7 @@ import ReactMarkdown from 'react-markdown';
 import { rehypeActionLines } from '../lib/action-lines';
 import remarkGfm from 'remark-gfm';
 import remarkBreaks from 'remark-breaks';
-import { Wrench, Brain, ChevronRight, RefreshCw } from 'lucide-react';
+import { Brain, ChevronRight, RefreshCw } from 'lucide-react';
 import { cn } from '../lib/utils';
 import { ThemeConfig } from '../lib/theme';
 import { CustomEmoji } from '../types';

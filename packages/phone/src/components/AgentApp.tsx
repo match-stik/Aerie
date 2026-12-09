@@ -9,7 +9,6 @@ import { PreferencesApp } from './PreferencesApp';
 import { RuntimeApp } from './RuntimeApp';
 import { IdentityApp } from './IdentityApp';
 import { ThemeConfig } from '../lib/theme';
-import { cn } from '../lib/utils';
 
 interface AgentAppProps {
   onClose: () => void;

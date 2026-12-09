@@ -18,7 +18,7 @@ import { isStickerOnly } from '../lib/sticker-lines';
 import remarkGfm from 'remark-gfm';
 import remarkBreaks from 'remark-breaks';
 import { CodeBlock } from './CodeBlock';
-import { Check, CheckCheck, Star, Heart, Smile, ThumbsUp, MoreHorizontal, Trash2, Play, Square, Loader2, Mic, FileText, Download, Pencil, RefreshCw, Copy, Reply, X, Volume2, Plus } from 'lucide-react';
+import { Check, CheckCheck, Star, Smile, Trash2, Play, Square, Loader2, Mic, FileText, Download, Pencil, RefreshCw, Copy, Reply, X, Volume2, Plus } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 import { MessageSegments } from './MessageSegments';
 import { BubbleSkin, SKINNED } from './BubbleSkin';
@@ -40,10 +40,9 @@ function StickerImage({ src, alt }: { src: string; alt: string }) {
   );
 }
 import { ImageLightbox } from './ImageLightbox';
-import { resolveStickerRef, useStickerVersion, apiFetch, requestMessageTts, requestMessageTtsStream, isMessageTtsStreamUnavailable, playVoiceSequence, stopVoicePlayback, unlockVoicePlayback } from '../aerie';
+import { resolveStickerRef, useStickerVersion } from '../aerie';
 import { copyToClipboard } from '../lib/clipboard';
 import { fileBlockIsHref, houseFileLink, resolveMessageHref } from '../lib/message-links';
-import { cleanForTTS } from '../lib/tts';
 import { EmojiBrowser, ReactionGlyph } from './EmojiBrowser';
 import { quickReactionsOf } from '../lib/quick-reactions';
 import { groupReactions } from '../lib/reaction-groups';

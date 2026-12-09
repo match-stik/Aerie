@@ -9,7 +9,6 @@ import { McpApp } from './McpApp';
 import { SecretsManager } from './SecretsManager';
 import { IntegrationsToggles } from './IntegrationsToggles';
 import { ThemeConfig } from '../lib/theme';
-import { cn } from '../lib/utils';
 
 interface IntegrationsAppProps {
   onClose: () => void;

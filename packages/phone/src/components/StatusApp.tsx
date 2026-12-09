@@ -7,7 +7,6 @@ import { SystemApp } from './SystemApp';
 import { SessionsApp } from './SessionsApp';
 import { UsageApp } from './UsageApp';
 import { ThemeConfig } from '../lib/theme';
-import { cn } from '../lib/utils';
 
 interface StatusAppProps {
   onClose: () => void;

@@ -7,7 +7,7 @@ import { LockPreview } from "../LockClock";
 import { useDeskScreen } from "../../lib/use-desk";
 import { lockSpotifyLookOf, lockSpotifyOf, type LockSpotifyLook } from "../../lib/lock-spotify";
 import { lockCardBacksOf, lockCardsOf, type LockCardChoice } from "../../lib/lock-cards";
-import { lockClockAtOf, lockFaceOf, lockHiddenOf, lockPositionOf, lockShortcutsOf, lockShowOf, lockSizeOf, lockWeatherAtOf, withHidden, lockWeatherLookOf, type LockFace, type LockPiece, type LockShow, type LockSize, type LockWeatherLook } from "../../lib/lock-clock";
+import { lockClockAtOf, lockFaceOf, lockHiddenOf, lockPositionOf, lockShortcutsOf, lockShowOf, lockSizeOf, lockWeatherAtOf, withHidden, lockWeatherLookOf, type LockFace, type LockShow, type LockSize, type LockWeatherLook } from "../../lib/lock-clock";
 import type { SettingsState } from './use-settings-state';
 import { surface } from '../../ui/surface';
 

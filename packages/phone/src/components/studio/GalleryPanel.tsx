@@ -10,7 +10,6 @@ import { cn } from '../../lib/utils';
 import { thumbSrc } from '../../lib/thumb';
 import type { GalleryPanelProps, GeneratedImage } from './types';
 import type { ThemeColors } from '../../lib/theme';
-import { ACCENT_TEXT_COLOR_BY_THEME } from './constants';
 import { surface } from '../../ui/surface';
 
 const THUMB_SIZE = 64;

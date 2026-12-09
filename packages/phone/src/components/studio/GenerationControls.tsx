@@ -8,7 +8,7 @@ import { RefPickSheet } from './RefPickSheet';
 import { cn, withAlpha } from '../../lib/utils';
 import { ONE_OFF_KIND_NAMES, type Backend, type OneOffKind, type GenerationControlsProps } from './types';
 import { ImageLightbox } from '../ImageLightbox';
-import { ACCENT_TEXT_COLOR_BY_THEME, CODEX_MODELS, PROMPT_STYLES, PROMPT_DIRECTIVES, SIZE_PRESETS, MIN_DIMENSION, MAX_DIMENSION, clampDimension } from './constants';
+import { CODEX_MODELS, PROMPT_STYLES, PROMPT_DIRECTIVES, SIZE_PRESETS, MIN_DIMENSION, MAX_DIMENSION, clampDimension } from './constants';
 import { MashupSheet } from './mashup/MashupSheet';
 import { StudioModelPicker } from './StudioModelPicker';
 import { surface } from '../../ui/surface';

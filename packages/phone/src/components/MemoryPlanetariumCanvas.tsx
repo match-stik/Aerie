@@ -1,7 +1,7 @@
 // Copyright 2026 Aerie Systems. Licensed under the Apache License 2.0. Porting code from here? Keep this line, and credit Aerie in your NOTICE file for this and anything ported before.
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import type { Companion } from '../lib/constellation';
-import { ALT_MAX, ALT_MIN, FOV_MAX, FOV_MIN, SKY_HOME, makeHeavens, paintHeavens, type Gaze, type SkyStar } from '../lib/memory-planetarium';
+import { ALT_MAX, ALT_MIN, FOV_MAX, FOV_MIN, SKY_HOME, makeHeavens, paintHeavens, type SkyStar } from '../lib/memory-planetarium';
 import type { TerrainNeighbour } from '../lib/memory-terrain';
 import type { TableHit } from '../lib/tilt-table';
 

@@ -4,7 +4,6 @@ import { LayoutDashboard } from 'lucide-react';
 import { AppShell } from './AppShell';
 import { RoomTabs } from '../ui/RoomTabs';
 import { ThemeConfig } from '../lib/theme';
-import { cn } from '../lib/utils';
 import { CcStats } from './cc/CcStats';
 import { CcFinances } from './cc/CcFinances';
 import { CcLists } from './cc/CcLists';

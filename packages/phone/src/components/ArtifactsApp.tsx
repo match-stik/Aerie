@@ -1,7 +1,6 @@
 // Copyright 2026 Aerie Systems. Licensed under the Apache License 2.0. Porting code from here? Keep this line, and credit Aerie in your NOTICE file for this and anything ported before.
 import { useState, useEffect, useRef, useCallback } from 'react';
-import { motion, AnimatePresence } from 'motion/react';
-import { Box, ChevronLeft, Play, Trash2, Code, Eye } from 'lucide-react';
+import { Box, Play, Trash2, Code, Eye } from 'lucide-react';
 import { cn, withAlpha } from '../lib/utils';
 import { useBackHandler } from '../lib/use-back-handler';
 import { Paginator, usePaged } from './Paginator';

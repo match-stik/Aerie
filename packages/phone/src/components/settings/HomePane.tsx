@@ -1,6 +1,6 @@
 // Copyright 2026 Aerie Systems. Licensed under the Apache License 2.0. Porting code from here? Keep this line, and credit Aerie in your NOTICE file for this and anything ported before.
 import React from "react";
-import { X, Moon, Sun, Image as ImageIcon, Upload, Home } from "lucide-react";
+import { X, Moon, Sun, Image as ImageIcon, Upload } from "lucide-react";
 import { APPS, migrateAppIds } from "../../lib/apps";
 import { cn } from "../../lib/utils";
 import { Toggle } from "../Toggle";

@@ -1,12 +1,11 @@
 // Copyright 2026 Aerie Systems. Licensed under the Apache License 2.0. Porting code from here? Keep this line, and credit Aerie in your NOTICE file for this and anything ported before.
 import { useBackHandler } from '../../lib/use-back-handler';
 import React, { useRef, useState, useCallback } from "react";
-import Cropper from "react-easy-crop";
 import { PushNotifications } from "@capacitor/push-notifications";
 import { disableWebPush, enableWebPush } from "../../lib/web-push";
 import { Capacitor } from "@capacitor/core";
 import { AppTheme, ThemeId, AppSettings, EmojiPack } from "../../types";
-import { THEMES, liveTheme } from "../../lib/theme";
+import { liveTheme } from "../../lib/theme";
 import { useAppName } from "../../lib/apps";
 import { noteColorsForAccent, noteColorsForPalette } from '../../lib/note-colors';
 import getCroppedImg from "../../lib/cropImage";

@@ -12,8 +12,8 @@ import { MessageBubble } from './components/MessageBubble';
 import { RoomBubbleContext, type RoomBubbleSettings } from './components/RoomBubble';
 import { TypingIndicator } from './components/TypingIndicator';
 import { ChatInput } from './components/ChatInput';
-import { Message, AppTheme, ContactProfile, AppSettings, CustomEmoji } from './types';
-import { Loader2, Smartphone, Search, X, Star, Settings, ChevronLeft, ChevronDown, Download, Square, Sun, Moon, Wifi, WifiOff, TreePine } from 'lucide-react';
+import { Message, AppTheme, ContactProfile, AppSettings } from './types';
+import { Loader2, Smartphone, Search, X, Star, ChevronLeft, Download, Sun, Moon, WifiOff, TreePine } from 'lucide-react';
 import { useScrollAwake } from './lib/use-scroll-awake';
 import { motion, AnimatePresence } from 'motion/react';
 import { cn, haptic, withAlpha } from './lib/utils';
@@ -49,7 +49,7 @@ import { APPS, DOCK_APPS, drawerColumnsOf, migrateAppIds, type AppDef } from './
 import { App as CapacitorApp } from '@capacitor/app';
 import { Capacitor } from '@capacitor/core';
 
-import { THEMES, liveTheme, PALETTE_TILES, contrastTextColor, onAccentInk, resolveThemeColors, themeRadiusPx, shapeVarsFor, setLivePalette, paletteVars, flattenOver, selectedFill, fitForWhite, nightUserStops } from './lib/theme';
+import { liveTheme, PALETTE_TILES, contrastTextColor, onAccentInk, resolveThemeColors, themeRadiusPx, shapeVarsFor, setLivePalette, paletteVars, flattenOver, selectedFill, fitForWhite, nightUserStops } from './lib/theme';
 import { PALETTES } from './lib/palettes';
 import { DEFAULT_THEME, readSavedTheme, useCustomThemeStyles, useThemeFrame } from './lib/use-app-theme';
 import { applyThemeUpdate } from './lib/wallpaper-mode';
@@ -83,7 +83,6 @@ import {
   listEmojiPacks,
   loadStickers,
   apiFetch,
-  switchThread,
   loadThread,
   loadThreadAround,
   loadOlderMessages,
