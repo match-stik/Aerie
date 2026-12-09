@@ -199,7 +199,7 @@ const inProcessTools: InProcessTool[] = [
         type: 'object',
         properties: {
           scope: { type: 'string', description: 'Filter to one scope. Omit to see everything.' },
-          label: { type: 'string', description: 'With scope, read just this one wall (e.g. scope cael, label continuity).' },
+          label: { type: 'string', description: 'With scope, read just this one wall (e.g. scope shared, label persona).' },
         },
         required: [],
       },

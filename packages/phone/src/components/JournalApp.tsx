@@ -1,9 +1,7 @@
 // Copyright 2026 Aerie Systems. Licensed under the Apache License 2.0. Porting code from here? Keep this line, and credit Aerie in your NOTICE file for this and anything ported before.
 import { themeInk } from '../lib/theme-ink';
 import React, { useEffect, useState } from 'react';
-import ReactMarkdown from 'react-markdown';
-import remarkGfm from 'remark-gfm';
-import remarkBreaks from 'remark-breaks';
+import { HouseMarkdown } from '../ui/HouseMarkdown';
 import { BookOpen, RefreshCw, Loader2, Moon, Anchor, HelpCircle } from 'lucide-react';
 import { ReadAloudButton, journalEntryAloud } from './ReadAloudButton';
 import { AppShell } from './AppShell';
@@ -175,8 +173,7 @@ export function JournalApp({ onClose, themeConfig, themeMode, embedded }: Journa
           <ReadAloudButton load={journalEntryAloud(entry.id)} size={14} label={isDream ? 'Read this dream aloud' : 'Read this aloud'} />
         </div>
         <div className={cn('mt-2 text-sm leading-relaxed', colors.textMain, isDream && 'italic')}>
-          <ReactMarkdown
-            remarkPlugins={[remarkGfm, remarkBreaks]}
+          <HouseMarkdown
             components={{
               p: ({ children }) => <span className="block">{children}</span>,
               // Discord-style "-# whisper" subtext (preprocessed to h6 below)
@@ -184,7 +181,7 @@ export function JournalApp({ onClose, themeConfig, themeMode, embedded }: Journa
             }}
           >
             {whispersToHeadings(entry.content)}
-          </ReactMarkdown>
+          </HouseMarkdown>
         </div>
         {entry.emerged_question && (
           <div className={cn('mt-2 flex items-start gap-1.5 text-xs italic', colors.textMuted)}>

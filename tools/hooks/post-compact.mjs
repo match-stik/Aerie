@@ -15,8 +15,9 @@
 // It must never break a session. Every failure path exits 0 with empty output.
 
 import { readFileSync } from 'node:fs';
+import { internalPort } from './internal-port.mjs';
 
-const HOUSE = 'http://127.0.0.1:3013/api/internal/compaction-notice';
+const HOUSE = `http://127.0.0.1:${internalPort()}/api/internal/compaction-notice`;
 
 function readStdin() {
   try {

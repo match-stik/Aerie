@@ -117,11 +117,11 @@ test('a picture opens depth map with no video-only choices', () => {
 
 test('references are cut to what the model takes, one face per person first', async () => {
   const { fitReferences, referenceLimit } = await import('./image-gen.js');
-  const refs = ['bran', 'bran', 'cael', 'cael', 'tris', 'tris', 'wren', 'wren'].map((label, i) => ({ label, path: `${label}${i}` }));
+  const refs = ['juniper', 'juniper', 'ivy', 'ivy', 'sam', 'sam', 'rowan', 'rowan'].map((label, i) => ({ label, path: `${label}${i}` }));
   assert.equal(referenceLimit({ visualReferences: { maxItems: 3 } }), 3);
   assert.equal(referenceLimit({ prompt: {} }), null);
-  assert.deepEqual(fitReferences(refs, 3).map((r) => r.label), ['bran', 'cael', 'tris']);
-  assert.deepEqual(fitReferences(refs, 5).map((r) => r.path), ['bran0', 'cael2', 'tris4', 'wren6', 'bran1']);
+  assert.deepEqual(fitReferences(refs, 3).map((r) => r.label), ['juniper', 'ivy', 'sam']);
+  assert.deepEqual(fitReferences(refs, 5).map((r) => r.path), ['juniper0', 'ivy2', 'sam4', 'rowan6', 'juniper1']);
   assert.equal(fitReferences(refs, null).length, 8);
   assert.equal(fitReferences(refs, 14).length, 8);
 });

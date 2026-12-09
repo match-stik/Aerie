@@ -12,9 +12,7 @@
 // 2026). Opened, it is the whole summary, rendered as the markdown it is.
 
 import React from 'react';
-import ReactMarkdown from 'react-markdown';
-import remarkGfm from 'remark-gfm';
-import remarkBreaks from 'remark-breaks';
+import { HouseMarkdown } from '../ui/HouseMarkdown';
 import { Scissors, Loader2, ChevronDown, ChevronRight } from 'lucide-react';
 import type { ThemeColors } from '../lib/theme';
 import { cn } from '../lib/utils';
@@ -73,8 +71,7 @@ export function CompactionCard({ row, isOpen, fullText, opening, colors, onToggl
               {/* The summary is written as markdown by the summariser. Render it as
                   markdown rather than raw text so the headings and emphasis it already
                   carries read as structure instead of asterisks. */}
-              <ReactMarkdown
-                remarkPlugins={[remarkGfm, remarkBreaks]}
+              <HouseMarkdown
                 components={{
                   p: ({ children }) => <span className="block">{children}</span>,
                   strong: ({ children }) => (
@@ -100,7 +97,7 @@ export function CompactionCard({ row, isOpen, fullText, opening, colors, onToggl
                 }}
               >
                 {body}
-              </ReactMarkdown>
+              </HouseMarkdown>
               {fullText === null && row.cut && (
                 <span className="flex items-center gap-1.5 opacity-60">
                   {opening ? <><Loader2 size={12} className="animate-spin" /> Opening the rest…</> : '…'}

@@ -27,7 +27,12 @@ export function settingsForClient(config: Record<string, unknown>): Record<strin
  * A new setting of this kind ends in _bin or _path and runs something; add it
  * here by name if it doesn't.
  */
-const PROGRAM_SETTING_KEYS = new Set(['image_gen.codex_bin', 'videos.ytdlp_path']);
+const PROGRAM_SETTING_KEYS = new Set(['image_gen.codex_bin', 'videos.ytdlp_path',
+  // Not programs, but folders the house trusts: which folders a lane may
+  // publish files from, and where the Codex and OpenArt sign-ins are read.
+  // Set by hand on the box, the same as the programs (the fourth kit sweep,
+  // Dec 9 2026, wrote both through the door).
+  'files.share_roots', 'image_gen.codex_home']);
 
 /** Keys the generic settings door (PUT /api/settings) must never write. */
 export function isGuardedSettingKey(key: string): boolean {

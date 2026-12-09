@@ -32,7 +32,7 @@ test('servers and rooms come by name, rooms grouped under their server', () => {
 test('rules and pairings fill in what the bot cannot see, without doubles', () => {
   const picks = buildDiscordPicks(
     { connected: false },
-    { approved: [{ userId: 'u1', username: 'tris' }], pending: [{ userId: 'u2', username: null }] },
+    { approved: [{ userId: 'u1', username: 'sam' }], pending: [{ userId: 'u2', username: null }] },
     {
       servers: { s9: { name: 'Old server' } },
       channels: { c9: { name: 'quiet', serverId: 's9' } },
@@ -43,7 +43,7 @@ test('rules and pairings fill in what the bot cannot see, without doubles', () =
   assert.deepEqual(picks.servers.map((s) => s.value), ['s9']);
   assert.deepEqual(picks.channels.map((c) => [c.value, c.group]), [['c9', 'Old server']]);
   assert.deepEqual(picks.channelsOf('s9').map((c) => c.value), ['c9']);
-  assert.deepEqual(picks.users.map((u) => [u.value, u.label]), [['u1', 'tris'], ['u2', 'u2'], ['u3', 'u3']]);
+  assert.deepEqual(picks.users.map((u) => [u.value, u.label]), [['u1', 'sam'], ['u2', 'u2'], ['u3', 'u3']]);
   assert.match(picks.users[1].hint ?? '', /waiting to be approved/);
 });
 

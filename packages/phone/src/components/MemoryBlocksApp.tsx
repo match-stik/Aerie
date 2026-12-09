@@ -1,8 +1,6 @@
 // Copyright 2026 Aerie Systems. Licensed under the Apache License 2.0. Porting code from here? Keep this line, and credit Aerie in your NOTICE file for this and anything ported before.
 import React, { useState, useEffect, useCallback } from 'react';
-import ReactMarkdown from 'react-markdown';
-import remarkGfm from 'remark-gfm';
-import remarkBreaks from 'remark-breaks';
+import { HouseMarkdown } from '../ui/HouseMarkdown';
 import { Layers, Plus, Edit3, Trash2, Check, X, RefreshCw, ChevronRight } from 'lucide-react';
 import { AppShell } from './AppShell';
 import { RoomTabs } from '../ui/RoomTabs';
@@ -490,7 +488,7 @@ export function MemoryBlocksApp({ onClose, themeConfig, themeMode, embedded }: M
                 // headings and **bold**) shows formatted, not as symbols. Plain walls read the same as before.
                 <div className="aerie-wall-text text-sm select-text [overflow-wrap:anywhere] min-w-0 font-[family-name:var(--font-body,var(--font-sans))] leading-relaxed opacity-90">
                   {selectedBlock.content ? (
-                    <ReactMarkdown remarkPlugins={[remarkGfm, remarkBreaks]}>{selectedBlock.content}</ReactMarkdown>
+                    <HouseMarkdown>{selectedBlock.content}</HouseMarkdown>
                   ) : '(empty)'}
                 </div>
               )}

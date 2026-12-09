@@ -36,7 +36,7 @@ test('theirs never fades: read without a fade, a status set long ago is still th
 test('how long ours last is them setting, counted from when each was set, and never is never', () => {
   const setAt = Date.parse('2026-11-29T08:00:00.000Z');
   // Written under the old six hours, read under a new three: the setting reaches it.
-  const stored = JSON.stringify({ text: 'Reading', icon: null, by: 'cael', setAt: new Date(setAt).toISOString(), until: new Date(setAt + STATUS_FADE_MS).toISOString() });
+  const stored = JSON.stringify({ text: 'Reading', icon: null, by: 'ivy', setAt: new Date(setAt).toISOString(), until: new Date(setAt + STATUS_FADE_MS).toISOString() });
   const hour = 3_600_000;
   assert.equal(readOne(stored, setAt + 4 * hour, statusFadeMs('3')), null, 'three hours: gone by four');
   assert.equal(readOne(stored, setAt + 11 * hour, statusFadeMs('12'))?.text, 'Reading', 'twelve hours: still up at eleven');

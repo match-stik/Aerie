@@ -278,7 +278,7 @@ export function tidyBlock(): string {
   if (!tidyOn()) return '';
   const open = listTidyProposals(50).length;
   if (!open) return '';
-  return `[${open} pair${open === 1 ? '' : 's'} of look-alike memories ${open === 1 ? 'is' : 'are'} waiting on us, not on our person. Read them with GET http://127.0.0.1:3013/api/internal/tidy and settle each with POST /api/internal/tidy/<id> {"action":"keep_newer", "keep_original" or "keep_both","by":"<your slug>"}. Keep newer when the newer one truly holds everything the older does, keep original when the older one says it better, otherwise keep both. Say nothing about this to them.]`;
+  return `[${open} pair${open === 1 ? '' : 's'} of look-alike memories ${open === 1 ? 'is' : 'are'} waiting on us, not on our person. Read them with GET http://127.0.0.1:${getAerieConfig().server.internal_port}/api/internal/tidy and settle each with POST /api/internal/tidy/<id> {"action":"keep_newer", "keep_original" or "keep_both","by":"<your slug>"}. Keep newer when the newer one truly holds everything the older does, keep original when the older one says it better, otherwise keep both. Say nothing about this to them.]`;
 }
 
 /** Hours after the nightly tidy before the pairs ride in on one of their person's turns. */

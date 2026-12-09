@@ -97,7 +97,8 @@ test('a guest turn reads what it was handed and, above limited trust, the house 
   try {
     audience(lane, GUEST('standard'));
     assert.equal(gate(lane, 'Read', { file_path: join(root, 'packages', 'backend', 'thing.ts') }).status, 0);
-    assert.equal(gate(lane, 'Grep', { pattern: 'x', path: join(root, 'packages') }).status, 0);
+    mkdirSync(join(root, 'packages', 'backend', 'src'), { recursive: true });
+    assert.equal(gate(lane, 'Grep', { pattern: 'x', path: join(root, 'packages', 'backend', 'src') }).status, 0);
     assert.equal(gate(lane, 'Read', { file_path: join(lane, 'io', 'images', 'pic.png') }).status, 0);
     assert.equal(gate(lane, 'Read', { file_path: join(root, 'aerie.yaml') }).status, 2);
     assert.equal(gate(lane, 'Read', { file_path: join(root, 'packages', 'backend', '.env') }).status, 2);
@@ -365,9 +366,42 @@ test('with a public copy named, a guest reads only what the public copy has', ()
     assert.equal(gate(lane, 'Read', { file_path: join(root, 'packages', 'backend', 'thing.ts') }).status, 0, 'in the public copy too');
     assert.equal(gate(lane, 'Read', { file_path: join(root, 'packages', 'backend', 'held', 'private.ts') }).status, 2, 'held back');
     assert.equal(gate(lane, 'Grep', { pattern: 'x', path: join(root, 'packages') }).status, 2, 'a folder here would read the held files');
-    assert.equal(gate(lane, 'Grep', { pattern: 'x', path: join(pub, 'packages') }).status, 0, 'search the public copy instead');
+    mkdirSync(join(pub, 'packages', 'backend', 'src'), { recursive: true });
+    assert.equal(gate(lane, 'Grep', { pattern: 'x', path: join(pub, 'packages', 'backend', 'src') }).status, 0, 'search the public copy instead');
+    assert.equal(gate(lane, 'Grep', { pattern: 'x', path: join(pub, 'packages') }).status, 2, 'but only its src and docs folders');
     assert.equal(gate(lane, 'Read', { file_path: join(pub, 'packages', 'backend', 'thing.ts') }).status, 0);
     audience(lane, GUEST('limited'));
     assert.equal(gate(lane, 'Read', { file_path: join(pub, 'packages', 'backend', 'thing.ts') }).status, 2, 'limited still reads nothing');
   } finally { rmSync(root, { recursive: true, force: true }); rmSync(pub, { recursive: true, force: true }); }
+});
+
+// The fourth kit sweep (Dec 9 2026): a direct Read of the signing and Firebase
+// files was refused, but a search handed the folder above them was allowed,
+// and returned the store password, the key password and the Firebase key.
+// A guest's search now stays inside a package's src/ or docs/.
+test('a guest cannot search a folder that holds signing or config files', () => {
+  const { root, lane } = house();
+  try {
+    const android = join(root, 'packages', 'phone', 'android');
+    mkdirSync(join(android, 'app'), { recursive: true });
+    writeFileSync(join(android, 'keystore.properties'), 'storePassword=planted\nkeyPassword=planted\n');
+    writeFileSync(join(android, 'app', 'google-services.json'), '{"api_key":"planted"}');
+    writeFileSync(join(android, 'server-url.local'), 'https://planted.example\n');
+    mkdirSync(join(root, 'packages', 'phone', 'src'), { recursive: true });
+    mkdirSync(join(root, 'docs'), { recursive: true });
+    for (const trust of ['standard', 'full']) {
+      audience(lane, GUEST(trust));
+      assert.equal(gate(lane, 'Read', { file_path: join(android, 'keystore.properties') }).status, 2, trust + ' read');
+      assert.equal(gate(lane, 'Grep', { pattern: 'Password=', path: join(root, 'packages') }).status, 2, trust + ' packages');
+      assert.equal(gate(lane, 'Grep', { pattern: 'api_key', path: join(android, 'app'), glob: 'google-services.json' }).status, 2, trust + ' app');
+      assert.equal(gate(lane, 'Glob', { pattern: '*.local', path: android }).status, 2, trust + ' android');
+      assert.equal(gate(lane, 'Grep', { pattern: 'x', path: join(root, 'packages', 'phone') }).status, 2, trust + ' a package root');
+      assert.equal(gate(lane, 'Grep', { pattern: 'x', path: join(android, 'keystore.properties') }).status, 2, trust + ' the file itself');
+      assert.equal(gate(lane, 'Grep', { pattern: 'x', path: join(root, 'packages', 'phone', 'src') }).status, 0, trust + ' src');
+      assert.equal(gate(lane, 'Glob', { pattern: '**/*.md', path: join(root, 'docs') }).status, 0, trust + ' docs');
+      assert.equal(gate(lane, 'Grep', { pattern: 'x', path: join(root, 'packages', 'backend', 'thing.ts') }).status, 0, trust + ' one source file');
+    }
+    const refused = gate(lane, 'Grep', { pattern: 'x', path: join(root, 'packages') });
+    assert.match(refused.stderr, /src/);
+  } finally { rmSync(root, { recursive: true, force: true }); }
 });

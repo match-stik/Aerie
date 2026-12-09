@@ -567,6 +567,28 @@ function houseSource(p) {
   }
   return false;
 }
+// A search is given a folder, and houseSource only sees the folder's own name,
+// so a search over packages/ would read keystore.properties and
+// google-services.json that a direct Read refuses (the fourth kit sweep, Dec 9
+// 2026). A guest may search only folders that never hold those files: a
+// package's src/ and docs/, in the house or its public copy. A single file
+// follows the Read rule.
+function searchableFolder(p) {
+  const pub = publicTreeRoot();
+  for (const root of pub ? [REPO, pub] : [REPO]) {
+    if (!within(root, p)) continue;
+    const parts = path.relative(root, p).split(path.sep);
+    if (parts[0] === 'docs') return true;
+    if (parts[0] === 'packages' && parts.length >= 3 && parts[2] === 'src') return true;
+  }
+  return false;
+}
+function guestSearchable(p) {
+  let st;
+  try { st = fs.statSync(p); } catch { return false; }
+  if (st.isFile()) return houseSource(p);
+  return houseSource(p) && searchableFolder(p);
+}
 
 // The one command a guest's turn may run: the reply helper fed a quoted
 // heredoc, and nothing after the terminator. With the delimiter quoted the
@@ -656,12 +678,15 @@ try {
     const ok = targets.every((t) => {
       if (typeof t !== 'string' || !t) return false;
       const p = real(t);
-      return turnInput(p) || (trust !== 'limited' && houseSource(p)) || (discordOwner && ownerNotes(p));
+      const source = tool === 'Read' ? houseSource(p) : guestSearchable(p);
+      return turnInput(p) || (trust !== 'limited' && source) || (discordOwner && ownerNotes(p));
     });
     if (ok) allow();
     refuse(why + (trust === 'limited'
       ? 'At limited trust it can read only what came with the turn.'
-      : 'It can read what came with the turn and the house source under packages/ and docs/, nothing else.'));
+      : tool === 'Read'
+        ? 'It can read what came with the turn and the house source under packages/ and docs/, nothing else.'
+        : 'A search can look in what came with the turn, a package\'s src folder (packages/<name>/src) or docs/, nothing wider.'));
   }
   refuse(why + 'It cannot change files or use ' + tool + '. ' + how);
 } catch (err) {

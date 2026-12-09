@@ -5,7 +5,7 @@
 // bare image link in their person's message, and every Discord attachment, embed,
 // emote and sticker. An embed's image is the linked page's choice, so a
 // stranger in a Discord room can point it anywhere, including this box's own
-// loopback doors (127.0.0.1:3013 answers without auth because nothing outside
+// loopback doors (the internal port answers without auth because nothing outside
 // the box can reach it). Found Oct 22 2026 checking the house against OWASP's
 // 2025 list, which folds this (SSRF) into Broken Access Control: the fetch had
 // no address check, no size cap and no timeout. This is the one door those

@@ -4,9 +4,7 @@
 // a page at a time, and nothing is loaded until it is tapped.
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { ChevronDown, ChevronLeft, ChevronRight, Loader2, MessagesSquare, Search, Trash2, X } from 'lucide-react';
-import ReactMarkdown from 'react-markdown';
-import remarkGfm from 'remark-gfm';
-import remarkBreaks from 'remark-breaks';
+import { HouseMarkdown } from '../ui/HouseMarkdown';
 import { cn } from '../lib/utils';
 import { Paginator, usePaged } from './Paginator';
 import { useBackHandler } from '../lib/use-back-handler';
@@ -384,7 +382,7 @@ function ShelfReader({ conv, colors, onBack, onDeleted }: { conv: ShelfConversat
             {turn.thinking.length > 0 && <ThinkingFold notes={turn.thinking} colors={colors} />}
             {turn.text && (
               <div className={cn('text-sm leading-relaxed break-words [&_p]:my-1.5 [&_ul]:my-1.5 [&_ul]:list-disc [&_ul]:pl-5 [&_ol]:list-decimal [&_ol]:pl-5 [&_blockquote]:border-l-2 [&_blockquote]:pl-3 [&_blockquote]:opacity-80 [&_hr]:my-3 [&_hr]:opacity-30 [&_h1]:font-semibold [&_h2]:font-semibold [&_h3]:font-semibold [&_pre]:whitespace-pre-wrap [&_code]:text-[13px]', colors.textMain)}>
-                <ReactMarkdown remarkPlugins={[remarkGfm, remarkBreaks]}>{turn.text}</ReactMarkdown>
+                <HouseMarkdown>{turn.text}</HouseMarkdown>
               </div>
             )}
           </div>

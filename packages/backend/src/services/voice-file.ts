@@ -10,7 +10,10 @@ const run = promisify(execFile);
 /** ffmpeg arguments that turn any phone recording into small mono speech audio a transcriber takes: 16 kHz,
  *  32 kbps mp3, so even a long ramble stays well under the hosted transcribers' 25 MB door. */
 export function speechMp3Args(input: string): string[] {
-  return ['-hide_banner', '-loglevel', 'error', '-i', input, '-vn', '-ac', '1', '-ar', '16000', '-b:a', '32k', '-f', 'mp3', 'pipe:1'];
+  // Only the file itself and the pipe: a playlist passed off as audio could
+  // otherwise make ffmpeg open other local files or fetch addresses (the fourth
+  // kit sweep, Dec 9 2026).
+  return ['-hide_banner', '-loglevel', 'error', '-protocol_whitelist', 'file,pipe', '-i', input, '-vn', '-ac', '1', '-ar', '16000', '-b:a', '32k', '-f', 'mp3', 'pipe:1'];
 }
 
 /** The recording at `path` as speech mp3 bytes. Falls back to the file as it is when ffmpeg cannot read it. */

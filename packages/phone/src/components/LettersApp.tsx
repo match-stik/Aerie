@@ -7,9 +7,7 @@
 import { themeInk } from '../lib/theme-ink';
 import { useEffect, useState } from 'react';
 import { useBackHandler } from '../lib/use-back-handler';
-import ReactMarkdown from 'react-markdown';
-import remarkGfm from 'remark-gfm';
-import remarkBreaks from 'remark-breaks';
+import { HouseMarkdown } from '../ui/HouseMarkdown';
 import { Mail, Loader2, RefreshCw, PenLine, ChevronLeft, Lock, CalendarClock, Eye, EyeOff } from 'lucide-react';
 import { AppShell } from './AppShell';
 import { ThemeConfig, contrastTextColor } from '../lib/theme';
@@ -288,7 +286,7 @@ export function LettersApp({ onClose, themeConfig, themeMode, embedded }: Letter
 
           {letter.content !== undefined ? (
             <div className={cn('text-sm leading-relaxed', colors.textMain)}>
-              <ReactMarkdown remarkPlugins={[remarkGfm, remarkBreaks]}>{letter.content}</ReactMarkdown>
+              <HouseMarkdown>{letter.content}</HouseMarkdown>
             </div>
           ) : (
             <div className="flex flex-col items-center py-8 gap-4 text-center">

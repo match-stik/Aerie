@@ -4,7 +4,7 @@
 // Ori Mnemos (Apache-2.0); see NOTICE.
 //
 // Cortex remains canonical. This service periodically lists its durable
-// memories, embeds changed rows with Reverie's existing local MiniLM model,
+// memories, embeds changed rows with the house's existing local MiniLM model,
 // and keeps only the resulting search cache in the house SQLite database.
 
 import { createHash } from 'crypto';

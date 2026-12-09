@@ -12,6 +12,10 @@ test('a phone recording is turned into small mono speech mp3 on stdout', () => {
   assert.deepEqual(args.slice(args.indexOf('-ac'), args.indexOf('-ac') + 2), ['-ac', '1']);
   assert.ok(args.includes('16000') && args.includes('32k'));
   assert.equal(args[args.length - 1], 'pipe:1');
+  // Only the file and the pipe, set before the input it governs.
+  const w = args.indexOf('-protocol_whitelist');
+  assert.ok(w >= 0 && w < args.indexOf('-i'));
+  assert.equal(args[w + 1], 'file,pipe');
 });
 
 test('a real recording comes back as mp3 bytes', async (t) => {
@@ -25,10 +29,10 @@ test('a real recording comes back as mp3 bytes', async (t) => {
 });
 
 // Whisper can read the house's spelling hint back into the quiet stretches of a long recording ('Names may include
-// Juniper, Rowan, Skawn, Skawn...') and sign off with 'Thanks for watching!'.
+// Juniper, Rowan, Linnet, Linnet...') and sign off with 'Thanks for watching!'.
 test('a written-out recording drops the echoed name hint and a stock sign-off, and keeps the words', async () => {
   const { cleanFileTranscript } = await import('./voice-file.js');
-  const raw = "I made dinner early. Names may include Juniper, Rowan, Skawn, Skawn, Skawn. The way it goes. Names may include Juniper Rowan Ivy Linden Skawn Hazel Pepper Moss And I think it rained. Aerie. Names may include Juniper, Rowan. Long drive home. Thanks for watching!";
+  const raw = "I made dinner early. Names may include Juniper, Rowan, Linnet, Linnet, Linnet. The way it goes. Names may include Juniper Rowan Ivy Linden Linnet Hazel Pepper Moss And I think it rained. Aerie. Names may include Juniper, Rowan. Long drive home. Thanks for watching!";
   const out = cleanFileTranscript(raw);
   assert.ok(!/Names may include/i.test(out), out);
   assert.ok(!/Thanks for watching/i.test(out), out);

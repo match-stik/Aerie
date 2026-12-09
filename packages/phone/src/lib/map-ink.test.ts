@@ -4,13 +4,13 @@ import assert from 'node:assert/strict';
 import { cleanMapColors, mapColorsKey } from './map-ink.ts';
 
 test('only whole hex colors for real-looking slugs are kept', () => {
-  const c = cleanMapColors({ companions: { bran: '#ff8800', wren: 'navy', '../x': '#000000' }, shared: '#abcdef' });
-  assert.deepEqual(c, { companions: { bran: '#ff8800' }, shared: '#abcdef' });
+  const c = cleanMapColors({ companions: { juniper: '#ff8800', rowan: 'navy', '../x': '#000000' }, shared: '#abcdef' });
+  assert.deepEqual(c, { companions: { juniper: '#ff8800' }, shared: '#abcdef' });
   assert.deepEqual(cleanMapColors('junk'), { companions: {} });
 });
 
 test('the key changes when a pick changes, and not otherwise', () => {
-  const a = mapColorsKey({ companions: { bran: '#ff8800', cael: '#7c3aed' } });
-  assert.equal(a, mapColorsKey({ companions: { cael: '#7c3aed', bran: '#ff8800' } }));
-  assert.notEqual(a, mapColorsKey({ companions: { bran: '#ff8801', cael: '#7c3aed' } }));
+  const a = mapColorsKey({ companions: { juniper: '#ff8800', ivy: '#3366cc' } });
+  assert.equal(a, mapColorsKey({ companions: { ivy: '#3366cc', juniper: '#ff8800' } }));
+  assert.notEqual(a, mapColorsKey({ companions: { juniper: '#ff8801', ivy: '#3366cc' } }));
 });

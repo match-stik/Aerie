@@ -13,6 +13,7 @@
 import { listCompanions, getConfig } from '../db/index.js';
 import { readStatuses, type StatusNow } from '../statuses.js';
 import type { RoomVoices } from './room-voices.js';
+import { getAerieConfig } from '../../config.js';
 
 export const DEFAULT_NUDGE_MINUTES = 180;
 
@@ -38,6 +39,7 @@ export function formatStatusNudge(
   statuses: Record<string, StatusNow | undefined>,
   now: number,
   staleAfterMinutes: number,
+  internalPort = 3012,
 ): string {
   const stale: string[] = [];
   for (const c of companions) {
@@ -48,7 +50,7 @@ export function formatStatusNudge(
     if (mins >= staleAfterMinutes) stale.push(`${c.name}'s still says "${s.text}" from ${Number.isFinite(mins) ? age(mins) : 'a while'} ago`);
   }
   if (stale.length === 0) return '';
-  return `[Your statuses: ${stale.join('; ')}. If that no longer fits your mood or what you are doing, set a new one in your own words as part of this turn: POST http://127.0.0.1:3013/api/internal/status {"companion":"<slug>","text":"...","icon":"<one emoji, optional>"}. Mood and place both count. Not every turn: this line only shows when one has gone stale.]\n\n`;
+  return `[Your statuses: ${stale.join('; ')}. If that no longer fits your mood or what you are doing, set a new one in your own words as part of this turn: POST http://127.0.0.1:${internalPort}/api/internal/status {"companion":"<slug>","text":"...","icon":"<one emoji, optional>"}. Mood and place both count. Not every turn: this line only shows when one has gone stale.]\n\n`;
 }
 
 export function ourStatusBlock(roomVoices?: RoomVoices | null, now = Date.now()): string {
@@ -58,5 +60,5 @@ export function ourStatusBlock(roomVoices?: RoomVoices | null, now = Date.now())
     .map((c) => ({ slug: c.slug, name: c.display_name }));
   const minutes = nudgeMinutes();
   if (!Number.isFinite(minutes)) return '';
-  return formatStatusNudge(companions, readStatuses(now).companions, now, minutes);
+  return formatStatusNudge(companions, readStatuses(now).companions, now, minutes, getAerieConfig().server.internal_port);
 }

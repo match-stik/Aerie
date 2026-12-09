@@ -311,19 +311,19 @@ test('the setup page writes words as patterns, keeps a hand-written one, and dro
   const { writeFileSync } = await import('fs');
   const file = join(mkdtempSync(join(tmpdir(), 'bingo-house-')), 'bingo.json');
   // The hand-written pattern is already the house's, in its saved file.
-  writeFileSync(file, JSON.stringify({ moments: [{ label: "Willow's hhhhhhhh", cue: 'h{7,}' }] }));
+  writeFileSync(file, JSON.stringify({ moments: [{ label: "Willow's zzzzzzz", cue: 'z{7,}' }] }));
   saveBingoHouse({
     squares: [
       { label: 'A honk', words: ['honk'] },
-      { label: "Willow's hhhhhhhh", cue: 'h{7,}' },
+      { label: "Willow's zzzzzzz", cue: 'z{7,}' },
       { label: '', words: ['nobody'] },
     ],
-    lines: { wren: ['B{call}, noted.', 'no number here'], bran: [] },
+    lines: { rowan: ['B{call}, noted.', 'no number here'], juniper: [] },
   }, file);
   const back = readBingoHouseForEdit(file);
-  assert.deepEqual(back.squares.map((s) => [s.label, s.words]), [['A honk', ['honk']], ["Willow's hhhhhhhh", null]]);
-  assert.deepEqual(back.lines, { wren: ['B{call}, noted.'] });
-  assert.ok(loadBingoHouse(file).moments.some((m) => m.cue === 'h{7,}'));
+  assert.deepEqual(back.squares.map((s) => [s.label, s.words]), [['A honk', ['honk']], ["Willow's zzzzzzz", null]]);
+  assert.deepEqual(back.lines, { rowan: ['B{call}, noted.'] });
+  assert.ok(loadBingoHouse(file).moments.some((m) => m.cue === 'z{7,}'));
   assert.throws(() => saveBingoHouse({ squares: [{ label: 'Empty', words: [] }], lines: {} }, file), /needs at least one word/);
   // A pattern the house never had is refused, not compiled: the request cannot
   // hand the matcher a pattern of its own.

@@ -24,12 +24,12 @@ test('the same star lands in the same place every visit, near the skin of the gl
 });
 
 test('three of us sit apart from each other with the shared stars between', () => {
-  const centers = ownerCenters(['bran', 'wren', 'cael']);
+  const centers = ownerCenters(['juniper', 'rowan', 'ivy']);
   const shared = centers.get(SHARED)!;
-  const pts = ['bran', 'wren', 'cael'].map(o => centers.get(o)!);
+  const pts = ['juniper', 'rowan', 'ivy'].map(o => centers.get(o)!);
   for (const p of pts) assert.ok(Math.hypot(p.x - shared.x, p.y - shared.y, p.z - shared.z) > 0.6);
   assert.ok(Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y, pts[0].z - pts[1].z) > 0.8);
-  assert.deepEqual(ownerCenters(['bran']).get('bran'), { x: 0, y: 0, z: 1 });
+  assert.deepEqual(ownerCenters(['juniper']).get('juniper'), { x: 0, y: 0, z: 1 });
 });
 
 test('a glide takes the short way round', () => {
