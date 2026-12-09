@@ -6,7 +6,7 @@ import { cn } from '../../lib/utils';
 import { apiFetch } from '../../aerie';
 import { HouseSelect } from '../HouseSelect';
 
-const CC_API = '/api/cc';
+import { CC_API, ccLoad, CcLoadError } from './cc-load';
 
 interface CcSubPageProps {
   themeConfig: ThemeConfig;
@@ -65,6 +65,7 @@ export function CcPlanner({ themeConfig, themeMode }: CcSubPageProps) {
   const [projects, setProjects] = useState<Project[]>([]);
   const [events, setEvents] = useState<CcEvent[]>([]);
   const [loading, setLoading] = useState(true);
+  const [loadFailed, setLoadFailed] = useState(0);
   const [collapsed, setCollapsed] = useState<Set<string>>(new Set());
 
   const [addingTo, setAddingTo] = useState<string | null>(null);
@@ -81,11 +82,13 @@ export function CcPlanner({ themeConfig, themeMode }: CcSubPageProps) {
   async function loadDay(date: string) {
     setLoading(true);
     try {
-      const [t, e, p] = await Promise.all([
-        apiFetch(`${CC_API}/tasks?status=active`).then((r) => r.json()),
-        apiFetch(`${CC_API}/events?start_date=${date}&end_date=${date}`).then((r) => r.json()),
-        apiFetch(`${CC_API}/projects?status=active`).then((r) => r.json()),
+      const { results, failed } = await ccLoad([
+        '/tasks?status=active',
+        `/events?start_date=${date}&end_date=${date}`,
+        '/projects?status=active',
       ]);
+      setLoadFailed(failed);
+      const [t, e, p] = results;
       setTasks(t.tasks || []);
       setEvents(e.events || []);
       setProjects(p.projects || []);
@@ -239,6 +242,7 @@ export function CcPlanner({ themeConfig, themeMode }: CcSubPageProps) {
 
   return (
     <>
+      <CcLoadError failed={loadFailed} onRetry={() => loadDay(selectedDate)} />
       {/* Week bar */}
       <div className={cn('rounded-2xl border p-3 mb-3 backdrop-blur-md', colors.panelBg, colors.panelBorder)}>
         <div className="flex items-center gap-1">

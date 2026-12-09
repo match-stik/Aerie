@@ -2,6 +2,7 @@
 import React, { useState } from 'react';
 import { LayoutDashboard } from 'lucide-react';
 import { AppShell } from './AppShell';
+import { RoomTabs } from '../ui/RoomTabs';
 import { ThemeConfig } from '../lib/theme';
 import { cn } from '../lib/utils';
 import { CcStats } from './cc/CcStats';
@@ -39,20 +40,7 @@ export function CommandCenterApp({ onClose, themeConfig, themeMode }: CommandCen
 
   return (
     <AppShell title="Command Center" icon={LayoutDashboard} onClose={onClose} themeConfig={themeConfig} themeMode={themeMode}>
-      <div className={cn("overflow-hidden rounded-[var(--shape-control)] border backdrop-blur-md mb-4 flex justify-center", colors.panelBg, colors.panelBorder)}>
-        <div className="aerie-tabscroll flex gap-1.5 overflow-x-auto scrollbar-hide p-3">
-          {TABS.map((t) => (
-            <button
-              key={t.id}
-              onClick={() => setTab(t.id)}
-              className={cn('shrink-0 rounded-[var(--shape-chip)] px-3 py-1.5 text-xs font-medium transition-colors border', colors.panelBorder,)}
-              style={tab === t.id ? { background: 'var(--aerie-selected-fill)', color: 'var(--aerie-on-accent)' } : undefined}
-            >
-              {t.label}
-            </button>
-          ))}
-        </div>
-      </div>
+      <RoomTabs<Tab> tabs={TABS} value={tab} onChange={setTab} colors={colors} />
 
       {tab === 'overview' && <CcOverview themeConfig={themeConfig} themeMode={themeMode} />}
       {tab === 'planner' && <CcPlanner themeConfig={themeConfig} themeMode={themeMode} />}

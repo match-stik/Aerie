@@ -5,7 +5,7 @@ import { ThemeConfig } from '../../lib/theme';
 import { cn } from '../../lib/utils';
 import { apiFetch } from '../../aerie';
 
-const CC_API = '/api/cc';
+import { CC_API, ccLoad, CcLoadError } from './cc-load';
 
 interface CcSubPageProps {
   themeConfig: ThemeConfig;
@@ -36,20 +36,23 @@ export function CcOverview({ themeConfig, themeMode }: CcSubPageProps) {
   const [note, setNote] = useState('');
   const [showCd, setShowCd] = useState(false);
   const [cdTitle, setCdTitle] = useState('');
+  const [loadFailed, setLoadFailed] = useState(0);
   const [cdDate, setCdDate] = useState('');
 
   async function load() {
     setLoading(true);
     try {
       const today = todayStr();
-      const [taskRes, eventRes, petRes, scratchRes, winRes, cdRes] = await Promise.all([
-        apiFetch(`${CC_API}/tasks?status=active`).then((r) => r.json()),
-        apiFetch(`${CC_API}/events?start_date=${today}&end_date=${today}`).then((r) => r.json()),
-        apiFetch(`${CC_API}/pets/upcoming?days=2`).then((r) => r.json()),
-        apiFetch(`${CC_API}/scratchpad`).then((r) => r.json()),
-        apiFetch(`${CC_API}/wins?date=${today}`).then((r) => r.json()),
-        apiFetch(`${CC_API}/countdowns`).then((r) => r.json()),
+      const { results, failed } = await ccLoad([
+        '/tasks?status=active',
+        `/events?start_date=${today}&end_date=${today}`,
+        '/pets/upcoming?days=2',
+        '/scratchpad',
+        `/wins?date=${today}`,
+        '/countdowns',
       ]);
+      setLoadFailed(failed);
+      const [taskRes, eventRes, petRes, scratchRes, winRes, cdRes] = results;
       setTaskCount((taskRes.tasks || []).length);
       setEvents(eventRes.events || []);
       setPetAlerts((petRes.items || []).filter((p: any) => p.overdue || p.isToday));
@@ -113,6 +116,7 @@ export function CcOverview({ themeConfig, themeMode }: CcSubPageProps) {
 
   return (
     <>
+      <CcLoadError failed={loadFailed} onRetry={() => load()} />
       {/* Summary */}
       <div className="grid grid-cols-3 gap-2 mb-3">
         {[

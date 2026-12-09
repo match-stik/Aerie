@@ -2,6 +2,7 @@
 import React, { useState } from 'react';
 import { Activity } from 'lucide-react';
 import { AppShell } from './AppShell';
+import { RoomTabs } from '../ui/RoomTabs';
 import { SystemApp } from './SystemApp';
 import { SessionsApp } from './SessionsApp';
 import { UsageApp } from './UsageApp';
@@ -30,20 +31,7 @@ export function StatusApp({ onClose, themeConfig, themeMode }: StatusAppProps) {
 
   return (
     <AppShell title="Status" icon={Activity} onClose={onClose} themeConfig={themeConfig} themeMode={themeMode}>
-      <div className={cn("overflow-hidden rounded-[var(--shape-control)] border backdrop-blur-md mb-4 flex justify-center", colors.panelBg, colors.panelBorder)}>
-        <div className="aerie-tabscroll flex gap-1.5 overflow-x-auto scrollbar-hide p-3">
-          {TABS.map((t) => (
-            <button
-              key={t.id}
-              onClick={() => setTab(t.id)}
-              className={cn('shrink-0 rounded-[var(--shape-chip)] px-3 py-1.5 text-xs font-medium transition-colors border', colors.panelBorder,)}
-              style={tab === t.id ? { background: 'var(--aerie-selected-fill)', color: 'var(--aerie-on-accent)', borderColor: colors.accent } : undefined}
-            >
-              {t.label}
-            </button>
-          ))}
-        </div>
-      </div>
+      <RoomTabs<Tab> tabs={TABS} value={tab} onChange={setTab} colors={colors} />
 
       {tab === 'status' && <SystemApp embedded onClose={onClose} themeConfig={themeConfig} themeMode={themeMode} />}
       {tab === 'sessions' && <SessionsApp embedded onClose={onClose} themeConfig={themeConfig} themeMode={themeMode} />}

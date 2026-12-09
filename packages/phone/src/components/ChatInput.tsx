@@ -1158,6 +1158,7 @@ export function ChatInput({ onSend, onError, giphyApiKey, disabled, themeConfig,
           </div>
         )}
         <div className="aerie-toolbar flex items-center gap-1 px-1">
+          {/* Faces, pictures, files, then voice, with the call at the far end. */}
           <button
             onClick={() => {
               setShowEmojiPicker(!showEmojiPicker);
@@ -1171,6 +1172,22 @@ export function ChatInput({ onSend, onError, giphyApiKey, disabled, themeConfig,
             title="Custom Emotes"
           >
             <Smile size={18} strokeWidth={1.5} />
+          </button>
+
+          <button
+            onClick={() => {
+              setShowStickerPicker(!showStickerPicker);
+              setShowEmojiPicker(false);
+              setShowGifPicker(false);
+            }}
+            disabled={disabled}
+            className={cn("flex-shrink-0 p-2 rounded-full transition-all duration-300 disabled:opacity-50", colors.textMuted, "hover:bg-white/5")}
+            style={{ color: showStickerPicker ? colors.accentInk : undefined }}
+            onMouseEnter={(e) => e.currentTarget.style.color = colors.accentInk}
+            onMouseLeave={(e) => e.currentTarget.style.color = showStickerPicker ? colors.accentInk : ''}
+            title="Stickers"
+          >
+            <Sticker size={18} strokeWidth={1.5} />
           </button>
 
           <button
@@ -1190,19 +1207,14 @@ export function ChatInput({ onSend, onError, giphyApiKey, disabled, themeConfig,
           </button>
 
           <button
-            onClick={() => {
-              setShowStickerPicker(!showStickerPicker);
-              setShowEmojiPicker(false);
-              setShowGifPicker(false);
-            }}
+            onClick={handleCameraClick}
             disabled={disabled}
             className={cn("flex-shrink-0 p-2 rounded-full transition-all duration-300 disabled:opacity-50", colors.textMuted, "hover:bg-white/5")}
-            style={{ color: showStickerPicker ? colors.accentInk : undefined }}
             onMouseEnter={(e) => e.currentTarget.style.color = colors.accentInk}
-            onMouseLeave={(e) => e.currentTarget.style.color = showStickerPicker ? colors.accentInk : ''}
-            title="Stickers"
+            onMouseLeave={(e) => e.currentTarget.style.color = ''}
+            title="Take a photo"
           >
-            <Sticker size={18} strokeWidth={1.5} />
+            <Camera size={18} strokeWidth={1.5} />
           </button>
 
           <button
@@ -1228,6 +1240,24 @@ export function ChatInput({ onSend, onError, giphyApiKey, disabled, themeConfig,
           </button>
 
           <button
+            onClick={toggleRecording}
+            disabled={disabled || isTranscribing || voiceConversationActive}
+            className={cn("flex-shrink-0 p-2 rounded-full transition-all duration-300 disabled:opacity-50",
+              isRecording ? "animate-pulse" : cn(colors.textMuted, "hover:bg-white/5")
+            )}
+            style={(isRecording || isTranscribing) ? { color: colors.accentInk, backgroundColor: withAlpha(colors.accent, 0.08) } : {}}
+            onMouseEnter={(e) => { if (!isRecording && !isTranscribing) e.currentTarget.style.color = colors.accentInk; }}
+            onMouseLeave={(e) => { if (!isRecording && !isTranscribing) e.currentTarget.style.color = ''; }}
+            title={voiceConversationActive ? "Voice conversation is active" : isTranscribing ? "Transcribing…" : isRecording ? "Stop recording" : "Talk into the message box"}
+          >
+            {isTranscribing
+              ? <Loader2 size={18} strokeWidth={1.5} className="animate-spin" />
+              : isRecording
+                ? <Square size={18} strokeWidth={1.5} />
+                : <Mic size={18} strokeWidth={1.5} />}
+          </button>
+
+          <button
             onClick={toggleVoiceNote}
             disabled={disabled && !noteRecording}
             className={cn("flex-shrink-0 rounded-full transition-all duration-300 disabled:opacity-50", noteRecording ? "px-2.5 py-1.5 text-xs font-semibold flex items-center gap-1.5" : cn("p-2", colors.textMuted, "hover:bg-white/5"))}
@@ -1238,17 +1268,6 @@ export function ChatInput({ onSend, onError, giphyApiKey, disabled, themeConfig,
             {noteRecording
               ? <><Square size={12} fill="currentColor" />{`${Math.floor(noteElapsed / 60)}:${String(noteElapsed % 60).padStart(2, '0')}`}</>
               : <AudioLines size={18} strokeWidth={1.5} />}
-          </button>
-
-          <button
-            onClick={handleCameraClick}
-            disabled={disabled}
-            className={cn("flex-shrink-0 p-2 rounded-full transition-all duration-300 disabled:opacity-50", colors.textMuted, "hover:bg-white/5")}
-            onMouseEnter={(e) => e.currentTarget.style.color = colors.accentInk}
-            onMouseLeave={(e) => e.currentTarget.style.color = ''}
-            title="Take a photo"
-          >
-            <Camera size={18} strokeWidth={1.5} />
           </button>
 
           {onStartVoiceConversation && (
@@ -1274,24 +1293,6 @@ export function ChatInput({ onSend, onError, giphyApiKey, disabled, themeConfig,
               <PhoneCall size={18} strokeWidth={1.5} />
             </button>
           )}
-
-          <button
-            onClick={toggleRecording}
-            disabled={disabled || isTranscribing || voiceConversationActive}
-            className={cn("flex-shrink-0 p-2 rounded-full transition-all duration-300 disabled:opacity-50",
-              isRecording ? "animate-pulse" : cn(colors.textMuted, "hover:bg-white/5")
-            )}
-            style={(isRecording || isTranscribing) ? { color: colors.accentInk, backgroundColor: withAlpha(colors.accent, 0.08) } : {}}
-            onMouseEnter={(e) => { if (!isRecording && !isTranscribing) e.currentTarget.style.color = colors.accentInk; }}
-            onMouseLeave={(e) => { if (!isRecording && !isTranscribing) e.currentTarget.style.color = ''; }}
-            title={voiceConversationActive ? "Voice conversation is active" : isTranscribing ? "Transcribing…" : isRecording ? "Stop recording" : "Record voice note"}
-          >
-            {isTranscribing
-              ? <Loader2 size={18} strokeWidth={1.5} className="animate-spin" />
-              : isRecording
-                ? <Square size={18} strokeWidth={1.5} />
-                : <Mic size={18} strokeWidth={1.5} />}
-          </button>
         </div>
 
         {(images.length > 0 || documents.length > 0) && (

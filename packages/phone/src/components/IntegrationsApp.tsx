@@ -2,6 +2,7 @@
 import React, { useState } from 'react';
 import { Plug } from 'lucide-react';
 import { AppShell } from './AppShell';
+import { RoomTabs } from '../ui/RoomTabs';
 import { ProvidersApp } from './ProvidersApp';
 import { DiscordApp } from './DiscordApp';
 import { McpApp } from './McpApp';
@@ -42,20 +43,7 @@ export function IntegrationsApp({ onClose, themeConfig, themeMode }: Integration
   return (
     // aerie-settings: the small notes read a little larger on the laptop, as in Settings.
     <AppShell title="Integrations" icon={Plug} onClose={onClose} themeConfig={themeConfig} themeMode={themeMode} bodyClassName="aerie-settings">
-      <div className={cn("overflow-hidden rounded-[var(--shape-control)] border backdrop-blur-md mb-4 flex justify-center", colors.panelBg, colors.panelBorder)}>
-        <div className="aerie-tabscroll flex gap-1.5 overflow-x-auto scrollbar-hide p-3">
-          {TABS.map((t) => (
-            <button
-              key={t.id}
-              onClick={() => setTab(t.id)}
-              className={cn('shrink-0 rounded-[var(--shape-chip)] px-3 py-1.5 text-xs font-medium transition-colors border', colors.panelBorder,)}
-              style={tab === t.id ? { background: 'var(--aerie-selected-fill)', color: 'var(--aerie-on-accent)', borderColor: colors.accent } : undefined}
-            >
-              {t.label}
-            </button>
-          ))}
-        </div>
-      </div>
+      <RoomTabs<Tab> tabs={TABS} value={tab} onChange={setTab} colors={colors} />
 
       {tab === 'models' && <ProvidersApp embedded onClose={onClose} themeConfig={themeConfig} themeMode={themeMode} />}
       {tab === 'voice' && (

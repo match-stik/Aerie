@@ -2,6 +2,7 @@
 import React, { useState } from 'react';
 import { Bot } from 'lucide-react';
 import { AppShell } from './AppShell';
+import { RoomTabs } from '../ui/RoomTabs';
 import { SkillsApp } from './SkillsApp';
 import { OrchestratorApp } from './OrchestratorApp';
 import { PreferencesApp } from './PreferencesApp';
@@ -35,20 +36,7 @@ export function AgentApp({ onClose, themeConfig, themeMode }: AgentAppProps) {
 
   return (
     <AppShell title="Agent" icon={Bot} onClose={onClose} themeConfig={themeConfig} themeMode={themeMode}>
-      <div className={cn("overflow-hidden rounded-[var(--shape-control)] border backdrop-blur-md mb-4 flex justify-center", colors.panelBg, colors.panelBorder)}>
-        <div className="aerie-tabscroll flex gap-1.5 overflow-x-auto scrollbar-hide p-3">
-          {TABS.map((t) => (
-            <button
-              key={t.id}
-              onClick={() => setTab(t.id)}
-              className={cn('shrink-0 rounded-[var(--shape-chip)] px-3 py-1.5 text-xs font-medium transition-colors border', colors.panelBorder,)}
-              style={tab === t.id ? { background: 'var(--aerie-selected-fill)', color: 'var(--aerie-on-accent)', borderColor: colors.accent } : undefined}
-            >
-              {t.label}
-            </button>
-          ))}
-        </div>
-      </div>
+      <RoomTabs<Tab> tabs={TABS} value={tab} onChange={setTab} colors={colors} />
 
       {tab === 'models' && <PreferencesApp embedded onClose={onClose} themeConfig={themeConfig} themeMode={themeMode} />}
       {tab === 'skills' && <SkillsApp embedded onClose={onClose} themeConfig={themeConfig} themeMode={themeMode} />}

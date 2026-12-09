@@ -5,6 +5,7 @@ import remarkGfm from 'remark-gfm';
 import remarkBreaks from 'remark-breaks';
 import { Layers, Plus, Edit3, Trash2, Check, X, RefreshCw, ChevronRight } from 'lucide-react';
 import { AppShell } from './AppShell';
+import { RoomTabs } from '../ui/RoomTabs';
 import { ArchivistSettings } from './ArchivistSettings';
 import { ThemeConfig } from '../lib/theme';
 import { Paginator, usePaged } from './Paginator';
@@ -363,18 +364,7 @@ export function MemoryBlocksApp({ onClose, themeConfig, themeMode, embedded }: M
     <AppShell embedded={embedded} title="Memory Blocks" icon={Layers} onClose={handleBack} themeConfig={themeConfig} themeMode={themeMode}>
       {/* Tab bar */}
       <div className={cn("overflow-hidden rounded-[var(--shape-control)] border backdrop-blur-md mb-4 flex items-center pr-3", colors.panelBg, colors.panelBorder)}>
-        <div className="aerie-tabscroll flex gap-1.5 overflow-x-auto scrollbar-hide p-3 flex-1 justify-center">
-          {TABS.map((t) => (
-            <button
-              key={t.id}
-              onClick={() => { setTab(t.id); setOpResult(null); }}
-              className={cn('shrink-0 rounded-[var(--shape-chip)] px-3 py-1.5 text-xs font-medium transition-colors border', colors.panelBorder,)}
-              style={tab === t.id ? { background: 'var(--aerie-selected-fill)', color: 'var(--aerie-on-accent)', borderColor: colors.accent } : undefined}
-            >
-              {t.label}
-            </button>
-          ))}
-        </div>
+        <RoomTabs bare tabs={TABS} value={tab} onChange={(t) => { setTab(t); setOpResult(null); }} colors={colors} rowClassName="flex-1 justify-center" />
         <button onClick={() => { fetchBlocks(); fetchArchivistStatus(); }} className="p-1.5 rounded hover:bg-white/10" title="Refresh">
           <RefreshCw size={14} />
         </button>

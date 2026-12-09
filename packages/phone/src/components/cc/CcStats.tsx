@@ -4,7 +4,7 @@ import { ThemeConfig } from '../../lib/theme';
 import { cn } from '../../lib/utils';
 import { apiFetch } from '../../aerie';
 
-const CC_API = '/api/cc';
+import { CC_API, ccLoad, CcLoadError } from './cc-load';
 
 interface CcSubPageProps {
   themeConfig: ThemeConfig;
@@ -20,6 +20,7 @@ function avg(arr: any[], key: string): string {
 export function CcStats({ themeConfig, themeMode }: CcSubPageProps) {
   const colors = themeConfig[themeMode];
   const [loading, setLoading] = useState(true);
+  const [loadFailed, setLoadFailed] = useState(0);
   const [days, setDays] = useState(14);
   const [task, setTask] = useState<any>({});
   const [care, setCare] = useState<any>({});
@@ -32,12 +33,14 @@ export function CcStats({ themeConfig, themeMode }: CcSubPageProps) {
   async function load(p = person) {
     setLoading(true);
     try {
-      const [t, c, cy, e] = await Promise.all([
-        apiFetch(`${CC_API}/stats/tasks?days=${days}`).then((r) => r.json()),
-        apiFetch(`${CC_API}/stats/care?person=${p}&days=${days}`).then((r) => r.json()),
-        apiFetch(`${CC_API}/stats/cycle`).then((r) => r.json()),
-        apiFetch(`${CC_API}/expenses/stats?period=month`).then((r) => r.json()),
+      const { results, failed } = await ccLoad([
+        `/stats/tasks?days=${days}`,
+        `/stats/care?person=${p}&days=${days}`,
+        '/stats/cycle',
+        '/expenses/stats?period=month',
       ]);
+      setLoadFailed(failed);
+      const [t, c, cy, e] = results;
       setTask(t || {});
       setCare(c || {});
       setCycle(cy || {});
@@ -121,6 +124,7 @@ export function CcStats({ themeConfig, themeMode }: CcSubPageProps) {
 
   return (
     <>
+      <CcLoadError failed={loadFailed} onRetry={() => load()} />
       <div className={cn('p-3 rounded-2xl border backdrop-blur-md mb-3 flex justify-center', colors.panelBg, colors.panelBorder)}>
         <div className="flex gap-1.5">
           {[7, 14, 30].map((d) => (

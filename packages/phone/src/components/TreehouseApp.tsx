@@ -220,9 +220,7 @@ export function TreehouseApp({ themeConfig, themeMode, onClose, jumpTo, onJumpTa
   }
 
   async function loadOlderMessages() {
-    console.log('[Treehouse] loadOlderMessages called', { loadingMore, hasMore, msgCount: messages.length });
     if (loadingMore || !hasMore || messages.length === 0) {
-      console.log('[Treehouse] early return', { loadingMore, hasMore, msgLen: messages.length });
       return;
     }
     setLoadingMore(true);
@@ -231,19 +229,15 @@ export function TreehouseApp({ themeConfig, themeMode, onClose, jumpTo, onJumpTa
     const prevHeight = scrollEl?.scrollHeight || 0;
     try {
       const oldest = messages[0];
-      console.log('[Treehouse] fetching before:', oldest.id);
       const res = await apiFetch(`/api/treehouse/messages?limit=50&before=${oldest.id}`);
-      console.log('[Treehouse] response status:', res.status);
       if (res.ok) {
         const older = await res.json();
-        console.log('[Treehouse] got older messages:', older.length);
         if (older.length < 50) setHasMore(false);
         if (older.length > 0) {
           pendingScrollRestore.current = { prevScrollTop, prevHeight };
           setMessages(prev => {
             const existingIds = new Set(prev.map(m => m.id));
             const uniqueOlder = older.filter((m: TreehouseMessage) => !existingIds.has(m.id));
-            console.log('[Treehouse] adding unique older:', uniqueOlder.length);
             return [...uniqueOlder, ...prev];
           });
         }
