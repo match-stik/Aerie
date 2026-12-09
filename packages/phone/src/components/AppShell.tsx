@@ -51,6 +51,7 @@ export function AppShell({ title, icon: Icon, onClose, themeConfig, themeMode, h
         style={{ paddingTop: 'calc(var(--sat) + 0.75rem)' }}
       >
         <button
+          aria-label="Back"
           onClick={onClose}
           className={cn('rounded-full p-2 -ml-1 transition-colors hover:bg-black/10 dark:hover:bg-white/10', colors.textMuted)}
         >
