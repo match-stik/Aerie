@@ -3,8 +3,7 @@
  *  A picture link in a message is fetched the moment the message draws, with no
  *  tap, so text a companion was steered into writing could carry private words
  *  out in an address, and hand that site the phone's own address too (the
- *  fourth kit sweep's question, ruled Dec 9 2026: 'Sounds like the safer
- *  option'). The house itself, OpenArt, Giphy, Tenor and Discord load by
+ *  fourth kit sweep's question, Dec 9 2026). The house itself, OpenArt, Giphy, Tenor and Discord load by
  *  themselves; a picture from anywhere else waits for a tap. Pictures sent as
  *  attachments are already downloaded by the house and never come here. */
 const TRUSTED_HOSTS = [

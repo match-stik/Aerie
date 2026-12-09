@@ -37,7 +37,7 @@ test('the tap card names the site and draws no picture until tapped', async () =
   const { createElement } = await import('react');
   const { renderToStaticMarkup } = await import('react-dom/server');
   const { TapPicture } = await import('../components/TapPicture');
-  const html = renderToStaticMarkup(createElement(TapPicture, { host: 'evil.test' }, () => createElement('img', { src: 'https://evil.test/p.png' })));
+  const html = renderToStaticMarkup(createElement(TapPicture, { host: 'evil.test', children: () => createElement('img', { src: 'https://evil.test/p.png' }) }));
   assert.match(html, /Picture from evil\.test/);
   assert.doesNotMatch(html, /<img/);
 });
