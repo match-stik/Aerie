@@ -10,7 +10,7 @@ import { SegmentedControl } from './SegmentedControl';
 type ThemeMode = 'light' | 'dark';
 
 interface RoomTabsProps<T extends string> {
-  tabs: ReadonlyArray<{ id: T; label: string }>;
+  tabs: ReadonlyArray<{ id: T; label: string; ink?: string; badge?: number | string }>;
   value: T;
   onChange: (value: T) => void;
   colors: ThemeConfig[ThemeMode];
@@ -27,7 +27,7 @@ export function RoomTabs<T extends string>({ tabs, value, onChange, colors, rowC
       colors={colors}
       value={value}
       onChange={onChange}
-      options={tabs.map((t) => ({ value: t.id, label: t.label }))}
+      options={tabs.map((t) => ({ value: t.id, label: t.label, ink: t.ink, badge: t.badge }))}
     />
   );
   if (bare) return row;

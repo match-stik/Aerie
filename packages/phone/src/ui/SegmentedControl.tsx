@@ -5,7 +5,8 @@ import type { ThemeConfig } from '../lib/theme';
 type ThemeMode = 'light' | 'dark';
 
 interface SegmentedControlProps<T extends string> {
-  options: { value: T; label: string }[];
+  /** ink: the word's color while not picked (a companion's own color on a filter); badge: a count after the word. */
+  options: { value: T; label: string; ink?: string; badge?: number | string }[];
   value: T;
   onChange: (value: T) => void;
   colors: ThemeConfig[ThemeMode];
@@ -36,10 +37,11 @@ export function SegmentedControl<T extends string>({
                   background: 'var(--aerie-selected-fill)',
                   color: 'var(--aerie-on-accent)',
                 }
-              : undefined
+              : option.ink ? { color: option.ink } : undefined
           }
         >
           {option.label}
+          {option.badge ? <span className="ml-1 opacity-80">{option.badge}</span> : null}
         </button>
       ))}
     </div>

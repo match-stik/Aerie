@@ -9,6 +9,7 @@ import { ReadAloudButton, journalEntryAloud } from './ReadAloudButton';
 import { AppShell } from './AppShell';
 import { ThemeConfig } from '../lib/theme';
 import { cn } from '../lib/utils';
+import { RoomTabs } from '../ui/RoomTabs';
 import { Paginator, usePaged } from './Paginator';
 import { apiFetch } from '../aerie';
 import { whispersToHeadings } from '../lib/whisper-lines';
@@ -115,22 +116,6 @@ export function JournalApp({ onClose, themeConfig, themeMode, embedded }: Journa
 
   const companionOf = (slug: string) => companions.find((c) => c.slug === slug);
 
-  function filterChip(value: Filter, label: string, accent?: string | null) {
-    const active = filter === value;
-    const chipAccent = accent || colors.accent;
-    return (
-      <button
-        key={value}
-        onClick={() => setFilter(value)}
-        className={cn('shrink-0 rounded-[var(--shape-chip)] border px-3 py-1.5 text-xs font-medium transition-colors', colors.panelBorder,)}
-        style={active
-          ? { background: 'var(--aerie-selected-fill)', color: 'var(--aerie-on-accent)', borderColor: colors.accent }
-          : { color: (accent && companions.some((c) => c.slug === value) ? themeInk(value, accent, colors, themeMode) : accent) || undefined }}
-      >
-        {label}
-      </button>
-    );
-  }
 
   function vividnessBar(entry: JournalEntry) {
     const v = entry.effective_vividness ?? 0;
@@ -231,11 +216,13 @@ export function JournalApp({ onClose, themeConfig, themeMode, embedded }: Journa
       }
     >
       <div className={cn('overflow-hidden rounded-[var(--shape-control)] border backdrop-blur-md mb-4 flex items-center', colors.panelBg, colors.panelBorder)}>
-        <div className="aerie-tabscroll flex gap-1.5 overflow-x-auto scrollbar-hide p-3 flex-1">
-          {filterChip('all', 'All')}
-          {companions.map((c) => filterChip(c.slug, c.display_name, c.color))}
-          {filterChip('dreams', 'Dreams')}
-        </div>
+        <RoomTabs<Filter> bare rowClassName="flex-1" value={filter} onChange={setFilter} colors={colors}
+          tabs={[
+            { id: 'all', label: 'All' },
+            ...companions.map((c) => ({ id: c.slug, label: c.display_name, ink: c.color ? themeInk(c.slug, c.color, colors, themeMode) : undefined })),
+            { id: 'dreams', label: 'Dreams' },
+          ]}
+        />
       </div>
 
       {loading && entries.length === 0 ? (

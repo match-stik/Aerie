@@ -4,6 +4,7 @@ import { X, Palette, Upload, Check, Plus, Minus, Settings as SettingsIcon, UserR
 import { AppShell } from "./AppShell";
 import Cropper from "react-easy-crop";
 import { cn } from "../lib/utils";
+import { RoomTabs } from '../ui/RoomTabs';
 import { LockPreview } from "./LockClock";
 import { lockClockAtOf, lockFaceOf, lockHiddenOf, lockPositionOf, lockSizeOf } from "../lib/lock-clock";
 import { useSettingsState, type SettingsDashboardProps } from './settings/use-settings-state';
@@ -160,30 +161,9 @@ export const SettingsDashboard: React.FC<SettingsDashboardProps> = (props) => {
             Status / Packs so all wrapper apps share the same visual
             grammar for tab navigation. */}
         <div className={cn("overflow-hidden rounded-[var(--shape-control)] border mb-4 flex justify-center", colors.panelBg, colors.panelBorder)}>
-          <div className="aerie-tabscroll flex gap-1.5 overflow-x-auto scrollbar-hide p-3">
-          {(["appearance", "data"] as const).map((tab) => (
-            <button
-              key={tab}
-              onClick={() => { setActiveTab(tab); setPane(null); }}
-              className={cn(
-                "shrink-0 rounded-[var(--shape-chip)] px-3 py-1.5 text-xs font-medium transition-colors border capitalize",
-                colors.panelBorder,
-                activeTab !== tab && colors.textMain,
-              )}
-              style={
-                activeTab === tab
-                  ? {
-                      background: 'var(--aerie-selected-fill)',
-                      color: 'var(--aerie-on-accent)',
-                      borderColor: resolvedAccent
-                    }
-                  : undefined
-              }
-            >
-              {tab}
-            </button>
-          ))}
-          </div>
+          <RoomTabs<'appearance' | 'data'> bare value={activeTab} onChange={(tab) => { setActiveTab(tab); setPane(null); }} colors={colors}
+            tabs={[{ id: 'appearance', label: 'Appearance' }, { id: 'data', label: 'Data' }]}
+          />
         </div>
 
         {/* No inner scroll container — AppShell already provides the

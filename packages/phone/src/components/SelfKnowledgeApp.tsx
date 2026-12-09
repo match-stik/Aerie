@@ -5,6 +5,7 @@ import { Sparkles, RefreshCw, Loader2, Check, X, Trash2 } from 'lucide-react';
 import { AppShell } from './AppShell';
 import { ThemeConfig, contrastTextColor } from '../lib/theme';
 import { cn } from '../lib/utils';
+import { RoomTabs } from '../ui/RoomTabs';
 import { apiFetch } from '../aerie';
 import { Paginator, usePaged } from './Paginator';
 
@@ -126,25 +127,6 @@ export function SelfKnowledgeApp({ onClose, themeConfig, themeMode, embedded }: 
   const paged = usePaged(visible);
   useEffect(() => { paged.setPage(1); }, [filter]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  // Matches the phone's standard tab-strip buttons (Memory/Agent/Studio):
-  // uniform accent fill when selected, companion color only as unselected
-  // text (their person's call).
-  function filterChip(value: Filter, label: string, accent?: string | null, badge?: number) {
-    const active = filter === value;
-    return (
-      <button
-        key={value}
-        onClick={() => setFilter(value)}
-        className={cn('shrink-0 rounded-[var(--shape-chip)] px-3 py-1.5 text-xs font-medium transition-colors border', colors.panelBorder,)}
-        style={active
-          ? { background: 'var(--aerie-selected-fill)', color: 'var(--aerie-on-accent)', borderColor: colors.accent }
-          : { color: (accent && companions.some((c) => c.slug === value) ? themeInk(value, accent, colors, themeMode) : accent) || undefined }}
-      >
-        {label}
-        {badge ? <span className="ml-1 opacity-80">{badge}</span> : null}
-      </button>
-    );
-  }
 
   function entryCard(entry: SelfKnowledgeEntry) {
     const companion = companionOf(entry.companion_id);
@@ -273,12 +255,15 @@ export function SelfKnowledgeApp({ onClose, themeConfig, themeMode, embedded }: 
       }
     >
       <div className={cn('overflow-hidden rounded-[var(--shape-control)] border backdrop-blur-md mb-4 flex items-center', embedded && 'pr-3', colors.panelBg, colors.panelBorder)}>
-        <div className="aerie-tabscroll flex gap-1.5 overflow-x-auto scrollbar-hide p-3 flex-1">
-          {filterChip('review', 'To review', colors.accent, proposedCount)}
-          {filterChip('accepted', 'Accepted')}
-          {companions.map((c) => filterChip(c.slug, c.display_name, c.color))}
-          {filterChip('dismissed', 'Dismissed')}
-        </div>
+        {/* Each companion keeps their own color on their filter while it isn't picked. */}
+        <RoomTabs<Filter> bare rowClassName="flex-1" value={filter} onChange={setFilter} colors={colors}
+          tabs={[
+            { id: 'review', label: 'To review', ink: colors.accent, badge: proposedCount },
+            { id: 'accepted', label: 'Accepted' },
+            ...companions.map((c) => ({ id: c.slug, label: c.display_name, ink: c.color ? themeInk(c.slug, c.color, colors, themeMode) : undefined })),
+            { id: 'dismissed', label: 'Dismissed' },
+          ]}
+        />
         {embedded && (
           <button
             onClick={() => load()}
