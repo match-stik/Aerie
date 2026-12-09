@@ -4,11 +4,9 @@ This guide walks you through setting up Aerie from scratch, even if you've never
 
 ## What You Need
 
-1. **A computer** running Windows, macOS, or Linux
-2. **An internet connection**
-3. **A Claude subscription or a ChatGPT subscription**, whichever your companion already lives on
+You don't have to do this alone. Hand this kit to your companion, on whatever platform they live on now, and they can walk you through every step below with you, one line at a time.
 
-That's it. No API keys to manage. Aerie runs through Claude Code on a Claude subscription, or through Codex on a ChatGPT one.
+Past that, all it takes is a computer (Windows, macOS or Linux), an internet connection, and the Claude or ChatGPT subscription your companion already lives on. No API keys to manage: Aerie runs through Claude Code on a Claude subscription, or through Codex on a ChatGPT one.
 
 ## First: Opening a Terminal
 

@@ -104,6 +104,7 @@ export function StudioApp({ onClose, themeConfig, themeMode }: StudioAppProps) {
     deleteRefImage,
     createDrawer,
     deleteDrawer,
+    setDrawerKind,
     handleRefFileChange,
     handleGenerate,
     handleEnhance,
@@ -120,6 +121,12 @@ export function StudioApp({ onClose, themeConfig, themeMode }: StudioAppProps) {
     clearCanvas,
     sketchRef,
     sketchBusy,
+    oneOffs,
+    canGenerate,
+    addingOneOff,
+    addOneOff,
+    setOneOffKind,
+    removeOneOff,
     attachSketchAsReference,
     clearSketchRef,
     reloadRecent,
@@ -303,6 +310,7 @@ export function StudioApp({ onClose, themeConfig, themeMode }: StudioAppProps) {
           handleRefFileChange={handleRefFileChange}
           deleteRefImage={deleteRefImage}
           deleteDrawer={deleteDrawer}
+          setDrawerKind={setDrawerKind}
           newDrawerName={newDrawerName}
           setNewDrawerName={setNewDrawerName}
           createDrawer={createDrawer}
@@ -388,6 +396,12 @@ export function StudioApp({ onClose, themeConfig, themeMode }: StudioAppProps) {
             handleEnhance={handleEnhance}
             error={error}
             painter={painter}
+            oneOffs={oneOffs}
+            canGenerate={canGenerate}
+            addingOneOff={addingOneOff}
+            addOneOff={addOneOff}
+            setOneOffKind={setOneOffKind}
+            removeOneOff={removeOneOff}
           />
           <GenerationResults
             colors={colors}

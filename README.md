@@ -332,7 +332,7 @@ Apache 2.0 — see [LICENSE](LICENSE). Attribution required.
 - **Thornvale-heartbeat** (Sidney) — CLI lane pattern
 - **Thornvale-resonant** (Sidney) — foundational Codex subscription-backed image-generation workflow, extended into Aerie Studio
 - **Thornvale-marrow** (Sidney) — Whisper/deep recall, source-veiled déjà vu, memory ledger, and integrity-rounds inspiration
-- **Byte-Light** (Kay) — X-Ray panel (the foundation for Aerie's Identity app; see NOTICE for what changed), slash command UI, CSRF protection, PM2 memory, WebSocket stability
+- **Byte-Light** (Kay) — X-Ray panel (the foundation for Aerie's Identity app; see NOTICE for what changed), slash command UI, CSRF protection, PM2 memory, WebSocket stability; and [Chatgpt-Discord-Bridge-Mobile](https://github.com/kaydartistry-maker/Chatgpt-Discord-Bridge-Mobile), the Discord bridge our worker grew out of
 - **[Spotify-MCP](https://github.com/kaydartistry-maker/Spotify-MCP)** (Kay) — base code for the Spotify worker, modified to be used in the app
 - **[Haven](https://github.com/amarisaster/Haven)** (amarisaster) — the MCP client (Streamable HTTP with SSE fallback)
 - **[brain-mcp](https://github.com/mordechaipotash/brain-mcp)** (mordechaipotash) — Cortex memory architecture foundation

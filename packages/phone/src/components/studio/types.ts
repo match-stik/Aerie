@@ -75,11 +75,19 @@ export interface StudioFolder {
   name: string;
 }
 
+/** What a drawer's pictures are for. Missing on a house older than kinds, which reads as a person. */
+export type DrawerKind = 'person' | 'pet' | 'object' | 'place' | 'inspo' | 'style';
+export const DRAWER_KIND_NAMES: Record<DrawerKind, string> = { person: 'Person', pet: 'Pet', object: 'Object', place: 'Place', inspo: 'Inspo', style: 'Style' };
+/** A picture for this one only can also be the picture to EDIT: kept as it is, changed only where your words say. Never a drawer's kind. */
+export type OneOffKind = DrawerKind | 'edit';
+export const ONE_OFF_KIND_NAMES: Record<OneOffKind, string> = { ...DRAWER_KIND_NAMES, edit: 'Edit' };
+
 export interface RefDrawer {
   slug: string;
   label: string;
   isDefault: boolean;
   emoji?: string;
+  kind?: DrawerKind;
   refs: Array<{ filename: string; url: string }>;
 }
 
@@ -160,6 +168,13 @@ export interface GenerationControlsProps extends StudioPanelProps {
   handleEnhance: () => void;
   error: string | null;
   painter: import('./use-painter-options').PainterOptions;
+  /** Pictures for this generation only, each with what it is for. */
+  oneOffs: Array<{ id: string; preview: string; kind: OneOffKind }>;
+  canGenerate: boolean;
+  addingOneOff: boolean;
+  addOneOff: (file: File) => Promise<void>;
+  setOneOffKind: (id: string, kind: OneOffKind) => void;
+  removeOneOff: (id: string) => void;
 }
 
 export interface GenerationResultsProps extends StudioPanelProps {
@@ -253,6 +268,7 @@ export interface RefsPanelProps extends StudioPanelProps {
   handleRefFileChange: (slug: string, e: ChangeEvent<HTMLInputElement>) => void;
   deleteRefImage: (slug: string, filename: string) => Promise<void>;
   deleteDrawer: (slug: string) => Promise<void>;
+  setDrawerKind: (slug: string, kind: DrawerKind) => Promise<void>;
   newDrawerName: string;
   setNewDrawerName: (v: string) => void;
   createDrawer: () => void;

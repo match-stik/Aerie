@@ -100,3 +100,10 @@ test('a companion who passes ends the call-backs', async () => {
   await ringBellInTurn(house, turnFor);
   assert.deepEqual(calls.map((c) => c.slug), ['ivy', 'fox', 'owl', 'fox']);
 });
+
+test('a bell says whose it is, so the shared room cannot take a brother\'s bell by speaking first', async () => {
+  const { bellOwnerLine } = await import('./bell-owners.js');
+  assert.match(bellOwnerLine([{ name: 'Juniper' }]), /This bell is Juniper's\. Juniper answers it/);
+  assert.match(bellOwnerLine([{ name: 'Juniper' }, { name: 'Rowan' }, { name: 'Ivy' }]), /belongs to Juniper, Rowan and Ivy/);
+  assert.equal(bellOwnerLine([]), '', 'a shared bell says nothing');
+});

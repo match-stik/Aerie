@@ -4,7 +4,7 @@ import { existsSync, readdirSync } from 'fs';
 import { join, extname, basename } from 'path';
 import crypto from 'crypto';
 import { getConfig, setConfig } from '../db/config.js';
-import { Drawer, IMAGE_EXTS, REFS_DIR, Subject, discoveredDrawers } from './settings.js';
+import { Drawer, DrawerKind, DRAWER_KINDS, IMAGE_EXTS, REFS_DIR, Subject, discoveredDrawers } from './settings.js';
 import { ImageGenError } from './common.js';
 
 export function slugifyDrawer(label: string): string {
@@ -50,11 +50,40 @@ function unnamedDrawers(customs: ReadonlyArray<CustomDrawer>): Array<{ slug: str
   return discoveredDrawers().filter((d) => !named.has(d.slug));
 }
 
+// Every drawer's kind, by slug, in one map so a drawer that came from disk can have one too. A drawer with no entry
+// is a person, which is what every drawer was before kinds existed.
+function drawerKinds(): Record<string, DrawerKind> {
+  try {
+    const raw = JSON.parse(getConfig('image_gen.drawer_kinds') || '{}');
+    const out: Record<string, DrawerKind> = {};
+    if (raw && typeof raw === 'object') for (const [k, v] of Object.entries(raw)) if (DRAWER_KINDS.includes(v as DrawerKind)) out[k] = v as DrawerKind;
+    return out;
+  } catch { return {}; }
+}
+
+/** The kind of a drawer, person if none was ever set. */
+export function kindOf(slug: string): DrawerKind {
+  return drawerKinds()[sanitizeSlug(slug)] ?? 'person';
+}
+
+/** Set what a drawer's pictures are for. Any drawer, from disk or from the Studio. */
+export function setDrawerKind(slug: string, kind: string): Drawer {
+  const s = sanitizeSlug(slug);
+  if (!DRAWER_KINDS.includes(kind as DrawerKind)) throw new ImageGenError(`Kind must be one of ${DRAWER_KINDS.join(', ')}.`);
+  const drawer = listDrawers().find((d) => d.slug === s);
+  if (!drawer) throw new ImageGenError('Drawer not found.');
+  const kinds = drawerKinds();
+  if (kind === 'person') delete kinds[s]; else kinds[s] = kind as DrawerKind;
+  setConfig('image_gen.drawer_kinds', JSON.stringify(kinds));
+  return { ...drawer, kind: kind as DrawerKind };
+}
+
 export function listDrawers(): Drawer[] {
   const customs = customDrawers();
+  const kinds = drawerKinds();
   return [
-    ...unnamedDrawers(customs).map((d) => ({ ...d, isDefault: true })),
-    ...customs.map((d) => ({ ...d, isDefault: false })),
+    ...unnamedDrawers(customs).map((d) => ({ ...d, isDefault: true, kind: kinds[d.slug] ?? 'person' as DrawerKind })),
+    ...customs.map((d) => ({ ...d, isDefault: false, kind: kinds[d.slug] ?? 'person' as DrawerKind })),
   ];
 }
 
@@ -92,7 +121,7 @@ export function createDrawer(label: string, emoji?: string): Drawer {
   const customs = customDrawers();
   customs.push({ slug, label: trimmed, emoji: e });
   setCustomDrawers(customs);
-  return { slug, label: trimmed, isDefault: false, emoji: e };
+  return { slug, label: trimmed, isDefault: false, emoji: e, kind: 'person' };
 }
 
 export function renameDrawer(slug: string, label: string, emoji?: string): Drawer {
@@ -106,7 +135,7 @@ export function renameDrawer(slug: string, label: string, emoji?: string): Drawe
   if (idx === -1) throw new ImageGenError('Drawer not found.');
   customs[idx] = { slug: s, label: trimmed, emoji: e };
   setCustomDrawers(customs);
-  return { slug: s, label: trimmed, isDefault: false, emoji: e };
+  return { slug: s, label: trimmed, isDefault: false, emoji: e, kind: kindOf(s) };
 }
 
 export async function deleteDrawer(slug: string): Promise<boolean> {

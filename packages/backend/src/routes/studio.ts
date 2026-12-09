@@ -38,6 +38,8 @@ import {
   listDrawers,
   createDrawer,
   renameDrawer,
+  setDrawerKind,
+  DRAWER_KINDS,
   deleteDrawer,
   isValidSubject,
   listReferences,
@@ -164,6 +166,24 @@ router.get('/studio/openart/options', async (req, res) => {
 
 /** How many reference pictures a request would carry, counted the way the
  *  painter will count them. */
+/** The sketch and one-off pictures for a generation, each with what it is for. An id with no kind
+ *  is a sketch, as every extra was before. Ids resolve to paths here and nowhere else. */
+function extraRefsWithKinds(ids: unknown, kinds: unknown): { paths: string[]; kinds: string[] } {
+  const paths: string[] = [];
+  const out: string[] = [];
+  const byId = kinds && typeof kinds === 'object' && !Array.isArray(kinds) ? kinds as Record<string, unknown> : {};
+  if (!Array.isArray(ids)) return { paths, kinds: out };
+  for (const id of ids.slice(0, 4)) {
+    const [path] = sketchPaths([id]);
+    if (!path) continue;
+    const k = typeof id === 'string' ? byId[id] : undefined;
+    paths.push(path);
+    // A one-off may also be the picture to edit, a kind no drawer takes.
+    out.push(typeof k === 'string' && ((DRAWER_KINDS as string[]).includes(k) || k === 'edit') ? k : 'sketch');
+  }
+  return { paths, kinds: out };
+}
+
 async function referenceCount(subjects: unknown, sketchIds: unknown, perSubject: number, refPicks?: unknown): Promise<number> {
   return (await referenceFiles(subjects, sketchIds, perSubject, refPicks)).length;
 }
@@ -416,6 +436,7 @@ router.get('/studio/refs', async (_req, res) => {
         label: d.label,
         isDefault: d.isDefault,
         emoji: d.emoji,
+        kind: d.kind,
         refs: (await listReferences(d.slug)).map((f) => ({ filename: f, url: refUrl(d.slug, f) })),
       })),
     );
@@ -447,6 +468,19 @@ router.patch('/studio/drawers/:slug', (req, res) => {
     if (error instanceof ImageGenError) { res.status(400).json({ error: error.message }); return; }
     console.error('[studio] drawer rename error:', error);
     res.status(500).json({ error: 'Failed to rename drawer' });
+  }
+});
+
+// What a drawer's pictures are for: person, pet, object, place, inspo or style. Any drawer, the
+// ones that came from disk included, since a kind changes how the painter reads it and never what is in it.
+router.put('/studio/drawers/:slug/kind', (req, res) => {
+  try {
+    const drawer = setDrawerKind(req.params.slug, String((req.body as { kind?: unknown })?.kind ?? ''));
+    res.json({ success: true, drawer });
+  } catch (error) {
+    if (error instanceof ImageGenError) { res.status(400).json({ error: error.message }); return; }
+    console.error('[studio] drawer kind error:', error);
+    res.status(500).json({ error: 'Failed to set drawer kind' });
   }
 });
 
@@ -838,7 +872,7 @@ function cleanRefPicks(raw: unknown): Record<string, string[]> | undefined {
 
 router.post('/studio/generate', async (req, res) => {
   try {
-    const { prompt, sourcePrompt, styleId, subjects, size, customWidth, customHeight, threadId, messageId, async: useAsync, backend: reqBackend, codexModel, openartModel, openartMedia, openartSettings, sketchIds, refPicks } = req.body as {
+    const { prompt, sourcePrompt, styleId, subjects, size, customWidth, customHeight, threadId, messageId, async: useAsync, backend: reqBackend, codexModel, openartModel, openartMedia, openartSettings, sketchIds, sketchKinds, refPicks } = req.body as {
       prompt?: string;
       sourcePrompt?: string;
       styleId?: string;
@@ -852,6 +886,7 @@ router.post('/studio/generate', async (req, res) => {
       backend?: string;
       codexModel?: string;
       sketchIds?: unknown;
+      sketchKinds?: unknown;
       openartModel?: string;
       openartMedia?: 'image' | 'video';
       openartSettings?: Record<string, unknown>;
@@ -873,12 +908,13 @@ router.post('/studio/generate', async (req, res) => {
     // than being mislabeled as a partial cast.
     const generatedCast = deriveGalleryCast({ referenceDrawers }).cast;
     const cleanPicks = cleanRefPicks(refPicks);
+    const extras = extraRefsWithKinds(sketchIds, sketchKinds);
 
     // Async mode: return job ID immediately
     if (useAsync !== false) {
       const metadata = { threadId, messageId, prompt, sourcePrompt: cleanSourcePrompt, styleId: cleanStyleId, size, customWidth, customHeight, referenceDrawers, generatedCast };
       const jobId = startGenerateJob(
-        { prompt, sourcePrompt: cleanSourcePrompt, styleId: cleanStyleId, subjects: referenceDrawers, size, customWidth, customHeight, backend: reqBackend, codexModel, openartModel, openartMedia, openartSettings, extraRefs: sketchPaths(sketchIds), refPicks: cleanPicks },
+        { prompt, sourcePrompt: cleanSourcePrompt, styleId: cleanStyleId, subjects: referenceDrawers, size, customWidth, customHeight, backend: reqBackend, codexModel, openartModel, openartMedia, openartSettings, extraRefs: extras.paths, extraKinds: extras.kinds, refPicks: cleanPicks },
         async (result) => {
           const { width, height } = dimensionsFor(metadata.size, metadata.customWidth, metadata.customHeight);
           await recordGalleryMeta(result.filename, {
@@ -907,7 +943,7 @@ router.post('/studio/generate', async (req, res) => {
     }
 
     // Sync mode (legacy, for local/LAN use where timeout isn't an issue)
-    const result = await generateImage({ prompt, sourcePrompt: cleanSourcePrompt, styleId: cleanStyleId, subjects: referenceDrawers, size, customWidth, customHeight, backend: reqBackend, codexModel, openartModel, openartMedia, openartSettings, extraRefs: sketchPaths(sketchIds), refPicks: cleanPicks });
+    const result = await generateImage({ prompt, sourcePrompt: cleanSourcePrompt, styleId: cleanStyleId, subjects: referenceDrawers, size, customWidth, customHeight, backend: reqBackend, codexModel, openartModel, openartMedia, openartSettings, extraRefs: extras.paths, extraKinds: extras.kinds, refPicks: cleanPicks });
     const { width, height } = dimensionsFor(size, customWidth, customHeight);
 
     // Always record gallery meta with prompt

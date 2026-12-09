@@ -6,7 +6,8 @@ import { motion, AnimatePresence } from 'motion/react';
 import { Sparkles, Loader2, Plus, X, User, Palette, Wand2, Compass, Dices, Images } from 'lucide-react';
 import { RefPickSheet } from './RefPickSheet';
 import { cn, withAlpha } from '../../lib/utils';
-import type { Backend, GenerationControlsProps } from './types';
+import { ONE_OFF_KIND_NAMES, type Backend, type OneOffKind, type GenerationControlsProps } from './types';
+import { ImageLightbox } from '../ImageLightbox';
 import { ACCENT_TEXT_COLOR_BY_THEME, CODEX_MODELS, PROMPT_STYLES, PROMPT_DIRECTIVES, SIZE_PRESETS, MIN_DIMENSION, MAX_DIMENSION, clampDimension } from './constants';
 import { MashupSheet } from './mashup/MashupSheet';
 import { StudioModelPicker } from './StudioModelPicker';
@@ -74,10 +75,14 @@ export function GenerationControls({
   enhancing, handleEnhance,
   error,
   painter,
+  oneOffs, canGenerate, addingOneOff, addOneOff, setOneOffKind, removeOneOff,
 }: GenerationControlsProps) {
   const selectedStatus = backendStatus.find((s) => s.key === backend);
   const [showMashup, setShowMashup] = useState(false);
   const [pickingFor, setPickingFor] = useState<string | null>(null);
+  // Tap a picture for this one to see it big.
+  const [bigOneOff, setBigOneOff] = useState<string | null>(null);
+  const editAt = oneOffs.findIndex((o) => o.kind === 'edit');
   // With OpenArt, only the shapes the picked model paints; Codex
   // takes any of them and a size of your own.
   const shapes = painter.ratios?.length
@@ -250,6 +255,50 @@ export function GenerationControls({
         </div>
       )}
 
+      {/* Pictures for this one only,
+          up to three, each with what it is for. They never go into a drawer, and they stay for the next picture until
+          you take them off. An Inspo one is the photo being recreated, with the people swapped in. */}
+      {(backend === 'codex' || backend === 'openart') && (
+        <div>
+          <div className="mb-1.5 flex items-center justify-between">
+            <label className={cn('text-xs font-medium uppercase tracking-wide', colors.textMuted)}>Pictures for this one</label>
+            {oneOffs.length < 3 && (
+              <>
+                <input id="studio-one-off-picture" type="file" accept="image/*" multiple className="hidden"
+                  onChange={async (e) => { const files = Array.from(e.target.files ?? []).slice(0, 3 - oneOffs.length); e.target.value = ''; for (const f of files) await addOneOff(f); }} />
+                <label htmlFor="studio-one-off-picture" className={cn('flex min-h-9 cursor-pointer items-center gap-1 rounded-lg px-2 text-xs', colors.textMuted, addingOneOff && 'pointer-events-none opacity-50')}>
+                  {addingOneOff ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Plus className="h-3.5 w-3.5" />} Add picture
+                </label>
+              </>
+            )}
+          </div>
+          {oneOffs.length > 0 && (
+            <div className="space-y-2">
+              {oneOffs.map((o, i) => (
+                <div key={o.id} className={cn('flex items-start gap-2 rounded-[var(--shape-control)] border p-2', colors.panelBorder)}>
+                  <button type="button" onClick={() => setBigOneOff(o.preview)} aria-label={`See picture ${i + 1} bigger`} className="shrink-0">
+                    <img src={o.preview} alt={`Picture ${i + 1}`} className="h-14 w-14 rounded-md object-cover" />
+                  </button>
+                  <div className="min-w-0 flex-1">
+                    <div className={cn('mb-1 text-xs', colors.textMain)}>Picture {i + 1}</div>
+                    <div className="flex flex-wrap gap-1" role="group" aria-label={`What picture ${i + 1} is`}>
+                      {(Object.keys(ONE_OFF_KIND_NAMES) as OneOffKind[]).map((k) => (
+                        <button key={k} type="button" onClick={() => setOneOffKind(o.id, k)} aria-pressed={o.kind === k}
+                          className={cn('rounded-[var(--shape-chip)] border px-2 py-0.5 text-[11px]', o.kind === k ? 'border-transparent' : cn(colors.panelBorder, colors.textMuted))}
+                          style={o.kind === k ? { background: 'var(--aerie-selected-fill)', color: 'var(--aerie-on-accent)' } : undefined}>
+                          {ONE_OFF_KIND_NAMES[k]}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                  <button type="button" onClick={() => removeOneOff(o.id)} className={cn('rounded-full p-1', colors.textMuted)} aria-label={`Remove picture ${i + 1}`}><X className="h-4 w-4" /></button>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+      )}
+
       {/* Reference Subjects (Codex/OpenArt) */}
       {(backend === 'codex' || backend === 'openart') && drawers.length > 0 && (
         <div>
@@ -408,17 +457,20 @@ export function GenerationControls({
           id="aerie-studio-prompt"
           value={prompt}
           onChange={(e) => setPrompt(e.target.value)}
-          placeholder="Describe what you want to create..."
-          rows={3}
-          className={cn("w-full px-3 py-2 rounded-lg border text-sm resize-none", colors.panelBg, colors.panelBorder, colors.textMain, "placeholder:opacity-50 focus:outline-none focus:ring-2")}
-          style={{ '--tw-ring-color': colors.accent } as CSSProperties}
+          placeholder={editAt >= 0 ? `What should change in Picture ${editAt + 1}? Everything else stays as it is.` : 'Describe what you want to create...'}
+          rows={8}
+          className={cn("w-full px-3 py-2 rounded-lg border text-sm resize-y overflow-y-auto", colors.panelBg, colors.panelBorder, colors.textMain, "placeholder:opacity-50 focus:outline-none focus:ring-2")}
+          // Prompts can run a thousand characters and more, so the box grows
+          // with what is in it (field-sizing) between a floor and most of the
+          // screen, and can still be dragged taller by hand.
+          style={{ '--tw-ring-color': colors.accent, fieldSizing: 'content', minHeight: '10rem', maxHeight: '60vh' } as CSSProperties}
         />
       </div>
 
       {/* Generate */}
       <button
         onClick={handleGenerate}
-        disabled={!prompt.trim()}
+        disabled={!canGenerate}
         className={cn("w-full py-3 rounded-xl font-semibold text-sm transition-all disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2")}
         style={{ background: 'var(--aerie-selected-fill)', color: 'var(--aerie-on-accent)' }}
       >
@@ -435,10 +487,14 @@ export function GenerationControls({
           onClose={() => setPickingFor(null)}
         />
       )}
+      {bigOneOff && <ImageLightbox src={bigOneOff} onClose={() => setBigOneOff(null)} />}
       {showMashup && (
         <MashupSheet
           colors={colors}
-          people={selectedSubjects.length}
+          subjects={[
+            ...selectedSubjects.map((slug) => { const d = drawers.find((x) => x.slug === slug); return { slug, label: d?.label ?? slug, kind: d?.kind }; }),
+            ...oneOffs.map((o, i) => ({ slug: o.id, label: `Picture ${i + 1}`, kind: o.kind })).filter((o): o is { slug: string; label: string; kind: Exclude<OneOffKind, 'edit'> } => o.kind !== 'edit'),
+          ]}
           style={selectedStyle ? PROMPT_STYLES.find((x) => x.name === selectedStyle)?.style : undefined}
           onUse={(text) => setPrompt(text)}
           onClose={() => setShowMashup(false)}

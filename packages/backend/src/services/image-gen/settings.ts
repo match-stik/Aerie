@@ -15,7 +15,14 @@ export const IMAGE_GEN_ENGINE = 'image-gen';
 
 export type Subject = string;
 
-export interface Drawer { slug: string; label: string; isDefault: boolean; emoji?: string; }
+/**
+ * What a drawer's pictures are for.
+ * A person is matched face for face; the rest are told to the painter as what they are, so a cat is never made a
+ * person and a mood picture never lends its people.
+ */
+export type DrawerKind = 'person' | 'pet' | 'object' | 'place' | 'inspo' | 'style';
+export const DRAWER_KINDS: DrawerKind[] = ['person', 'pet', 'object', 'place', 'inspo', 'style'];
+export interface Drawer { slug: string; label: string; isDefault: boolean; emoji?: string; kind: DrawerKind; }
 
 /**
  * Drawers used to be a hardcoded list of this house's four people, which meant

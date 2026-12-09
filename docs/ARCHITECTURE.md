@@ -275,6 +275,7 @@ Voice:
 - `services/ws/handlers/voice-handlers.ts` owns the WebSocket recording and streamed-audio protocol.
 - `services/tts-text.ts`, `voice-speaker-split.ts`, and `voice-transcript-guard.ts` normalize text, split speakers, and reject suspect transcripts.
 - `services/elevenlabs-usage.ts` tracks voice-provider usage.
+- `services/voice-file.ts` turns a whole attached recording into small mono speech for the transcriber and tidies what comes back; `POST /api/voice/transcribe-file` is its door.
 
 Image generation:
 

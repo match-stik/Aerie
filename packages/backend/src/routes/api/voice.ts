@@ -1,6 +1,8 @@
 // Copyright 2026 Aerie Systems. Licensed under the Apache License 2.0. Porting code from here? Keep this line, and credit Aerie in your NOTICE file for this and anything ported before.
 import { Router } from 'express';
 import type { VoiceService } from '../../services/voice.js';
+import { getFile } from '../../services/files.js';
+import { speechAudioFrom, cleanFileTranscript } from '../../services/voice-file.js';
 
 const router = Router();
 
@@ -116,6 +118,24 @@ router.post('/voice/refresh', (req, res) => {
   }
   voiceService.refresh();
   res.json({ success: true, ...voiceService.describe() });
+});
+
+// A whole recording attached, written out in one go.
+// Body { fileId } of something already uploaded to /api/files; answers { text }.
+router.post('/voice/transcribe-file', async (req, res) => {
+  const voiceService = req.app.locals.voiceService as VoiceService | undefined;
+  if (!voiceService) { res.status(500).json({ error: 'Voice is not set up in this house.' }); return; }
+  const fileId = typeof req.body?.fileId === 'string' ? req.body.fileId : '';
+  const file = fileId ? getFile(fileId) : null;
+  if (!file || !file.mimeType.startsWith('audio/')) { res.status(404).json({ error: 'That recording is not in the house.' }); return; }
+  try {
+    const { audio, mimeType } = await speechAudioFrom(file.path, file.mimeType);
+    const text = cleanFileTranscript(await voiceService.transcribe(audio, mimeType));
+    res.json({ text });
+  } catch (err) {
+    console.error('[voice] transcribing a recording failed:', err);
+    res.status(502).json({ error: 'The recording could not be written out just now.' });
+  }
 });
 
 export default router;

@@ -1,7 +1,7 @@
 // Copyright 2026 Aerie Systems. Licensed under the Apache License 2.0. Porting code from here? Keep this line, and credit Aerie in your NOTICE file for this and anything ported before.
 import { oneRoomThreadId } from './discord/room-thread.js';
 import * as cron from 'node-cron';
-import { parseBellOwners, sameBellBlock, ringBellInTurn, MAX_BELL_RECALLS } from './bell-owners.js';
+import { parseBellOwners, sameBellBlock, ringBellInTurn, MAX_BELL_RECALLS, bellOwnerLine } from './bell-owners.js';
 import { bellStatus, statusHoldKey, statusHoldOf, statusWordKey, statusWordOf } from './bell-status.js';
 import { laneSwitchBefore, laneSwitchAfter, ringsOnceInSharedLane, sharedRingWakeCompanion, BELLS_SPLIT_LANES_KEY, LANES_BY_BELL_KEY } from './bell-lanes.js';
 import { ensureCompanionLanes } from './heartbeat/lane-keeper.js';
@@ -973,7 +973,7 @@ export class Orchestrator {
       // there and that head answers for all of them (bell-lanes.ts).
       if (ringsOnceInSharedLane({ multiLane: getAerieConfig().agent.multi_lane === true, owners: owners.length })) {
         olog(`${wakeType}: ${owners.map((o) => o.slug).join(', ')} share one head tonight, ringing once`);
-        const response = await this.agent.processAutonomous(thread.id, fullPrompt + conversationNotice + letterNotice, sharedRingWakeCompanion());
+        const response = await this.agent.processAutonomous(thread.id, fullPrompt + conversationNotice + letterNotice + bellOwnerLine(owners), sharedRingWakeCompanion());
         if (response.trim() === QUEUE_TIMEOUT_MESSAGE) {
           olog(`TIMEOUT: ${wakeType} waited out its queue window and was dropped`);
         } else if (response.trim()) {
@@ -1013,7 +1013,7 @@ export class Orchestrator {
 
       const bellOwner = owners[0] ?? null;
       if (bellOwner) olog(`${wakeType}: ringing in ${bellOwner.slug}'s own lane`);
-      const response = await this.agent.processAutonomous(thread.id, fullPrompt + conversationNotice + letterNotice, bellOwner?.id);
+      const response = await this.agent.processAutonomous(thread.id, fullPrompt + conversationNotice + letterNotice + bellOwnerLine(owners), bellOwner?.id);
 
       if (response.trim() === QUEUE_TIMEOUT_MESSAGE) {
         olog(`TIMEOUT: ${wakeType} waited out its queue window and was dropped`);

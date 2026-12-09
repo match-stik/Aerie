@@ -7,7 +7,7 @@ import { join, extname } from 'path';
 import { homedir } from 'os';
 import { codexHold, codexHoldMessage, holdCodex, holdFromText, CODEX_DEFAULT_HOLD_MS } from '../codex-breaker.js';
 import { GALLERY_DIR, IMAGE_EXTS, codexBin, codexHome, getImageGenSettings } from './settings.js';
-import { DEFAULT_CODEX_IMAGE_MODEL, GenerateInput, GenerateResult, ImageGenError, newGalleryName, referencePreamble, resolveLabelledRefs, resolveSize, subjectBuildNotes } from './common.js';
+import { DEFAULT_CODEX_IMAGE_MODEL, GenerateInput, GenerateResult, ImageGenError, newGalleryName, referencePreamble, resolveLabelledRefs, resolveSize, subjectBuildNotes, oneOffKindNotes } from './common.js';
 import { onRunningJobCancel } from './cancel.js';
 import { openSync, readSync, closeSync } from 'fs';
 
@@ -89,7 +89,7 @@ export async function generateViaCodex(input: GenerateInput): Promise<GenerateRe
   // Each attachment is named in the order it is sent (referencePreamble).
   // Without this the renderer gets N unnamed faces and a prompt full of
   // names, and pairs them by guess.
-  const preamble = referencePreamble(labelled.map((r) => r.label), input.subjects, subjectBuildNotes(input.subjects));
+  const preamble = referencePreamble(labelled.map((r) => r.label), input.subjects, [subjectBuildNotes(input.subjects), oneOffKindNotes(input.extraRefs, input.extraKinds)].filter(Boolean).join('\n'));
 
   const instruction =
     `Generate ONE image with your built-in image_gen tool.${sizeGuidance ? ' ' + sizeGuidance : ''}${qualityLine ? ' ' + qualityLine : ''}\n` +

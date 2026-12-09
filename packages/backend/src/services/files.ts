@@ -12,9 +12,11 @@ const ALLOWED_TYPES: Record<string, string> = {
   'image/jpeg': '.jpg', 'image/png': '.png', 'image/gif': '.gif', 'image/webp': '.webp',
   'audio/mpeg': '.mp3', 'audio/wav': '.wav', 'audio/ogg': '.ogg', 'audio/webm': '.webm',
   'audio/mp4': '.m4a', 'audio/x-m4a': '.m4a',
-  // Films. A film used to come through as a zip because this list had no
-  // video in it. mp4 only: every film we make is mp4, and a .webm is already
-  // claimed by audio just above.
+  // Phone recorder files. Android's recorders save these.
+  'audio/aac': '.aac', 'audio/amr': '.amr', 'audio/3gpp': '.3gp', 'audio/flac': '.flac',
+  // Films. The paper films came through as zips because
+  // this list had no video in it. mp4 only: every film we make is mp4, and a
+  // .webm is already claimed by audio just above.
   'video/mp4': '.mp4',
   'application/pdf': '.pdf', 'text/plain': '.txt', 'text/markdown': '.md',
   'text/csv': '.csv', 'application/json': '.json',
@@ -30,6 +32,7 @@ const EXT_TO_MIME: Record<string, string> = {
   '.png': 'image/png', '.gif': 'image/gif', '.webp': 'image/webp',
   '.mp3': 'audio/mpeg', '.wav': 'audio/wav', '.ogg': 'audio/ogg',
   '.m4a': 'audio/mp4', '.webm': 'audio/webm',
+  '.aac': 'audio/aac', '.amr': 'audio/amr', '.3gp': 'audio/3gpp', '.flac': 'audio/flac',
   '.mp4': 'video/mp4',
   '.pdf': 'application/pdf', '.txt': 'text/plain',
   '.md': 'text/markdown', '.csv': 'text/csv', '.json': 'application/json',

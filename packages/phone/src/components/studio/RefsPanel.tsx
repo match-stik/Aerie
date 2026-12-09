@@ -3,7 +3,7 @@ import { useId, useRef, useState } from 'react';
 import { Upload, Trash2, Loader2, Plus, X } from 'lucide-react';
 import { cn } from '../../lib/utils';
 import { refThumbSrc } from '../../lib/thumb';
-import type { RefsPanelProps } from './types';
+import { DRAWER_KIND_NAMES, type DrawerKind, type RefsPanelProps } from './types';
 import { ACCENT_TEXT_COLOR_BY_THEME } from './constants';
 import { askConfirm } from '../../lib/ask-confirm';
 
@@ -16,6 +16,7 @@ export function RefsPanel({
   handleRefFileChange,
   deleteRefImage,
   deleteDrawer,
+  setDrawerKind,
   newDrawerName,
   setNewDrawerName,
   createDrawer,
@@ -122,6 +123,26 @@ export function RefsPanel({
                   </button>
                 )}
               </div>
+            </div>
+
+            {/* What this drawer's pictures are for: a person is matched face for face, a pet never
+                counts as a person, and the painter is told what an object, a place, an inspo picture or a style is for. */}
+            <div className="mb-3 flex flex-wrap items-center gap-1.5" role="group" aria-label={`What ${drawer.label} is`}>
+              {(Object.keys(DRAWER_KIND_NAMES) as DrawerKind[]).map((k) => {
+                const on = (drawer.kind ?? 'person') === k;
+                return (
+                  <button
+                    key={k}
+                    type="button"
+                    onClick={() => { if (!on) void setDrawerKind(drawer.slug, k); }}
+                    aria-pressed={on}
+                    className={cn('min-h-8 rounded-[var(--shape-chip)] border px-2.5 text-xs', on ? 'border-transparent' : cn(colors.panelBorder, colors.textMuted))}
+                    style={on ? { background: 'var(--aerie-selected-fill)', color: 'var(--aerie-on-accent)' } : undefined}
+                  >
+                    {DRAWER_KIND_NAMES[k]}
+                  </button>
+                );
+              })}
             </div>
 
             {drawer.refs.length > 0 ? (

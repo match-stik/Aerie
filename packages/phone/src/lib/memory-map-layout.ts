@@ -5,7 +5,7 @@ import type { LightLook } from './memory-light-volume';
 
 // Each word capitalised,
 // and the spiral named for what it became.
-export const MAP_LOOKS = { relief: 'Relief Atlas', threads: 'Woven Threads', spiral: 'Spiral Galaxy', globe: 'Constellation', lightGlobe: 'Light Globe', lightBrain: 'Light Brain' } as const;
+export const MAP_LOOKS = { relief: 'Relief Atlas', threads: 'Woven Threads', spiral: 'Spiral Galaxy', globe: 'Star Map', lightGlobe: 'Light Globe', lightBrain: 'Light Brain' } as const;
 /** The looks drawn flat on a page. The Relief atlas is terrain on the table (memory-terrain.ts) and
  *  the Time spiral is a galaxy on the same table (memory-galaxy.ts). */
 export type Study = Exclude<keyof typeof MAP_LOOKS, 'globe' | 'relief' | 'spiral' | LightLook>;

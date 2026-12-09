@@ -67,7 +67,10 @@ they go before they speak.
 **The typing bar** sends words, pictures, files and voice notes. Type `/` for
 commands, `:` for emoji and `::` for stickers. Both pickers filter as you type
 and work mid-sentence. Tap a picture you've attached to see it full size before
-you send it. While a reply is being written, the button becomes **Stop
+you send it. The file button takes a whole voice recording too, and the
+recording button beside it records one right there (tap to start, tap to stop);
+either way the house writes it out in one go and keeps the recording. While a
+reply is being written, the button becomes **Stop
 generating**. If something didn't send, it says **Didn't send** with **Try
 again**.
 
@@ -293,6 +296,13 @@ look and the rest), following rules that keep the pieces from fighting each
 other. **Roll** again, roll one line on its own, or lock the lines you like so
 only the rest change. **Use the words** sends the bare list to the prompt box;
 **Write it up** has the wand turn it into a written prompt first.
+
+**Pictures for this one** adds up to three pictures for a single generation, each
+marked for what it is: a person, a pet, an object, a place, a style, **Inspo** (a
+photo to recreate, with your chosen people swapped in) or **Edit** (a picture kept
+as it is and changed only where your words say). Tap one to see it big. They never
+go into a drawer, and they stay for the next picture until you take them off. Each
+reference drawer has a kind too, set under **References**.
 
 **Gallery** is everything made. Sort into **People** and project folders,
 **Use prompt** or **Reuse setup** to make another like it, **Download** or

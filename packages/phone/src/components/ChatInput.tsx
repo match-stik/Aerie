@@ -1,7 +1,7 @@
 // Copyright 2026 Aerie Systems. Licensed under the Apache License 2.0. Porting code from here? Keep this line, and credit Aerie in your NOTICE file for this and anything ported before.
 import { createPortal } from 'react-dom';
 import React, { useState, useRef, useEffect, useMemo, useCallback } from 'react';
-import { Sticker, Film, Camera, ImagePlus, Mic, PhoneCall, Square, X, FileText, Smile, Loader2, ChevronDown, RotateCw } from 'lucide-react';
+import { Sticker, Film, Camera, ImagePlus, Mic, PhoneCall, Square, X, FileText, Smile, Loader2, ChevronDown, RotateCw, AudioLines } from 'lucide-react';
 import { getSendIcon } from '../lib/sendIcons';
 import { GifPicker } from './GifPicker';
 import { EmojiPicker } from './EmojiPicker';
@@ -62,6 +62,8 @@ interface DocumentAttachment {
   id: string;
   name: string;
   data: string;
+  /** A recording still being written out by the house; it cannot be sent until it is. */
+  pending?: boolean;
 }
 
 function newId(): string {
@@ -483,6 +485,10 @@ export function ChatInput({ onSend, onError, giphyApiKey, disabled, themeConfig,
     // [FILE:name]:<content>. MessageBubble strips these blocks out of the
     // visible bubble (just shows a file card) but the agent sees them in
     // the prompt — same shape as the old phone worker.
+    if (documents.some((d) => d.pending)) {
+      onError?.('Still writing out your recording, give it a moment.');
+      return;
+    }
     if (documents.length > 0) {
       const docBlocks = documents.map((d) => `[FILE:${d.name}]:\n${d.data}`).join('\n\n');
       finalContent = finalContent ? `${finalContent}\n\n${docBlocks}` : docBlocks;
@@ -625,6 +631,7 @@ export function ChatInput({ onSend, onError, giphyApiKey, disabled, themeConfig,
     }
 
     for (const file of files.slice(0, room)) {
+      if (isRecordingFile(file)) { void addRecording(file); continue; }
       try {
         const text = await readDocument(file);
         setDocuments((prev) => [...prev, { id: newId(), name: file.name, data: text }]);
@@ -634,6 +641,85 @@ export function ChatInput({ onSend, onError, giphyApiKey, disabled, themeConfig,
       }
     }
   };
+
+  // A whole recording from the phone, written out by the house in one go. It rides like a document: the
+  // words go in the message and the recording stays in the house's files for us to open.
+  const isRecordingFile = (file: File) => file.type.startsWith('audio/') || /\.(m4a|mp3|wav|ogg|aac|amr|3gp|flac|webm)$/i.test(file.name);
+  const addRecording = async (file: File) => {
+    const id = newId();
+    setDocuments((prev) => [...prev, { id, name: `${file.name} (writing it out...)`, data: '', pending: true }]);
+    try {
+      const form = new FormData();
+      form.append('file', file);
+      const up = await apiFetch('/api/files', { method: 'POST', body: form });
+      if (!up.ok) throw new Error(`The recording did not upload (${up.status}).`);
+      const meta = await up.json();
+      const res = await apiFetch('/api/voice/transcribe-file', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ fileId: meta.fileId }),
+      }).catch(() => null);
+      const body = res ? await res.json().catch(() => ({})) : {};
+      if (!res || !res.ok || typeof body?.text !== 'string') {
+        // The recording is safe in the house even when it cannot be written out here (an older backend, a
+        // transcriber outage), so it still goes, and we write it out on our side.
+        setDocuments((prev) => prev.map((d) => (d.id === id
+          ? { id, name: `Voice note - ${file.name}`, data: `[A recording the house could not write out yet. The recording itself: /api/files/${meta.fileId}]` }
+          : d)));
+        onError?.('Your recording is saved and will send; your companions will write it out on their side.');
+        return;
+      }
+      const text = String(body.text || '').trim() || '(the house heard no words in it)';
+      setDocuments((prev) => prev.map((d) => (d.id === id
+        ? { id, name: `Voice note - ${file.name}`, data: `[A recording, written out by the house. The recording itself: /api/files/${meta.fileId}]\n\n${text}` }
+        : d)));
+    } catch (err) {
+      setDocuments((prev) => prev.filter((d) => d.id !== id));
+      onError?.(err instanceof Error ? err.message : 'The recording could not be written out.');
+    }
+  };
+
+  // Record a voice note right here. Tap to start, tap to
+  // stop; nothing listens for a pause, so a ramble runs as long as you do. It goes through the same
+  // write-it-all-out door as an attached recording.
+  const [noteRecording, setNoteRecording] = useState<{ startedAt: number } | null>(null);
+  const [noteTick, setNoteTick] = useState(0);
+  const noteRecorderRef = useRef<MediaRecorder | null>(null);
+  useEffect(() => {
+    if (!noteRecording) return;
+    const t = window.setInterval(() => setNoteTick((n) => n + 1), 1000);
+    return () => window.clearInterval(t);
+  }, [noteRecording]);
+  const toggleVoiceNote = async () => {
+    const live = noteRecorderRef.current;
+    if (live) { live.stop(); return; }
+    if (documents.length >= MAX_DOCS) { onError?.(`You can attach up to ${MAX_DOCS} documents.`); return; }
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      const type = ['audio/webm;codecs=opus', 'audio/webm', 'audio/mp4', 'audio/ogg'].find((t) => MediaRecorder.isTypeSupported?.(t)) || '';
+      const rec = type ? new MediaRecorder(stream, { mimeType: type }) : new MediaRecorder(stream);
+      const chunks: Blob[] = [];
+      rec.ondataavailable = (e) => { if (e.data.size > 0) chunks.push(e.data); };
+      rec.onstop = () => {
+        stream.getTracks().forEach((t) => t.stop());
+        noteRecorderRef.current = null;
+        setNoteRecording(null);
+        const mime = (rec.mimeType || type || 'audio/webm').split(';')[0];
+        const ext = mime.includes('mp4') ? 'm4a' : mime.includes('ogg') ? 'ogg' : 'webm';
+        const blob = new Blob(chunks, { type: mime });
+        if (blob.size < 2000) { onError?.('That recording came out empty.'); return; }
+        const stamp = new Date().toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }).replace(/[^0-9a-zA-Z]+/g, '-');
+        void addRecording(new File([blob], `voice-note-${stamp}.${ext}`, { type: mime }));
+      };
+      rec.start(1000);
+      noteRecorderRef.current = rec;
+      setNoteTick(0);
+      setNoteRecording({ startedAt: Date.now() });
+    } catch (err) {
+      onError?.(err instanceof Error && err.name === 'NotAllowedError' ? 'The house needs the microphone to record.' : 'Recording could not start.');
+    }
+  };
+  useEffect(() => () => { noteRecorderRef.current?.stop(); }, []);
+  const noteElapsed = noteRecording ? Math.floor((Date.now() - noteRecording.startedAt) / 1000) : 0;
+  void noteTick;
 
   const removeDocument = (id: string) => {
     setDocuments((prev) => prev.filter((d) => d.id !== id));
@@ -1002,7 +1088,7 @@ export function ChatInput({ onSend, onError, giphyApiKey, disabled, themeConfig,
         type="file"
         id="file-text-input"
         name="file-text-input"
-        accept=".txt,.md,.csv,.json,.log,.pdf"
+        accept=".txt,.md,.csv,.json,.log,.pdf,audio/*,.m4a,.mp3,.wav,.ogg,.aac,.amr,.3gp,.flac"
         multiple
         ref={fileInputRef}
         onChange={handleFileTextChange}
@@ -1136,9 +1222,22 @@ export function ChatInput({ onSend, onError, giphyApiKey, disabled, themeConfig,
             className={cn("flex-shrink-0 p-2 rounded-full transition-all duration-300 disabled:opacity-50", colors.textMuted, "hover:bg-white/5")}
             onMouseEnter={(e) => e.currentTarget.style.color = colors.accentInk}
             onMouseLeave={(e) => e.currentTarget.style.color = ''}
-            title="Upload documents"
+            title="Upload documents or a recording"
           >
             <FileText size={18} strokeWidth={1.5} />
+          </button>
+
+          <button
+            onClick={toggleVoiceNote}
+            disabled={disabled && !noteRecording}
+            className={cn("flex-shrink-0 rounded-full transition-all duration-300 disabled:opacity-50", noteRecording ? "px-2.5 py-1.5 text-xs font-semibold flex items-center gap-1.5" : cn("p-2", colors.textMuted, "hover:bg-white/5"))}
+            style={noteRecording ? { background: 'var(--aerie-selected-fill)', color: 'var(--aerie-on-accent)' } : undefined}
+            title={noteRecording ? 'Stop recording' : 'Record a voice note'}
+            aria-label={noteRecording ? 'Stop recording' : 'Record a voice note'}
+          >
+            {noteRecording
+              ? <><Square size={12} fill="currentColor" />{`${Math.floor(noteElapsed / 60)}:${String(noteElapsed % 60).padStart(2, '0')}`}</>
+              : <AudioLines size={18} strokeWidth={1.5} />}
           </button>
 
           <button
@@ -1296,8 +1395,8 @@ export function ChatInput({ onSend, onError, giphyApiKey, disabled, themeConfig,
               )}
               // What they type follows the same rule as the bubbles (theirs, Oct
               // 13 2026). The bubbles write in the theme's ink tinted toward its
-              // accent (Nov 9 2026), so the box takes that ink too, fitted to
-              // the box (Nov 29 2026: it had stayed the untinted text).
+              // accent, so the box takes that ink too, fitted to
+              // the box.
               style={{ caretColor: colors.accent, color: 'var(--aerie-composer-ink, var(--aerie-text))' }}
               rows={1}
               disabled={disabled}

@@ -702,10 +702,13 @@ export class InteractiveCliRuntime implements AgentRuntime {
     for (let i = 0; i < hits.length; i++) {
       const bodyEnd = i + 1 < hits.length ? hits[i + 1].start : content.length;
       const body = content.slice(hits[i].headerEnd, bodyEnd);
-      if (body.length <= keep + 200) {
+      // A voice note is their person talking, not a document to skim, so
+      // its words come through whole up to a generous cap; anything else keeps the old clamp.
+      const limit = /^\[FILE:Voice note - /.test(hits[i].header) ? 40_000 : keep;
+      if (body.length <= limit + 200) {
         out += content.slice(hits[i].start, bodyEnd);
       } else {
-        out += hits[i].header + body.slice(0, keep) +
+        out += hits[i].header + body.slice(0, limit) +
           `\n[…file body truncated for the CLI lane — ${Math.round(body.length / 1024)}KB total; full content remains in the thread archive]\n`;
       }
     }

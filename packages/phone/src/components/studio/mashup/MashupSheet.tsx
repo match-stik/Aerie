@@ -4,14 +4,15 @@
 // so you can see which paints better.
 import React, { useEffect, useMemo, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { Dices, Lock, LockOpen, RefreshCw, X, Loader2, Wand2, Type, Shirt, UserCheck, Eraser, ArrowLeft, Search, Plus } from 'lucide-react';
+import { Dices, Lock, LockOpen, RefreshCw, X, Loader2, Wand2, Type, Shirt, UserCheck, Eraser, ArrowLeft, Search, Plus, PawPrint } from 'lucide-react';
 import { cn } from '../../../lib/utils';
 import { apiFetch } from '../../../aerie';
 import type { ThemeConfig } from '../../../lib/theme';
 import { rollMashup, rerollSlot, mashupWords, words, groupWords, mashupPeople, optionsFor, chooseOption, countId, ROLL_ORDER, type Mashup } from './roll';
 import type { MashupSlot } from './library';
 import { OWN_GROUP, lineId, type OwnLines } from './lines';
-import { readLocalLines, fetchHouseLines, saveLines } from './house-lines';
+import { readLocalLines, fetchHouseStore, saveLines, readLocalAnimals, saveAnimals } from './house-lines';
+import { DRAWER_KIND_NAMES, type DrawerKind } from '../types';
 
 /** The last roll, locks and switches, kept so opening the sheet again shows the same scene instead of a new one
  * . */
@@ -53,17 +54,25 @@ const SLOT_NAMES: Record<MashupSlot, string> = {
   focus_target: 'Focus on',
 };
 
-export function MashupSheet({ colors, people, style, onUse, onClose }: {
+export function MashupSheet({ colors, subjects, style, onUse, onClose }: {
   colors: ThemeConfig['dark'];
-  /** How many people you have picked in the Studio, 0 for none. Who follows it every time the sheet opens; with nobody picked, the last Who stays. */
-  people: number;
+  /** Who you have picked in the Studio. Who follows the people among them every time the sheet opens; with nobody picked, the last Who
+   *  stays. The ones marked as not a person (a pet, a familiar) ride along as animals instead. */
+  subjects: Array<{ slug: string; label: string; kind?: DrawerKind }>;
   /** The picked Studio style, so a written prompt comes out in it. */
   style?: string;
   onUse: (text: string) => void;
   onClose: () => void;
 }) {
   const kept = useMemo(readKept, []);
-  const startCount = people > 0 ? people : (kept.people ?? 2);
+  const [animalSlugs, setAnimalSlugs] = useState<string[]>(readLocalAnimals);
+  // A drawer's own kind wins once the house knows kinds; before then, the paw marks on this sheet stand in for pets.
+  const kindOf = (s: { slug: string; kind?: DrawerKind }): DrawerKind => s.kind ?? (animalSlugs.includes(s.slug) ? 'pet' : 'person');
+  const kindsKnown = subjects.some((s) => s.kind !== undefined);
+  const ofKind = (k: DrawerKind) => subjects.filter((s) => kindOf(s) === k).map((s) => s.label);
+  const animals = subjects.filter((s) => kindOf(s) === 'pet');
+  const people = subjects.filter((s) => kindOf(s) === 'person').length;
+  const startCount = people > 0 ? people : (kept.people ?? (subjects.length ? 1 : 2));
   const [count, setCount] = useState<number>(startCount);
   const [every, setEvery] = useState(kept.every ?? false);
   const [newOutfits, setNewOutfits] = useState(kept.newOutfits ?? true);
@@ -78,7 +87,9 @@ export function MashupSheet({ colors, people, style, onUse, onClose }: {
   useEffect(() => { keep({ m, locked: [...locked], off: [...off], every, newOutfits, likeness, people: count }); }, [m, locked, off, every, newOutfits, likeness, count]);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const text = useMemo(() => mashupWords(m), [m]);
+  const animalNames = animals.map((a) => a.label);
+  const refsKey = subjects.map((s) => `${s.slug}:${kindOf(s)}`).join('|');
+  const text = useMemo(() => mashupWords(m, animalNames, { objects: ofKind('object'), places: ofKind('place'), inspo: ofKind('inspo'), styles: ofKind('style') }), [m, refsKey]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Who comes first; everything under it rolls again for the new count, top to bottom.
   const pickCount = (n: number) => { setCount(n); setM((prev) => rollMashup({ previous: prev, locked, off, people: n, every })); };
@@ -103,8 +114,11 @@ export function MashupSheet({ colors, people, style, onUse, onClose }: {
   const [lines, setLines] = useState<OwnLines>(readLocalLines);
   useEffect(() => {
     let live = true;
-    fetchHouseLines().then((house) => {
-      if (!live || !house) return;
+    fetchHouseStore().then((store) => {
+      if (!live || !store) return;
+      // The house's marks win once it has any, so the phone and the laptop agree on who is a person.
+      if (store.animals) { setAnimalSlugs(store.animals); void saveAnimals(store.animals); }
+      const house = store.lines;
       const local = readLocalLines();
       const merged: OwnLines = { ...house };
       for (const [slot, ids] of Object.entries(local) as Array<[MashupSlot, string[]]>) merged[slot] = [...new Set([...(house[slot] ?? []), ...ids])];
@@ -140,6 +154,14 @@ export function MashupSheet({ colors, people, style, onUse, onClose }: {
     setLocked((l) => new Set(l).add(slot));
     setPicking(null);
     setFind('');
+  };
+  // Mark a picked subject as not a person, or back; Who follows the people left.
+  const toggleAnimal = (slug: string) => {
+    const next = animalSlugs.includes(slug) ? animalSlugs.filter((x) => x !== slug) : [...animalSlugs, slug];
+    setAnimalSlugs(next);
+    void saveAnimals(next);
+    const n = Math.max(1, subjects.filter((s) => (s.kind ?? (next.includes(s.slug) ? 'pet' : 'person')) === 'person').length);
+    if (n !== count) pickCount(n);
   };
   const toggleLock = (slot: MashupSlot) => setLocked((l) => { const n = new Set(l); if (n.has(slot)) n.delete(slot); else n.add(slot); return n; });
   const dressed = (t: string) => {
@@ -200,6 +222,21 @@ export function MashupSheet({ colors, people, style, onUse, onClose }: {
             <span className={cn('mr-1 text-[10px] uppercase tracking-wide', colors.textMuted)}>Who</span>
             {[1, 2, 3, 4, 5, 6].map((n) => chip(count === n, () => pickCount(n), <span key={n}>{n === 6 ? '6+' : n}</span>, `${n === 6 ? '6 or more' : n} ${n === 1 ? 'person' : 'people'}`))}
           </div>
+          {subjects.length > 0 && (
+            <div className="flex flex-wrap items-center gap-1.5">
+              <span className={cn('mr-1 text-[10px] uppercase tracking-wide', colors.textMuted)}>Picked</span>
+              {kindsKnown
+                // The house knows each drawer's kind: show it; it is changed in the drawer itself, under References.
+                ? subjects.map((s) => (
+                    <span key={s.slug} className={cn('flex items-center gap-1 rounded-[var(--shape-chip)] border px-2.5 py-1.5 text-xs', colors.panelBorder, colors.textMuted)}>
+                      {kindOf(s) === 'pet' && <PawPrint size={12} />}{s.label}{kindOf(s) !== 'person' && <span className="opacity-70">· {DRAWER_KIND_NAMES[kindOf(s)].toLowerCase()}</span>}
+                    </span>
+                  ))
+                : subjects.map((s) => chip(animalSlugs.includes(s.slug), () => toggleAnimal(s.slug),
+                    <span key={s.slug} className="flex items-center gap-1">{animalSlugs.includes(s.slug) && <PawPrint size={12} />}{s.label}</span>,
+                    animalSlugs.includes(s.slug) ? `${s.label} is in the picture as an animal; tap if they're a person` : `Tap if ${s.label} isn't a person`))}
+            </div>
+          )}
           <div className="flex flex-wrap items-center gap-1.5">
             {chip(every, () => setEvery((v) => !v), <>Every line</>, 'Fill every line instead of leaving some out by the odds')}
             {chip(likeness, () => setLikeness((v) => !v), <><UserCheck size={13} /> Keep likeness</>, 'Tell the painter to keep faces true to the character references')}

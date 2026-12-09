@@ -4,7 +4,8 @@
 // (4.1, 4.2, 4.4, 4.5, 4.6, 4.12), and the soft matches leaned on by weight (4.3, 4.7, 4.9, 4.10, 4.11), so the
 // scene stays put and the rest feels chosen rather than chaotic. A locked slot keeps its pick through a reroll.
 import { MASHUP_LIBRARY, MASHUP_PROBABILITY, MASHUP_SLOTS, type MashupSlot } from './library';
-import { SOLO_TOUCH_GROUP, OWN_GROUP } from './lines';
+import { SOLO_TOUCH_GROUP, OWN_GROUP, BATH_PLACES, BATH_WEAR } from './lines';
+import { PLACE_OFFERS, GROUP_NEEDS, LINE_NEEDS } from './tags';
 
 export type Mashup = Partial<Record<MashupSlot, string>>;
 export type Rng = () => number;
@@ -125,7 +126,7 @@ const peopleOf = (m: Mashup): number => {
 // Place words. The file names a
 // handful of place-bound actions by hand; this reads the place words in every line, so a pose, an action, a light,
 // a prop or an outfit that names a place has to agree with Where.
-const OUTDOOR = /beach|shore|dock|field|forest|overlook|roadside|street|pool|pier|marina|orchard|vineyard|garden|meadow|dunes|waterfall|campfire|porch|road|lake|clearing|bridge|river|deck|sidewalk|crosswalk|alley|plaza|courtyard|archway|marquee|corner|meter|scaffold|steps|stop$|park|graffiti|exterior|canopy|carnival|fair|festival|crowd|outdoor|drive_in|amusement|queue|market|balcony|rooftop|fire_escape|backyard|patio|truck|parking_lot|gas_station|platform|boardwalk|walkway|car_wash|rest_area|ferry_deck|underpass|tunnel|snowy|cliff|desert|mountain|farm|sunflower|picnic|grassy|fireworks|neon_storefront|neighborhood|downtown/;
+const OUTDOOR = /beach|shore|dock|field|forest|overlook|roadside|street|pool|pier|marina|orchard|vineyard|garden|meadow|dunes|waterfall|campfire|porch|road|lake|clearing|bridge|river|deck|sidewalk|crosswalk|alley|plaza|courtyard|archway|marquee|street_corner|meter|scaffold|steps|stop$|park|graffiti|exterior|canopy|carnival|fair|festival|crowd|outdoor|drive_in|amusement|queue|market|balcony|rooftop|fire_escape|backyard|patio|truck|parking_lot|gas_station|platform|boardwalk|walkway|car_wash|rest_area|ferry_deck|underpass|tunnel|snowy|cliff|desert|mountain|farm|sunflower|picnic|grassy|fireworks|neon_storefront|neighborhood|downtown/;
 const isOutdoor = (scene: string) => OUTDOOR.test(scene);
 const PLACE_RULES: Array<[RegExp, RegExp]> = [
   [/field|grass|wildflower|meadow/, /field|meadow|grassy|picnic|orchard|garden|sunflower|vineyard|farm|clearing|park/],
@@ -134,9 +135,9 @@ const PLACE_RULES: Array<[RegExp, RegExp]> = [
   [/(^|_)bed(_|$)|pillow|blanket_fort|headboard|wake_up_together|tangled_on_bed|feet_touching_across_bed|back_to_back_on_bed|face_to_face_under_blanket|heads_on_same_pillow/, /bedroom|hotel_room|motel_room|studio_apartment|bed_edge/],
   [/kitchen|cook_|stir_pot|bake_|wash_dishes|fridge|oven|make_midnight_snack|clean_up_after_dinner/, /kitchen|studio_apartment/],
   [/couch|sofa|living_room/, /living_room|couch|studio_apartment|apartment_floor|sunroom/],
-  [/rearview|windshield|car_window|backseat|center_console|passenger_seat|dashboard|share_snacks_in_car|car_door/, /^(car_interior|parked_car|car_wash|car_trunk|taxi_backseat|rideshare_backseat)|parking|gas_station|road|drive_in|garage|rest_area|motel_exterior|motel_walkway|pull_off|street|corner|overlook|desert/],
-  [/side_mirror|car_hood|trunk|car_roof|run_to_car|running_to_car|headlights|taillight|pull_over|load_car|against_car|opposite_sides_of_car|in_car_one_outside/, /^(parked_car|car_wash|car_trunk)|parking|gas_station|road|drive_in|garage|rest_area|motel_exterior|motel_walkway|pull_off|street|corner|overlook|desert|crosswalk|alley/],
-  [/^(car|vintage_car|motorcycle|taxi)$/, /^(parked_car|car_wash|car_trunk|car_interior|taxi_backseat|rideshare_backseat)|parking|gas_station|road|drive_in|garage|rest_area|motel_exterior|motel_walkway|pull_off|street|corner|overlook|desert|crosswalk|alley|bridge|marquee|canopy|neighborhood|ferry_terminal/],
+  [/rearview|windshield|car_window|backseat|center_console|passenger_seat|dashboard|share_snacks_in_car|car_door/, /^(car_interior|parked_car|car_wash|car_trunk|taxi_backseat|rideshare_backseat)|parking|gas_station|road|drive_in|garage|rest_area|motel_exterior|motel_walkway|pull_off|street|street_corner|overlook|desert/],
+  [/side_mirror|car_hood|trunk|car_roof|run_to_car|running_to_car|headlights|taillight|pull_over|load_car|against_car|opposite_sides_of_car|in_car_one_outside/, /^(parked_car|car_wash|car_trunk)|parking|gas_station|road|drive_in|garage|rest_area|motel_exterior|motel_walkway|pull_off|street|street_corner|overlook|desert|crosswalk|alley/],
+  [/^(car|vintage_car|motorcycle|taxi)$/, /^(parked_car|car_wash|car_trunk|car_interior|taxi_backseat|rideshare_backseat)|parking|gas_station|road|drive_in|garage|rest_area|motel_exterior|motel_walkway|pull_off|street|street_corner|overlook|desert|crosswalk|alley|bridge|marquee|canopy|neighborhood|ferry_terminal/],
   [/diner|booth/, /diner|restaurant_booth|empty_restaurant|bar|cafe/],
   [/train|platform/, /train|subway|platform|station/],
   [/airport/, /airport/],
@@ -159,7 +160,7 @@ const PLACE_RULES: Array<[RegExp, RegExp]> = [
   [/counter/, /kitchen|bar|diner|cafe|bakery|pizza|ice_cream|store/],
   [/rooftop/, /rooftop/],
   [/balcony/, /balcony/],
-  [/curb/, /street|sidewalk|crosswalk|corner|parking|neighborhood|stop/],
+  [/curb/, /street|sidewalk|crosswalk|street_corner|parking|neighborhood|stop/],
   [/shopping_cart|grocery_cart|cart_ride/, /grocery|parking_lot|store/],
   [/office_chair/, /office|studio|loft/],
   [/movie_theater|leave_movie/, /movie_theater|drive_in|outdoor_movie|theater/],
@@ -169,11 +170,11 @@ const PLACE_RULES: Array<[RegExp, RegExp]> = [
   [/ski_lodge/, /snow|mountain|cabin/],
   [/beachwear|beach_towel|beach_lift/, /beach|shore|pool|lake|pier|dock|boardwalk|dunes|marina/],
   [/pajamas/, /bedroom|hotel|motel|studio_apartment|living_room|kitchen|couch|bed|bathroom|sunroom|apartment|home/],
-  [/vehicle_light|light_streak/, /street|road|car|taxi|rideshare|bridge|highway|parking|city|crosswalk|rooftop|overpass|gas_station|drive|corner|intersection/],
+  [/vehicle_light|light_streak/, /street|road|car|taxi|rideshare|bridge|highway|parking|city|crosswalk|rooftop|overpass|gas_station|drive|street_corner|intersection/],
   [/make_coffee|pour_coffee/, /kitchen|cafe|coffee|studio_apartment|diner|bakery|apartment/],
   [/doorframe|doorway/, /room|hallway|corridor|apartment|kitchen|bedroom|hotel|motel|house|home|cafe|bar|shop|store|porch|entrance|lobby|studio|loft|diner|bakery|restaurant|bookstore|laundromat|museum|theater|station|alley|brownstone|stoop|barn|cabin|greenhouse/],
   [/grocery|shop_for_groceries|push_partner_in_cart|compare_snacks/, /grocery|store|market|supermarket|convenience/],
-  [/crossing_street|cross_street|crosswalk/, /street|crosswalk|city|downtown|intersection|sidewalk|corner|avenue|neighborhood/],
+  [/crossing_street|cross_street|crosswalk/, /street|crosswalk|city|downtown|intersection|sidewalk|street_corner|avenue|neighborhood/],
   [/records/, /record|music|vinyl|thrift|vintage|store|shop|market|flea/],
   [/arcade/, /arcade|carnival|fair|bowling|boardwalk|amusement|mall|roller_rink/],
   [/roller_skate/, /roller_rink|boardwalk|park|street|parking/],
@@ -184,8 +185,8 @@ const PLACE_RULES: Array<[RegExp, RegExp]> = [
   [/tv_glow/, /living_room|couch|bed|hotel_room|motel_room|studio_apartment|apartment_floor/],
   [/restaurant_practical/, /restaurant|diner|cafe|bar|bakery|pizza|dessert|ice_cream|coffee/],
   [/fluorescent_store/, /store|shop|laundromat|market|arcade|newsstand|photo_lab|bowling|gas_station/],
-  [/city_billboard|traffic_signal/, /street|sidewalk|crosswalk|corner|downtown|city|plaza|rooftop|bridge|alley|parking|neon|marquee|stop/],
-  [/storefront/, /store|shop|cafe|diner|bakery|street|market|laundromat|arcade|restaurant|bar|downtown|neon|corner|sidewalk|gallery|theater|newsstand|photo_lab|coffee|pizza|ice_cream|city/],
+  [/city_billboard|traffic_signal/, /street|sidewalk|crosswalk|street_corner|downtown|city|plaza|rooftop|bridge|alley|parking|neon|marquee|stop/],
+  [/storefront/, /store|shop|cafe|diner|bakery|street|market|laundromat|arcade|restaurant|bar|downtown|neon|street_corner|sidewalk|gallery|theater|newsstand|photo_lab|coffee|pizza|ice_cream|city/],
   [/museum/, /museum|gallery/],
   [/at_station/, /station|platform|train|terminal/],
   [/boardwalk_date/, /boardwalk|pier|beach|carnival|amusement|fair/],
@@ -206,6 +207,10 @@ const WINDOW_WEATHER = /^(light_rain|heavy_rain|drizzle|wind_driven_rain|snowfal
 const SUN_LIGHT = /direct_midday_sun|dappled_tree|sunset_backlight|golden_hour|hard_window_light/;
 const GRAY_WEATHER = /overcast|foggy|misty|rain|drizzle|snowfall|light_snow|stormy|thunderstorm|flurries/;
 const INDOOR_ONLY = /pizza_on_floor|window_light|window_backlight|blinds_shadow|skylight|bedside_lamp|tungsten_kitchen|bathroom_vanity|tv_glow|hallway_sconce|hotel_lamp|blanket_fort|fold_laundry|make_the_bed|do_face_masks|build_blanket_fort|sitting_on_window_ledge/;
+
+// Clothes for the cold don't go with sticky heat.
+const HOT_WEATHER = /^(heat_haze|humid_summer)/;
+const WARM_WEAR = /coat|winter|puffer|knit|sweater|ski_lodge|autumn_layers|stormy_weather_layers|wool/;
 
 /** True when a line naming a place disagrees with Where. */
 function placeClash(id: string, scene: string): boolean {
@@ -262,7 +267,7 @@ const STILL_TOUCH = /foot_on_partner_knee|knees_between_partners_legs|calf_resti
 // Places with no room to run, dance or be lifted.
 const STILL_PLACE = /car_interior|taxi|backseat|booth|diner|train_car|subway_car|ferris|bus_interior|movie_theater|bathtub|bed_edge|photobooth|elevator|car_trunk|cafe_table/;
 // Somewhere two people could actually lie down.
-const LIE_PLACE = /bed|room|floor|grass|field|meadow|beach|blanket|picnic|couch|sofa|apartment|hotel|motel|cabin|rooftop|dock|(^|_)park(_|$)|lawn|tent|camp|sand|living|loft|studio|fort|hammock|garden|snow|dune|orchard|attic|porch|backseat|car_hood|truck_bed/;
+const LIE_PLACE = /bed|tub$|room|floor|grass|field|meadow|beach|blanket|picnic|couch|sofa|apartment|hotel|motel|cabin|rooftop|dock|(^|_)park(_|$)|lawn|tent|camp|sand|living|loft|studio|fort|hammock|garden|snow|dune|orchard|attic|porch|backseat|car_hood|truck_bed/;
 /** Two lines clash when each names what the bodies are doing and they share no state. One seated, one standing goes
  *  with sitting or standing, but not with a run. */
 function bodiesClash(a: string, b: string): boolean {
@@ -393,9 +398,39 @@ function lightTimeClash(light: string, time: string): boolean {
 // One person. The list is written for two, so a solo picture keeps only the lines that still make sense with nobody
 // else in them; touch is someone on their own (the house's lines in lines.ts), and two or more never get those.
 const NEEDS_TWO = /partner|each_other|the_other|others|_other(_|$)|both|couple|_pair|two_shot|together|kiss|hug|embrace|hand_in_hand|arm_in_arm|side_by_side|face_to_face|back_to_back|head_to_head|cheek_to_cheek|between|shared|share_|sharing|spooning|piggyback|carry|(^|_)lift(_|$)|(^|_)dip(_|$)|dancing_apart|close_dancing|slow_danc|in_lap|one_.*_one_|^one_.*_other|chasing|tangled|curled_up|shoulder_to_shoulder|hip_to_hip|knees_touching|opposite_directions|across_table|same_pillow|same_level|bump|wrestle|pillow_fight|shove|blanket_tug|back_to_chest|hands_linked|feed_|clink|split_a|steal|race_|whisper|(^|_)date(_|$)|relationship|lovers|reunion|goodbye|confession|argument|anniversary|affair|romance|bonnie|strangers|matching|his_shirt_on_her|one_formal_one_casual|intentional_mismatch|contrasting_black|same_color|color_coordination|complementary|forehead_touch|leaning_into|into_neck|inside_joke|best_friends|secret_expression|while_dancing|spins_under_arm|stand_close|against_the_world|arms_around|touching|different_levels|pull_close|cuddle|and_talk|same_drink|swap_|compare|meet_|intimacy|in_love|long_term/;
+// Lines NEEDS_TWO lets through that still picture a second person beside one on their own: nobody else to look at, lean into, walk in step
+// with, share an umbrella or a lap with, play a two-player game against, or dress opposite.
+const SOLO_NEEDS_SOMEONE = /neither|eye_contact|lean_in|single_file|one_umbrella|out_of_sync|under_one_arm|one_person_laughs|say_something|from_cheek|on_lap|tug_of_war|chase_with|snowball_fight|exchange_|opposite_sides|over_center_console|table_tennis|foosball|board_game|angled_inward|protective|_and_(slip_dress|minimal_gown)|intertwined|back_of_heads|touch_point|through_arms|faces_soft|cropped_faces/;
 const SOLO_SLOTS: MashupSlot[] = ['pose_body_arrangement', 'face_gaze_expression', 'action_prompt', 'framing_camera', 'movement_shutter', 'mood_energy', 'relationship_beat', 'wardrobe', 'props', 'composition_tricks', 'focus_target'];
 
+// ── The place has to have what the line needs. The
+// tables are in tags.ts: what each place offers, and what each line needs from one. A bed or a couch is also
+// somewhere to lie and to sit. A place or a line you wrote yourself has no entry and goes anywhere.
+const NEED_SLOTS: MashupSlot[] = ['pose_body_arrangement', 'action_prompt', 'props', 'touch_connection'];
+function offersOf(scene: string): Set<string> | null {
+  const raw = PLACE_OFFERS[scene];
+  if (raw === undefined) return null;
+  const offers = new Set(raw.split(' '));
+  if (offers.has('bed') || offers.has('couch')) { offers.add('lie'); offers.add('seat'); }
+  return offers;
+}
+export function needsOf(slot: MashupSlot, id: string): string {
+  if (LINE_NEEDS[id] !== undefined) return LINE_NEEDS[id];
+  const g = groupOf(slot, id);
+  return slot === 'pose_body_arrangement' && g ? GROUP_NEEDS[g] ?? '' : '';
+}
+/** True when the place is known and lacks something the line needs. */
+export function placeLacks(slot: MashupSlot, id: string, scene: string): boolean {
+  if (!scene || !NEED_SLOTS.includes(slot)) return false;
+  const offers = offersOf(scene);
+  const need = needsOf(slot, id).trim();
+  if (!offers || !need) return false;
+  return need.split(/\s+/).some((word) => !word.split('|').some((alt) => offers.has(alt)));
+}
+
 export function conflicts(slot: MashupSlot, id: string, m: Mashup): boolean {
+  if (placeLacks(slot, id, m.scene_location ?? '')) return true;
+  if (slot === 'scene_location' && NEED_SLOTS.some((s) => m[s] && placeLacks(s, m[s]!, id))) return true;
   if (contactClash(slot, id, m) || faceClash(slot, id, m) || frameClash(slot, id, m)) return true;
   if (BODY_SLOTS.includes(slot)) for (const other of BODY_SLOTS) if (other !== slot && m[other] && bodiesClash(id, m[other]!)) return true;
   if (BODY_SLOTS.includes(slot) && bodyState(id) === 'moving' && STILL_PLACE.test(m.scene_location ?? '')) return true;
@@ -441,7 +476,8 @@ export function conflicts(slot: MashupSlot, id: string, m: Mashup): boolean {
   const sceneGroup = groupOf('scene_location', scene) ?? '';
   if (slot === 'subject_configuration') {
     const g = groupOf(slot, id);
-    if (people === 1) return true;
+    // One person gets none of the file's couple setups, only lines you wrote yourself.
+    if (people === 1) return g !== OWN_GROUP;
     if (people === 2 && g === 'couple_plus_others') return true;
     // Three or more get the whole line, its couple words read for the group (groupWords)re all
     // technically couples ... I don't want to limit things just cuz there's four of us'.
@@ -450,7 +486,8 @@ export function conflicts(slot: MashupSlot, id: string, m: Mashup): boolean {
   // to two or more.
   // A line you wrote yourself is yours to use at any count.
   if (slot === 'touch_connection' && groupOf(slot, id) !== OWN_GROUP && (people === 1) !== (groupOf(slot, id) === SOLO_TOUCH_GROUP)) return true;
-  if (people === 1 && SOLO_SLOTS.includes(slot) && NEEDS_TWO.test(id)) return true;
+  if (slot === 'pose_body_arrangement' && groupOf(slot, id) === SOLO_TOUCH_GROUP && people !== 1) return true;
+  if (people === 1 && SOLO_SLOTS.includes(slot) && (NEEDS_TWO.test(id) || SOLO_NEEDS_SOMEONE.test(id))) return true;
   if (people === 1 && slot === 'background_people' && /friends_cheering/.test(id)) return false;
   if (slot === 'pose_body_arrangement') {
     const g = groupOf(slot, id) ?? '';
@@ -467,11 +504,16 @@ export function conflicts(slot: MashupSlot, id: string, m: Mashup): boolean {
     if (/^snowfall/.test(id) && /beach|pool/.test(scene)) return true;
     if (/^post_rain_wet_streets/.test(id) && sceneGroup === 'home_domestic') return true;
   }
+  // In a tub or a shower, robes and towels or nothing named; robes and towels only there.
+  if (slot === 'wardrobe' && BATH_PLACES.includes(m.scene_location ?? '') !== (id === BATH_WEAR)) return true;
+  if (slot === 'scene_location' && m.wardrobe && BATH_PLACES.includes(id) !== (m.wardrobe === BATH_WEAR)) return true;
   if (slot === 'wardrobe') {
     const w = m.time_weather ?? '';
     if (/^snowfall|cold_visible_breath/.test(w) && /beach|swim|bikini/.test(id)) return true;
-    if (/^heat_haze/.test(w) && /coat|winter|puffer|knit|sweater/.test(id)) return true;
+    if (HOT_WEATHER.test(w) && WARM_WEAR.test(id)) return true;
   }
+  // And the other way round, when the weather is rolled or rerolled after the clothes.
+  if (slot === 'time_weather' && HOT_WEATHER.test(id) && WARM_WEAR.test(m.wardrobe ?? '')) return true;
   if (slot === 'focus_target') {
     const s = m.subject_configuration ?? '';
     if (s === 'hands_only_pair' && /both_faces/.test(id)) return true;
@@ -539,6 +581,10 @@ export function rollMashup(opts: { previous?: Mashup; locked?: Iterable<MashupSl
       if (fam) m[slot] = fam;
       continue;
     }
+    // A solo roll never fills Setup by itself: the only setups one person can have are lines you wrote, and rolling
+    // them made one line come up every time. You pick one or roll
+    // that line on its own.
+    if (slot === 'subject_configuration' && peopleOf(m) === 1) continue;
     if (!opts.every && rng() * 100 >= (MASHUP_PROBABILITY[slot] ?? 100)) continue;
     const pick = pickFrom(slot, m, rng);
     if (pick) m[slot] = pick;
@@ -635,12 +681,42 @@ export function groupWords(id: string, people: number): string {
   return PAIR_ONLY.test(id) && !/^(all|one of them)\b/.test(out) ? `${out} (two of them)` : out;
 }
 
-export function mashupWords(m: Mashup): string {
+/**
+ * The mash-up in words. `animals` are the picked subjects marked as not a person (a cat, a familiar): they never
+ * count toward Who, and the words say they are in the picture as animals so the painter doesn't make a person of
+ * them.
+ */
+/** The picked references that aren't people, by what they are for. */
+export interface MashupRefs { objects?: string[]; places?: string[]; inspo?: string[]; styles?: string[] }
+const listWords = (xs: string[]) => (xs.length === 1 ? xs[0] : `${xs.slice(0, -1).join(', ')} and ${xs[xs.length - 1]}`);
+
+export function mashupWords(m: Mashup, animals: string[] = [], refs: MashupRefs = {}): string {
   const people = peopleOf(m);
-  const parts = READ_ORDER.filter((s) => m[s] && s !== 'environment_family')
+  const places = (refs.places ?? []).filter(Boolean);
+  // A place from your drawers is the setting, so the rolled Where and its family step aside for it.
+  const parts = READ_ORDER.filter((s) => m[s] && s !== 'environment_family' && !(places.length && s === 'scene_location'))
     .map((s) => (s === 'primary_subject_count' ? (m[s] === 'six_plus_people' ? 'six or more people' : words(m[s]!)) : groupWords(m[s]!, people)));
-  if (people === 1) parts.splice(1, 0, 'on their own, nobody else posed with them');
+  const named = animals.map((a) => a.trim()).filter(Boolean);
+  if (people === 1) parts.splice(1, 0, named.length ? 'the only person in the picture' : 'on their own, nobody else posed with them');
   if (people >= 3) parts.splice(1, 0, `${countWord(people) ? `all ${countWord(people)}` : 'everyone'} in the picture together`);
+  if (named.length) {
+    const list = named.length === 1 ? named[0] : `${named.slice(0, -1).join(', ')} and ${named[named.length - 1]}`;
+    parts.splice(people === 2 ? 1 : 2, 0, `with ${list} (${named.length === 1 ? 'an animal, not a person' : 'animals, not people'}, from the references)`);
+  }
+  const objects = (refs.objects ?? []).filter(Boolean);
+  if (objects.length) parts.push(`with ${listWords(objects)} in the picture (${objects.length === 1 ? 'the object' : 'the objects'} from the references)`);
+  if (places.length) parts.push(`set in ${listWords(places)} (the place from the references)`);
+  const inspo = (refs.inspo ?? []).filter(Boolean);
+  if (inspo.length) parts.push(`the mood and composition of ${listWords(inspo)} (inspiration only, nothing copied from it)`);
+  const styles = (refs.styles ?? []).filter(Boolean);
+  if (styles.length) parts.push(`in the look of ${listWords(styles)}`);
+  // With no Wardrobe line nothing says what anyone wears, and the painter copies the reference photos' outfits
+  //.
+  // Four people in water got refused as sexual twice, swimsuits too; robes and towels painted fine.
+  if (!m.wardrobe && BATH_PLACES.includes(m.scene_location ?? '')) parts.push('everyone wrapped in thick bathrobes and towels');
+  else if (!m.wardrobe) parts.push('everyone in fresh clothes that suit the place and the weather, not the outfits from their reference photos');
+  // Added after a pile of painted feet nobody could count.
+  if (people >= 3) parts.push(`clear separation of limbs for ${countWord(people) ? `all ${countWord(people)} people` : 'everyone'}`);
   return parts.join(', ');
 }
 

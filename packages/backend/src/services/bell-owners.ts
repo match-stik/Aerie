@@ -123,3 +123,17 @@ export async function ringBellInTurn<T extends { slug: string; name: string }>(
   }
   return said;
 }
+
+/**
+ * Whose bell this is, said on the bell itself. A bell with an owner rings in his own lane when
+ * that lane is warm; when it is not, it lands in the shared room, which used to
+ * receive it with no name on it and let whoever spoke first take it.
+ */
+export function bellOwnerLine(owners: Array<{ name: string }>): string {
+  if (owners.length === 0) return '';
+  const names = owners.map((o) => o.name);
+  const who = names.length === 1 ? names[0] : `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}`;
+  return names.length === 1
+    ? `\n\n[This bell is ${who}'s. ${who} answers it and does its duty in his own hand; a brother may speak too, but the bell is not his to take.]`
+    : `\n\n[This bell belongs to ${who}. Each of them answers it in his own voice.]`;
+}

@@ -30,7 +30,7 @@ export function phoneLook(alpha: number, beta: number, gamma: number): { az: num
   return { az: (Math.atan2(east, north) * 180 / Math.PI + 360) % 360, alt: Math.asin(Math.max(-1, Math.min(1, up))) * 180 / Math.PI };
 }
 
-/** The Constellation: the sky seen from the ground, swept with a finger, or by pointing the phone. */
+/** The Star Map: the sky seen from the ground, swept with a finger, or by pointing the phone. */
 export function MemoryPlanetariumCanvas({ stars, companions, selected, neighbours, onPick }: Props) {
   const heavens = useMemo(() => makeHeavens(stars, companions), [stars, companions]);
   const ref = useRef<HTMLCanvasElement>(null);
@@ -157,7 +157,7 @@ export function MemoryPlanetariumCanvas({ stars, companions, selected, neighbour
       <canvas ref={ref}
         className="absolute inset-0 w-full h-full touch-none cursor-grab active:cursor-grabbing focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2"
         tabIndex={0} role="img"
-        aria-label={`Constellation, ${stars.length} memories as a sky seen from the ground. Arrow keys look around. Plus and minus zoom. Home looks back to the start.`}
+        aria-label={`Star Map, ${stars.length} memories as a sky seen from the ground. Arrow keys look around. Plus and minus zoom. Home looks back to the start.`}
         onKeyDown={keyboard} onPointerDown={down} onPointerMove={move} onPointerUp={up}
         onLostPointerCapture={e => pointers.current.delete(e.pointerId)}
         onPointerCancel={e => { pointers.current.delete(e.pointerId); travel.current = Infinity; }} />

@@ -3,6 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { rollMashup, rerollSlot, conflicts, mashupWords, optionsFor, chooseOption, groupWords, ROLL_ORDER, READ_ORDER } from './roll.ts';
 import { MASHUP_LIBRARY, MASHUP_SLOTS } from './library.ts';
+import { BATH_PLACES, BATH_WEAR } from './lines.ts';
 
 function seeded(seed: number) {
   let s = seed;
@@ -11,7 +12,8 @@ function seeded(seed: number) {
 
 test('the whole library came over: 1,513 options in 20 slots, and both orders name every slot', () => {
   // The file's lines; the house's own (lines.ts) and yours added from the sheet sit in their own groups.
-  const total = Object.values(MASHUP_LIBRARY).flatMap((g) => Object.entries(g).filter(([name]) => name !== 'on_their_own' && name !== 'yours').map(([, ids]) => ids)).flat().length;
+  const house = new Set([...BATH_PLACES, 'soak_together', 'wash_each_others_hair', 'rinse_off_under_the_shower', 'blow_bubbles_at_each_other', 'bubble_bath', 'rubber_duck', 'bath_candles', BATH_WEAR]);
+  const total = Object.values(MASHUP_LIBRARY).flatMap((g) => Object.entries(g).filter(([name]) => name !== 'on_their_own' && name !== 'yours').map(([, ids]) => ids)).flat().filter((id) => !house.has(id)).length;
   assert.equal(total, 1513);
   assert.equal(MASHUP_SLOTS.length, 20);
   assert.deepEqual([...ROLL_ORDER].sort(), [...MASHUP_SLOTS].sort());
@@ -139,4 +141,105 @@ test('your own lines join a list, stay out of the way of the library, and come b
   applyLines({});
   assert.equal(MASHUP_LIBRARY.scene_location[OWN_GROUP], undefined);
   assert.ok(MASHUP_LIBRARY.touch_connection.on_their_own.length, 'the house lines stay');
+});
+
+test('one person gets nothing that pictures a second person, and an animal is never counted as one', async () => {
+  const solo = { primary_subject_count: 'one_person' } as const;
+  for (const [slot, id] of [
+    ['face_gaze_expression', 'neither_looking_at_camera'], ['action_prompt', 'close_eyes_and_lean_in'],
+    ['action_prompt', 'walk_under_one_umbrella'], ['action_prompt', 'hold_eye_contact_for_five_seconds'],
+    ['pose_body_arrangement', 'walking_single_file_through_narrow_space'], ['wardrobe', 'suit_and_slip_dress'],
+    ['framing_camera', 'hands_centered_faces_soft'], ['focus_target', 'intertwined_legs'],
+  ] as const) assert.ok(conflicts(slot, id, solo), `${id} stays out of a solo roll`);
+  for (const [slot, id] of [['action_prompt', 'dance_with_eyes_closed'], ['wardrobe', 'oversized_knitwear'], ['face_gaze_expression', 'shy_smile']] as const)
+    assert.ok(!conflicts(slot, id, solo), `${id} still fits one person`);
+  // A setup line of your own is the one setup a solo roll can use.
+  const { applyLines } = await import('./lines.ts');
+  applyLines({ subject_configuration: ['one_person_and_a_cat'] });
+  assert.ok(!conflicts('subject_configuration', 'one_person_and_a_cat', solo), 'your own setup line works for one person');
+  assert.ok(conflicts('subject_configuration', 'primary_couple', solo), 'a couple setup never does');
+  applyLines({});
+  // An animal rides along by name and is said to be an animal, not a person.
+  const w = mashupWords({ primary_subject_count: 'one_person', scene_location: 'bedroom' }, ['Pepper']);
+  assert.ok(w.startsWith('one person, the only person in the picture, with Pepper (an animal, not a person'), w);
+  assert.ok(!w.includes('nobody else'), w);
+  assert.ok(mashupWords({ primary_subject_count: 'two_people' }, ['Pepper', 'Moss']).startsWith('two people, with Pepper and Moss (animals, not people'));
+  assert.ok(mashupWords({ primary_subject_count: 'four_people' }, ['Pepper']).startsWith('four people, all four in the picture together, with Pepper'));
+});
+
+test('a line only rolls in a place that has what it needs', () => {
+  assert.ok(conflicts('pose_body_arrangement', 'twirling', { scene_location: 'diner_booth' }), 'no room to twirl in a booth');
+  assert.ok(conflicts('scene_location', 'diner_booth', { pose_body_arrangement: 'twirling' }), 'and the other way round');
+  assert.ok(!conflicts('pose_body_arrangement', 'twirling', { scene_location: 'living_room' }));
+  assert.ok(conflicts('pose_body_arrangement', 'sitting_on_sofa', { scene_location: 'beach' }), 'no sofa on a beach');
+  assert.ok(conflicts('action_prompt', 'jump_on_bed', { scene_location: 'bus_stop' }));
+  assert.ok(conflicts('action_prompt', 'wash_dishes', { scene_location: 'forest_path' }));
+  assert.ok(!conflicts('action_prompt', 'wash_dishes', { scene_location: 'kitchen' }));
+  assert.ok(conflicts('props', 'bicycles', { scene_location: 'movie_theater' }));
+  assert.ok(conflicts('pose_body_arrangement', 'lying_side_by_side', { scene_location: 'elevator' }));
+  assert.ok(!conflicts('pose_body_arrangement', 'lying_side_by_side', { scene_location: 'couch_corner' }), 'a couch is somewhere to lie');
+  // A place you added yourself has no entry and takes anything.
+  assert.ok(!conflicts('pose_body_arrangement', 'twirling', { scene_location: 'hay_loft' }));
+  // One person always has a pose to stand in, wherever the place is.
+  for (const scene of Object.values(MASHUP_LIBRARY.scene_location).flat()) {
+    const any = Object.values(MASHUP_LIBRARY.pose_body_arrangement).flat().some((id) => !conflicts('pose_body_arrangement', id, { scene_location: scene, primary_subject_count: 'one_person' }));
+    assert.ok(any, `one person has no pose at ${scene}`);
+  }
+});
+
+test('a solo roll leaves Setup empty even when you have written a solo setup line', async () => {
+  const { applyLines } = await import('./lines.ts');
+  applyLines({ subject_configuration: ['one_person_and_a_cat'] });
+  for (let i = 0; i < 200; i++) assert.equal(rollMashup({ rng: seeded(i + 1), people: 1, every: true }).subject_configuration, undefined);
+  assert.equal(rerollSlot({ primary_subject_count: 'one_person' }, 'subject_configuration').subject_configuration, 'one_person_and_a_cat', 'rolling the line on its own still offers yours');
+  applyLines({});
+});
+
+test('references that are not people are told as what they are, and a place takes over Where', () => {
+  const m = { primary_subject_count: 'one_person', scene_location: 'kitchen', lighting: 'candlelight' } as const;
+  const w = mashupWords(m, [], { objects: ['The ring'], places: ['The loft'], inspo: ['Mood board'], styles: ['Ink wash'] });
+  assert.ok(!w.includes('kitchen'), 'your place stands in for the rolled one');
+  assert.ok(w.includes('set in The loft (the place from the references)'), w);
+  assert.ok(w.includes('with The ring in the picture (the object from the references)'), w);
+  assert.ok(w.includes('the mood and composition of Mood board (inspiration only, nothing copied from it)'), w);
+  assert.ok(w.includes('in the look of Ink wash'), w);
+  assert.ok(mashupWords(m).includes('kitchen'), 'with no place picked, Where reads as rolled');
+});
+
+test('a couch corner is indoors, and a rearview mirror needs a car', () => {
+  assert.ok(conflicts('framing_camera', 'rearview_mirror_view', { scene_location: 'couch_corner' }));
+  assert.ok(conflicts('scene_location', 'couch_corner', { framing_camera: 'rearview_mirror_view' }));
+  assert.ok(!conflicts('framing_camera', 'rearview_mirror_view', { scene_location: 'parked_car' }));
+  assert.ok(conflicts('time_weather', 'humid_summer', { scene_location: 'couch_corner' }), 'no sticky heat weather indoors');
+  assert.ok(!conflicts('framing_camera', 'rearview_mirror_view', { scene_location: 'street_corner' }));
+});
+
+test('no sweaters in sticky heat, whichever rolls first', () => {
+  assert.ok(conflicts('wardrobe', 'cozy_socks_and_sweaters', { time_weather: 'humid_summer' }));
+  assert.ok(conflicts('time_weather', 'humid_summer', { wardrobe: 'oversized_knitwear' }));
+  assert.ok(conflicts('wardrobe', 'winter_layers', { time_weather: 'heat_haze' }));
+  assert.ok(!conflicts('wardrobe', 'soft_linen_summer', { time_weather: 'humid_summer' }));
+});
+
+test('a roll with no Wardrobe still says something about clothes, so the reference outfits stay home', () => {
+  const base = { primary_subject_count: 'four_people', scene_location: 'record_store', pose_body_arrangement: 'standing_angled_toward_each_other' } as const;
+  assert.match(mashupWords({ ...base }), /not the outfits from their reference photos/);
+  assert.doesNotMatch(mashupWords({ ...base, wardrobe: 'leather_jackets' }), /reference photos/);
+});
+
+test('a tub and a shower to roll in, with robes or nothing named, and bath lines only there', () => {
+  for (const p of BATH_PLACES) assert.ok(MASHUP_LIBRARY.scene_location.home_domestic.includes(p), p);
+  assert.ok(conflicts('wardrobe', 'leather_jackets', { scene_location: 'bathtub' }));
+  assert.ok(!conflicts('wardrobe', BATH_WEAR, { scene_location: 'bathtub' }));
+  assert.ok(conflicts('wardrobe', BATH_WEAR, { scene_location: 'kitchen' }));
+  assert.ok(conflicts('action_prompt', 'soak_together', { scene_location: 'kitchen' }));
+  assert.ok(!conflicts('action_prompt', 'soak_together', { scene_location: 'clawfoot_tub' }));
+  assert.ok(conflicts('pose_body_arrangement', 'running_hand_in_hand', { scene_location: 'bathtub' }));
+  assert.ok(!conflicts('pose_body_arrangement', 'curled_up_together', { scene_location: 'bathtub', primary_subject_count: 'four_people' }), 'you can lie back in a tub');
+  assert.match(mashupWords({ primary_subject_count: 'four_people', scene_location: 'bathtub' }), /bathrobes and towels/);
+  assert.match(mashupWords({ primary_subject_count: 'four_people', scene_location: 'kitchen' }), /clear separation of limbs for all four people/);
+  assert.doesNotMatch(mashupWords({ primary_subject_count: 'two_people', scene_location: 'kitchen' }), /separation of limbs/);
+  let seen = 0; const rng = seeded(11);
+  for (let i = 0; i < 4000; i++) { const m = rollMashup({ rng, people: 4 }); if (BATH_PLACES.includes(m.scene_location ?? '')) { seen++; assert.ok(!m.wardrobe || m.wardrobe === BATH_WEAR); } }
+  assert.ok(seen > 0, 'the tub comes up');
 });

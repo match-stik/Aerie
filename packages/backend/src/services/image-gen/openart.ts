@@ -2,7 +2,7 @@
 import { promises as fs } from 'fs';
 import { join, extname, basename } from 'path';
 import { GALLERY_DIR, IMAGE_EXTS, VIDEO_EXTS, codexHome, getImageGenSettings } from './settings.js';
-import { GenerateInput, GenerateResult, ImageGenError, MAX_REFS_PER_SUBJECT, newGalleryName, referencePreamble, resolveLabelledRefs, resolveSize, subjectBuildNotes } from './common.js';
+import { GenerateInput, GenerateResult, ImageGenError, MAX_REFS_PER_SUBJECT, newGalleryName, referencePreamble, resolveLabelledRefs, resolveSize, subjectBuildNotes, oneOffKindNotes } from './common.js';
 
 /** OpenArt model ids that produce video. kling-3-omni does both; the
  *  request's openartMedia decides which mode family it runs in. */
@@ -552,7 +552,7 @@ export async function generateViaOpenArt(input: GenerateInput): Promise<Generate
   }
 
   // The form, read above, says what this model/mode takes; fill it deterministically.
-  const params = baseParams(props, openartPrompt(input.prompt, media, labelled.map((r) => r.label), input.subjects), apiSize, input.size, input.openartSettings);
+  const params = baseParams(props, openartPrompt(input.prompt, media, labelled.map((r) => r.label), input.subjects, [subjectBuildNotes(input.subjects), oneOffKindNotes(input.extraRefs, input.extraKinds)].filter(Boolean).join('\n')), apiSize, input.size, input.openartSettings);
   const chosen = cleanSettings(props, input.openartSettings);
   if (props.visualReferences) {
     if (visualReferences.length) params.visualReferences = visualReferences;

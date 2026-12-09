@@ -6,7 +6,7 @@ import { usePainterOptions } from './use-painter-options';
 import { galleryItemToImage } from './gallery-utils';
 import { saveHref } from '../../lib/download';
 import { swapOnToggle, type PendingSwap } from '../../lib/studio-name-swap';
-import type { ViewMode, Backend, AspectRatioValue, DrawTool, GeneratedImage, StudioFolder, RefDrawer, StudioBackendStatus, StudioWindowWarning, UseStudioStateParams } from './types';
+import type { ViewMode, Backend, AspectRatioValue, DrawTool, GeneratedImage, StudioFolder, RefDrawer, StudioBackendStatus, StudioWindowWarning, UseStudioStateParams, DrawerKind, OneOffKind } from './types';
 
 const BACKEND_KEYS: Backend[] = ['codex', 'openart'];
 
@@ -162,6 +162,10 @@ export function useStudioState({
    *  had nowhere to send its output since it was built; this is where it goes.
    *  Held as an opaque id — the server is the only thing that knows the path. */
   const [sketchRef, setSketchRef] = useState<{ id: string; preview: string } | null>(null);
+  // Pictures for this generation only, each with what it is for. Kept as sketch ids, never in a drawer,
+  // and let go once a generation with them has started.
+  const [oneOffs, setOneOffs] = useState<Array<{ id: string; preview: string; kind: OneOffKind }>>([]);
+  const [addingOneOff, setAddingOneOff] = useState(false);
   const [sketchBusy, setSketchBusy] = useState(false);
   const [isDrawing, setIsDrawing] = useState(false);
   const [drawColor, setDrawColor] = useState('#ffffff');
@@ -190,7 +194,7 @@ export function useStudioState({
   const painter = usePainterOptions({
     backend, openartKey: openartModel, setOpenartKey: setOpenartModel, typedOpenArt: openartModels,
     size, setSize, customWidth, customHeight,
-    subjects: selectedSubjects, sketchId: sketchRef?.id ?? null, refPicks, history,
+    subjects: selectedSubjects, sketchIds: [...(sketchRef ? [sketchRef.id] : []), ...oneOffs.map((o) => o.id)], refPicks, history,
   });
   const currentOpenartModel = painter.currentOpenArt;
 
@@ -481,6 +485,25 @@ export function useStudioState({
     }
   };
 
+  // What a drawer is for. An older house answers its page instead of JSON, which means the
+  // backend has not been restarted onto kinds yet; say that plainly rather than a status code.
+  const setDrawerKind = async (slug: string, kind: DrawerKind) => {
+    try {
+      const r = await apiFetch(`/api/studio/drawers/${slug}/kind`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ kind }),
+      });
+      const isJson = (r.headers.get('content-type') || '').includes('json');
+      if (r.ok && isJson) { await loadDrawers(); return; }
+      if (!isJson || r.status === 404) { setError('Drawer kinds start working after the house restarts.'); return; }
+      const data = await r.json().catch(() => ({}));
+      setError(data.error || `Could not set the kind (${r.status})`);
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : 'Could not set the kind');
+    }
+  };
+
   const deleteDrawer = async (slug: string) => {
     try {
       const r = await apiFetch(`/api/studio/drawers/${slug}`, {
@@ -507,8 +530,25 @@ export function useStudioState({
     e.target.value = '';
   };
 
+  // With an Inspo picture in, the words are optional: the house says what an Inspo picture is for, so an empty box asks for the recreation.
+  // Plain and specific on purpose: a first run with vaguer words came back as a stranger at a gray wall.
+  const inspoAt = oneOffs.findIndex((o) => o.kind === 'inspo');
+  const castNames = selectedSubjects.map((slug) => drawers.find((d) => d.slug === slug)?.label ?? slug);
+  const castWords = castNames.length > 1 ? `${castNames.slice(0, -1).join(', ')} and ${castNames[castNames.length - 1]}` : castNames[0];
+  // An Edit picture keeps everything and changes only what you type, so it needs your words.
+  const editAt = oneOffs.findIndex((o) => o.kind === 'edit');
+  const effectivePrompt = editAt >= 0
+    ? (prompt.trim() ? `Edit Picture ${editAt + 1}. Keep everything in it exactly as it is, and change only this: ${prompt.trim()}` : '')
+    : prompt.trim()
+    || (inspoAt >= 0
+      ? (castWords
+        ? `Use Picture ${inspoAt + 1} for the scene only: its pose, angle, crop, lighting, setting and mood. The person in it is ${castWords}, with ${castNames.length > 1 ? 'their own faces' : 'the face'}, eyes and coloring from ${castNames.length > 1 ? 'their own references' : 'their own reference'}, not the face from Picture ${inspoAt + 1}.`
+        : `Use Picture ${inspoAt + 1} for the scene only: its pose, angle, crop, lighting, setting and mood.`)
+      : '');
+  const canGenerate = effectivePrompt.length > 0;
+
   const buildFullPrompt = () => {
-    let fullPrompt = prompt.trim();
+    let fullPrompt = effectivePrompt;
     if (selectedStyle) {
       const style = promptStyles.find(s => s.name === selectedStyle);
       if (style && style.style) {
@@ -579,7 +619,7 @@ export function useStudioState({
   };
 
   const handleGenerate = async () => {
-    if (!prompt.trim()) return;
+    if (!canGenerate) return;
     setError(null);
 
     try {
@@ -590,7 +630,7 @@ export function useStudioState({
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           prompt: buildFullPrompt(),
-          sourcePrompt: prompt.trim(),
+          sourcePrompt: prompt.trim() || effectivePrompt,
           styleId: selectedStyle || undefined,
           subjects: selectedSubjects.length > 0 ? selectedSubjects : undefined,
           size,
@@ -600,7 +640,8 @@ export function useStudioState({
             ? { openartModel: currentOpenartModel.id, openartMedia: currentOpenartModel.media, openartSettings: painter.picked }
             : {}),
           ...(size === 'custom' ? { customWidth: clampDimension(customWidth), customHeight: clampDimension(customHeight) } : {}),
-          ...(sketchRef ? { sketchIds: [sketchRef.id] } : {}),
+          ...(sketchRef || oneOffs.length ? { sketchIds: [...(sketchRef ? [sketchRef.id] : []), ...oneOffs.map((o) => o.id)] } : {}),
+          ...(oneOffs.length ? { sketchKinds: Object.fromEntries(oneOffs.map((o) => [o.id, o.kind])) } : {}),
           ...(selectedSubjects.some((s) => refPicks[s]?.length) ? { refPicks: Object.fromEntries(selectedSubjects.filter((s) => refPicks[s]?.length).map((s) => [s, refPicks[s]])) } : {}),
         }),
       });
@@ -613,7 +654,8 @@ export function useStudioState({
       const { jobId } = await startRes.json();
       if (!jobId) throw new Error('No job ID returned');
 
-      // Job submitted — the polling effect will handle completion
+      // Job submitted — the polling effect will handle completion. One-off pictures stay until you take them off
+      //.
       setGenerating(true);
       return;
     } catch (err: any) {
@@ -861,6 +903,33 @@ export function useStudioState({
     };
   };
 
+  /** Add a picture for the next generation only: scaled down on the phone, kept as a sketch id, with a kind. */
+  const addOneOff = async (file: File) => {
+    if (addingOneOff || oneOffs.length >= 3) return;
+    setAddingOneOff(true);
+    try {
+      const url = URL.createObjectURL(file);
+      const img = await new Promise<HTMLImageElement>((resolve, reject) => { const i = new Image(); i.onload = () => resolve(i); i.onerror = reject; i.src = url; });
+      const scale = Math.min(1, 1600 / Math.max(img.naturalWidth, img.naturalHeight));
+      const c = document.createElement('canvas');
+      c.width = Math.max(1, Math.round(img.naturalWidth * scale));
+      c.height = Math.max(1, Math.round(img.naturalHeight * scale));
+      c.getContext('2d')?.drawImage(img, 0, 0, c.width, c.height);
+      URL.revokeObjectURL(url);
+      const dataUrl = c.toDataURL('image/jpeg', 0.9);
+      const res = await apiFetch('/api/studio/sketch', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ dataUrl }) });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok || typeof data?.id !== 'string') throw new Error(data?.error || `The picture didn't go through (${res.status})`);
+      setOneOffs((list) => [...list, { id: data.id, preview: dataUrl, kind: 'inspo' }]);
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : 'The picture could not be added');
+    } finally {
+      setAddingOneOff(false);
+    }
+  };
+  const setOneOffKind = (id: string, kind: OneOffKind) => setOneOffs((list) => list.map((o) => (o.id === id ? { ...o, kind } : o)));
+  const removeOneOff = (id: string) => setOneOffs((list) => list.filter((o) => o.id !== id));
+
   /** Hand what's on the canvas to the generator as a reference for the next
    *  picture. Uploads it and keeps only the id; the preview is local. */
   const attachSketchAsReference = async () => {
@@ -1002,6 +1071,12 @@ export function useStudioState({
     setShowDirectivePicker,
     sketchRef,
     sketchBusy,
+    oneOffs,
+    canGenerate,
+    addingOneOff,
+    addOneOff,
+    setOneOffKind,
+    removeOneOff,
     attachSketchAsReference,
     clearSketchRef,
     isDrawing, setIsDrawing,
@@ -1028,6 +1103,7 @@ export function useStudioState({
     deleteRefImage,
     createDrawer,
     deleteDrawer,
+    setDrawerKind,
     handleRefFileChange,
     buildFullPrompt,
     getImageDimensions,

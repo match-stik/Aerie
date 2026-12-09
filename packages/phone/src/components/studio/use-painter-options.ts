@@ -54,7 +54,7 @@ function storageKey(backend: Backend, model: string) {
 
 export function usePainterOptions({
   backend, openartKey, setOpenartKey, typedOpenArt,
-  size, setSize, customWidth, customHeight, subjects, sketchId, refPicks, history,
+  size, setSize, customWidth, customHeight, subjects, sketchIds, refPicks, history,
 }: {
   backend: Backend;
   openartKey: string;
@@ -67,7 +67,8 @@ export function usePainterOptions({
   customWidth: number;
   customHeight: number;
   subjects: string[];
-  sketchId: string | null;
+  /** The sketch and any one-off pictures going with the next generation. */
+  sketchIds: string[];
 }) {
   // OpenArt's live list; the typed one stands in only until it answers, or if it can't.
   const [liveOpenArt, setLiveOpenArt] = useState<OpenArtChoice[] | null>(null);
@@ -102,7 +103,7 @@ export function usePainterOptions({
   }, [openartKey, typedOpenArt, setOpenartKey]);
 
   const currentOpenArt = openartChoices.find((m) => m.key === openartKey) ?? null;
-  const hasRefs = subjects.length > 0 || !!sketchId;
+  const hasRefs = subjects.length > 0 || sketchIds.length > 0;
 
   // The picked OpenArt model's shapes and settings.
   const [openartOptions, setOpenartOptions] = useState<{ key: string; aspectRatios: string[]; settings: PainterSetting[] } | null>(null);
@@ -185,7 +186,7 @@ export function usePainterOptions({
           settings: picked,
           subjects,
           ...(refPicks && subjects.some((x) => refPicks[x]?.length) ? { refPicks: Object.fromEntries(subjects.filter((x) => refPicks[x]?.length).map((x) => [x, refPicks[x]])) } : {}),
-          sketchIds: sketchId ? [sketchId] : undefined,
+          sketchIds: sketchIds.length ? sketchIds : undefined,
         }),
       })
         .then((r) => (r.ok ? r.json() : null))
@@ -196,7 +197,7 @@ export function usePainterOptions({
         .catch(() => { if (mine === seq.current) setQuote({ amount: null, loading: false }); });
     }, 450);
     return () => window.clearTimeout(timer);
-  }, [backend, modelKey, size, customWidth, customHeight, JSON.stringify(picked), subjects.join(','), sketchId, JSON.stringify(refPicks ?? {})]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [backend, modelKey, size, customWidth, customHeight, JSON.stringify(picked), subjects.join(','), sketchIds.join(','), JSON.stringify(refPicks ?? {})]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // The last real charge for this same setup: same painter and model, same settings, same people.
   const lastCharge = useMemo(() => {
