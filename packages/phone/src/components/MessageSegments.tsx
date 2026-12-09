@@ -17,6 +17,7 @@ import { coalesceThinkingSegments, plainThinkingText, roomSeamLabel, thinkingTit
 import { CodeBlock } from './CodeBlock';
 import { ToolList } from './ToolList';
 import { whispersToHeadings } from '../lib/whisper-lines';
+import { pictureLoadsItself } from '../lib/picture-hosts';
 
 interface MessageSegmentsProps {
   segments: MessageSegment[];
@@ -157,7 +158,7 @@ export function MessageSegments({ segments, themeConfig, themeMode, customEmojis
                     // !my-0 because prose-sm gives every img 1.71em above and below and
                     // this wrapper has no prose-img:m-0, so a sticker sent with words sat
                     // in a 24px gap on each side (their catch, Oct 21 2026).
-                    if (alt?.startsWith('sticker:') && src) {
+                    if (alt?.startsWith('sticker:') && src && pictureLoadsItself(src, typeof window === 'undefined' ? '' : window.location.origin)) {
                       return (
                         <img
                           src={src}

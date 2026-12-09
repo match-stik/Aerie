@@ -50,6 +50,8 @@ import type { VoiceCompanion } from '../lib/voices';
 import { saveToDevice } from '../lib/download';
 import { thumbSrc } from '../lib/thumb';
 import { guestAvatar } from '../lib/guest-avatars';
+import { pictureLoadsItself, pictureHost } from '../lib/picture-hosts';
+import { TapPicture } from './TapPicture';
 
 interface MessageBubbleProps {
   message: Message;
@@ -816,13 +818,14 @@ export function MessageBubble({ message, onReact, onBookmark, onDelete, onEdit, 
                         img: ({ node, src, alt, ...props }) => {
                           // Sticker ref — the alt text starts with "sticker:" and
                           // src is the resolved /stickers/<pack>/<file> URL.
-                          if (alt?.startsWith('sticker:') && src) {
+                          const here = typeof window === 'undefined' ? '' : window.location.origin;
+                          if (alt?.startsWith('sticker:') && src && pictureLoadsItself(src, here)) {
                             return (
                               <StickerImage src={src} alt={alt.slice('sticker:'.length)} />
                             );
                           }
                           // Bridged Discord emote — alt is "demoji:name", src the Discord CDN url.
-                          if ((alt?.startsWith('demoji:') || alt?.startsWith('demoji-big:')) && src) {
+                          if ((alt?.startsWith('demoji:') || alt?.startsWith('demoji-big:')) && src && pictureLoadsItself(src, here)) {
                             const big = alt.startsWith('demoji-big:');
                             const name = alt.slice(alt.indexOf(':') + 1);
                             return (
@@ -877,8 +880,8 @@ export function MessageBubble({ message, onReact, onBookmark, onDelete, onEdit, 
                           })();
                           
                           if (!safeSrc) return null;
-                          
-                          return (
+
+                          const picture = () => (
                             <LongPressImage
                               src={thumbSrc(safeSrc, 768)}
                               fullSrc={safeSrc}
@@ -889,6 +892,10 @@ export function MessageBubble({ message, onReact, onBookmark, onDelete, onEdit, 
                               {...props}
                             />
                           );
+                          // Only the house and a few sites it trusts are fetched by
+                          // themselves; anything else waits for her tap.
+                          if (pictureLoadsItself(safeSrc, here)) return picture();
+                          return <TapPicture host={pictureHost(safeSrc, here) || 'another site'}>{picture}</TapPicture>;
                         }
                       }}
                     >
