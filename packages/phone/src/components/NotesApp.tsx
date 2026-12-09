@@ -5,6 +5,7 @@ import { Plus, Trash2, Check, Pin, StickyNote, ChevronDown, Archive } from 'luci
 import { AppShell } from './AppShell';
 import { ThemeConfig } from '../lib/theme';
 import { cn } from '../lib/utils';
+import { fetchCompanionsPayload } from '../lib/house';
 import { noteColorsForAccent, noteColorsForPalette, NOTE_ROLES, noteRoleToken, resolveNoteColor, isNoteRole, isPinnedNoteColor, pinnedNoteColorToken, nearestSwatchIndex, paperFor, noteInk } from '../lib/note-colors';
 
 /** The home screen note's handwriting, so a note reads the same in both places. */
@@ -108,8 +109,7 @@ export function NotesApp({ onClose, themeConfig, themeMode, stickyNoteColors, th
   }, []);
 
   useEffect(() => {
-    fetch(`${apiBase}/companions`)
-      .then((r) => (r.ok ? r.json() : { companions: [] }))
+    fetchCompanionsPayload()
       .then((d) => setCompanions(Array.isArray(d?.companions) ? d.companions : []))
       .catch(() => {});
   }, [apiBase]);

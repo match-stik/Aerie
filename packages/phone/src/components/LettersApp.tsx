@@ -16,6 +16,7 @@ import { ThemeConfig, contrastTextColor } from '../lib/theme';
 import { cn } from '../lib/utils';
 import { Paginator, usePaged } from './Paginator';
 import { apiFetch } from '../aerie';
+import { fetchCompanionsPayload } from '../lib/house';
 import { fetchOwnerFromPreferences, ownerFromCompanionsPayload } from '../lib/owner';
 
 interface LettersAppProps {
@@ -95,7 +96,7 @@ export function LettersApp({ onClose, themeConfig, themeMode, embedded }: Letter
     try {
       const [lettersRes, companionsRes] = await Promise.all([
         apiFetch('/api/letters'),
-        apiFetch('/api/companions').then((r) => (r.ok ? r.json().catch(() => null) : null)),
+        fetchCompanionsPayload(),
       ]);
       // Until the backend restarts with the vault routes, the SPA fallback
       // answers this with 200 + HTML. Shape-check instead of trusting res.ok.

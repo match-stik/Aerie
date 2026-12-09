@@ -12,6 +12,7 @@ import { ThemeConfig } from '../lib/theme';
 import { themeInk } from '../lib/theme-ink';
 import { cn } from '../lib/utils';
 import { apiFetch } from '../aerie';
+import { fetchCompanionsPayload } from '../lib/house';
 import { Paginator, usePaged } from './Paginator';
 
 interface FieldNotesAppProps {
@@ -70,7 +71,7 @@ export function FieldNotesApp({ onClose, themeConfig, themeMode, embedded }: Fie
     try {
       const [notesRes, companionsRes] = await Promise.all([
         apiFetch('/api/field-notes').then((r) => (r.ok ? r.json() : { notes: [] })),
-        apiFetch('/api/companions').then((r) => (r.ok ? r.json() : { companions: [] })),
+        fetchCompanionsPayload().then((d) => d ?? { companions: [] }),
       ]);
       // An old backend answers this address with the app's own page, not notes.
       setNotes(Array.isArray(notesRes?.notes) ? notesRes.notes : []);

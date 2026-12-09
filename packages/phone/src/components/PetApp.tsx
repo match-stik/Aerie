@@ -6,6 +6,7 @@ import { AppShell } from './AppShell';
 import type { ThemeConfig } from '../lib/theme';
 import { cn, haptic } from '../lib/utils';
 import { apiFetch } from '../aerie';
+import { fetchCompanionsPayload } from '../lib/house';
 import { useBackHandler } from '../lib/use-back-handler';
 import { askConfirm } from '../lib/ask-confirm';
 
@@ -242,8 +243,7 @@ export function PetApp({ onClose, themeConfig, themeMode }: PetAppProps) {
   useEffect(() => {
     (async () => {
       try {
-        const res = await apiFetch('/api/companions');
-        const data = res.ok ? await res.json().catch(() => null) : null;
+        const data = await fetchCompanionsPayload();
         const map: Record<string, string> = {};
         for (const c of (data?.companions ?? [])) {
           if (c?.slug && c?.emoji) map[String(c.slug)] = String(c.emoji);

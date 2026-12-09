@@ -54,7 +54,7 @@ import { PALETTES } from './lib/palettes';
 import { DEFAULT_THEME, readSavedTheme, useCustomThemeStyles, useThemeFrame } from './lib/use-app-theme';
 import { applyThemeUpdate } from './lib/wallpaper-mode';
 import { DESK_DOCK_MAX, DESK_SEEDED, chatShown, deskDockIdsOf, deskDockOf, stageAfterMessages, deskScreenTheme, foldDeskView, seedDeskScreen, deskAppView, routeDeskAppUpdate, seedDeskApp, deskFaceSizeOf } from './lib/desk';
-import { setOwnerAvatarLive } from './lib/house';
+import { setOwnerAvatarLive, fetchCompanionsPayload, invalidateCompanions } from './lib/house';
 import { installDeskArrows, installDeskKeys, installDeskScroll, useHasMouse } from './lib/desk-scroll';
 import { useDesk } from './lib/use-desk';
 import { nextSlide, slideshowSecondsOf } from './lib/slideshow';
@@ -443,8 +443,8 @@ export default function App() {
   // next launch (a crop set there otherwise never showed up).
   const [companionsVersion, setCompanionsVersion] = useState(0);
   useEffect(() => {
-    apiFetch('/api/companions')
-      .then(res => res.ok ? res.json() : null)
+    if (companionsVersion > 0) invalidateCompanions();
+    fetchCompanionsPayload()
       .then(async data => {
         if (data?.companions) setDbCompanions(data.companions);
         const owner = ownerFromCompanionsPayload(data) ?? await fetchOwnerFromPreferences();

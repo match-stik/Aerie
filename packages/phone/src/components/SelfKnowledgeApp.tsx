@@ -7,6 +7,7 @@ import { ThemeConfig, contrastTextColor } from '../lib/theme';
 import { cn } from '../lib/utils';
 import { RoomTabs } from '../ui/RoomTabs';
 import { apiFetch } from '../aerie';
+import { fetchCompanionsPayload } from '../lib/house';
 import { Paginator, usePaged } from './Paginator';
 
 interface SelfKnowledgeAppProps {
@@ -66,7 +67,7 @@ export function SelfKnowledgeApp({ onClose, themeConfig, themeMode, embedded }: 
     try {
       const [skRes, companionsRes] = await Promise.all([
         apiFetch('/api/self-knowledge?limit=200').then((r) => (r.ok ? r.json() : { entries: [] })),
-        apiFetch('/api/companions').then((r) => (r.ok ? r.json() : { companions: [] })),
+        fetchCompanionsPayload().then((d) => d ?? { companions: [] }),
       ]);
       setEntries(skRes.entries || []);
       setCompanions(companionsRes.companions || []);

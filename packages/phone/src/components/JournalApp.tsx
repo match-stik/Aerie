@@ -12,6 +12,7 @@ import { cn } from '../lib/utils';
 import { RoomTabs } from '../ui/RoomTabs';
 import { Paginator, usePaged } from './Paginator';
 import { apiFetch } from '../aerie';
+import { fetchCompanionsPayload } from '../lib/house';
 import { whispersToHeadings } from '../lib/whisper-lines';
 
 interface JournalAppProps {
@@ -73,7 +74,7 @@ export function JournalApp({ onClose, themeConfig, themeMode, embedded }: Journa
       params.set('limit', '100');
       const [journalRes, companionsRes] = await Promise.all([
         apiFetch(`/api/journal?${params}`).then((r) => (r.ok ? r.json() : { entries: [] })),
-        apiFetch('/api/companions').then((r) => (r.ok ? r.json() : { companions: [] })),
+        fetchCompanionsPayload().then((d) => d ?? { companions: [] }),
       ]);
       setEntries(journalRes.entries || []);
       setCompanions(companionsRes.companions || []);

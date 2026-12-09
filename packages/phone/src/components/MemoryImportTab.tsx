@@ -4,6 +4,7 @@
 // tab beside Cortex, Blocks, Self-Knowledge and Compactions.
 import React, { useEffect, useState } from 'react';
 import type { ThemeConfig } from '../lib/theme';
+import { fetchCompanionsPayload } from '../lib/house';
 import { ConversationImportPanel } from './ConversationImportPanel';
 import { LettaImportPanel } from './LettaImportPanel';
 
@@ -19,8 +20,7 @@ export function MemoryImportTab({ themeConfig, themeMode }: Props) {
 
   useEffect(() => {
     let live = true;
-    fetch('/api/companions', { credentials: 'include' })
-      .then((res) => (res.ok ? res.json() : null))
+    fetchCompanionsPayload()
       .then((data) => { if (live) setCompanions((data?.companions ?? []).map((c: { slug: string }) => c.slug)); })
       .catch(() => { if (live) setCompanions([]); });
     return () => { live = false; };

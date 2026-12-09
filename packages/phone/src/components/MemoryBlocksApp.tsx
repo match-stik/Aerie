@@ -10,6 +10,7 @@ import { ArchivistSettings } from './ArchivistSettings';
 import { ThemeConfig } from '../lib/theme';
 import { Paginator, usePaged } from './Paginator';
 import { cn, withAlpha } from '../lib/utils';
+import { fetchCompanionsPayload } from '../lib/house';
 import { useBackHandler } from '../lib/use-back-handler';
 import { HouseSelect } from './HouseSelect';
 import { askConfirm } from '../lib/ask-confirm';
@@ -137,10 +138,9 @@ export function MemoryBlocksApp({ onClose, themeConfig, themeMode, embedded }: M
 
   const fetchScopes = useCallback(async () => {
     try {
-      const res = await fetch('/api/companions', { credentials: 'include' });
-      if (res.ok) {
-        const data = await res.json();
-        const slugs: string[] = (data.companions ?? []).map((c: { slug: string }) => c.slug);
+      const data = await fetchCompanionsPayload();
+      if (data) {
+        const slugs: string[] = data.companions.map((c: { slug: string }) => c.slug);
         setScopes([SHARED_SCOPE, ...slugs]);
       }
     } catch (err) {

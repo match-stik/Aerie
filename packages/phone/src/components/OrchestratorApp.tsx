@@ -8,6 +8,7 @@ import { Toggle } from './Toggle';
 import { ThemeConfig } from '../lib/theme';
 import { cn } from '../lib/utils';
 import { apiFetch } from '../aerie';
+import { fetchCompanionsPayload } from '../lib/house';
 import { HouseSelect } from './HouseSelect';
 import { askConfirm } from '../lib/ask-confirm';
 
@@ -189,7 +190,7 @@ export function OrchestratorApp({ onClose, themeConfig, themeMode, embedded }: O
         apiFetch('/api/orchestrator/wake-prompts').then((r) => (r.ok ? r.json() : null)),
         apiFetch('/api/orchestrator/wake-thread').then((r) => (r.ok ? r.json() : null)),
         apiFetch('/api/threads').then((r) => (r.ok ? r.json() : null)),
-        apiFetch('/api/companions').then((r) => (r.ok ? r.json() : null)),
+        fetchCompanionsPayload(),
       ]);
       setCompanions(
         Array.isArray(companionsRes?.companions)

@@ -10,6 +10,7 @@ import { StatusesTimingCard } from './StatusesTimingCard';
 
 import { HexColorPicker } from 'react-colorful';
 import { apiFetch } from '../aerie';
+import { invalidateCompanions } from '../lib/house';
 import { ThemeConfig } from '../lib/theme';
 import { SecretInput } from './SecretInput';
 import { EmojiBrowser } from './EmojiBrowser';
@@ -202,6 +203,7 @@ export function CompanionsApp({
       const data = await res.json().catch(() => null);
       const saved = data && typeof data === 'object' ? data.companion : null;
       setCompanions(prev => prev.map(c => (c.id === id ? (saved ? { ...c, ...saved } : { ...c, ...updates }) : c)));
+      invalidateCompanions();
       onCompanionsChange?.();
     } catch (err) {
       setError(`Failed to save: ${err instanceof Error ? err.message : 'unknown'}`);
@@ -291,6 +293,7 @@ export function CompanionsApp({
       setNewCompanion({ name: '', slug: '', emoji: '💬', color: '#6366f1' });
       setShowAddForm(false);
       loadCompanions();
+      invalidateCompanions();
       onCompanionsChange?.();
     } catch (err) {
       setError(`Add failed: ${err instanceof Error ? err.message : 'unknown'}`);
@@ -306,6 +309,7 @@ export function CompanionsApp({
       const res = await apiFetch(`/api/companions/${slug}`, { method: 'DELETE' });
       if (!res.ok) throw new Error('Failed to delete');
       setCompanions(prev => prev.filter(c => c.slug !== slug));
+      invalidateCompanions();
       onCompanionsChange?.();
     } catch (err) {
       setError(`Delete failed: ${err instanceof Error ? err.message : 'unknown'}`);

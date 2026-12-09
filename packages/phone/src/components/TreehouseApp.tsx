@@ -4,6 +4,7 @@ import { motion, AnimatePresence } from 'motion/react';
 import { ChevronLeft, ChevronDown, TreePine, Users } from 'lucide-react';
 import { ThemeConfig } from '../lib/theme';
 import { cn } from '../lib/utils';
+import { fetchCompanionsPayload } from '../lib/house';
 import { RoomHeader } from './RoomHeader';
 import { apiFetch, markRead } from '../aerie';
 import { RoomLines, alternatingSides } from './RoomTable';
@@ -161,7 +162,7 @@ export function TreehouseApp({ themeConfig, themeMode, onClose, jumpTo, onJumpTa
       const [infoRes, msgsRes, companionsRes] = await Promise.all([
         apiFetch('/api/treehouse'),
         apiFetch(`/api/treehouse/messages?limit=50${around ? `&around=${encodeURIComponent(around)}` : ''}`),
-        apiFetch('/api/companions'),
+        fetchCompanionsPayload(),
       ]);
       if (infoRes.ok) setInfo(await infoRes.json());
       if (msgsRes.ok) {
@@ -169,9 +170,8 @@ export function TreehouseApp({ themeConfig, themeMode, onClose, jumpTo, onJumpTa
         setMessages(msgs);
         setHasMore(msgs.length >= 50);
       }
-      if (companionsRes.ok) {
-        const data = await companionsRes.json();
-        setCompanions(data.companions || []);
+      if (companionsRes) {
+        setCompanions(companionsRes.companions || []);
       }
     } catch (err) {
       console.error('Failed to load treehouse:', err);

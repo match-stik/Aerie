@@ -68,6 +68,32 @@ export function getOwnerAvatar(): { url?: string; color?: string } {
   }
 }
 
+/**
+ * The companions list, asked of the house once and shared. Every room that needs it (Journal, Letters, Notes,
+ * Field Notes, the Treehouse and the rest) reads it from here instead of each asking on its own; one answer is
+ * reused for 30 seconds, a failed one is never kept, and anything that changes a companion calls
+ * invalidateCompanions() so the next reader asks again.
+ */
+type CompanionsPayload = { companions: any[]; castLabels?: any; [k: string]: any };
+let companionsAsk: Promise<CompanionsPayload | null> | null = null;
+let companionsAskedAt = 0;
+export function fetchCompanionsPayload(): Promise<CompanionsPayload | null> {
+  if (companionsAsk && Date.now() - companionsAskedAt < 30_000) return companionsAsk;
+  companionsAskedAt = Date.now();
+  const ask: Promise<CompanionsPayload | null> = apiFetch('/api/companions')
+    .then((r) => (r.ok ? r.json().catch(() => null) : null))
+    .then((d) => (d && Array.isArray(d.companions) ? (d as CompanionsPayload) : null))
+    .catch(() => null);
+  companionsAsk = ask;
+  void ask.then((d) => { if (!d && companionsAsk === ask) companionsAsk = null; });
+  return ask;
+}
+/** Just the list, empty when the house can't answer. */
+export async function fetchCompanions<T = HouseCompanion>(): Promise<T[]> {
+  return ((await fetchCompanionsPayload())?.companions ?? []) as T[];
+}
+export function invalidateCompanions(): void { companionsAsk = null; }
+
 export function useHouseRoster(): HouseRoster {
   const [companions, setCompanions] = useState<HouseCompanion[]>([]);
   const [owner, setOwner] = useState<OwnerIdentity | null>(null);
@@ -78,8 +104,7 @@ export function useHouseRoster(): HouseRoster {
     let cancelled = false;
     (async () => {
       try {
-        const res = await apiFetch('/api/companions');
-        const data = res.ok ? await res.json().catch(() => null) : null;
+        const data = await fetchCompanionsPayload();
         if (cancelled) return;
         if (Array.isArray(data?.companions)) setCompanions(data.companions);
         if (data?.castLabels && typeof data.castLabels === 'object') {

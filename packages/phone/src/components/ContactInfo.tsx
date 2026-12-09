@@ -6,6 +6,7 @@ import Cropper from 'react-easy-crop';
 import { ContactProfile, ThemeMode, CustomEmoji, EmojiPack } from '../types';
 import { ThemeConfig } from '../lib/theme';
 import { cn, withAlpha } from '../lib/utils';
+import { fetchCompanionsPayload } from '../lib/house';
 import { apiFetch, useStatusWord, useStatuses } from '../aerie';
 import { liveStatus, useMinuteClock } from '../lib/statuses';
 import { StatusEditor, StatusIcon } from './Statuses';
@@ -90,8 +91,7 @@ export const ContactInfo: React.FC<ContactInfoProps> = ({ themeConfig, themeMode
     // backend answers an unknown route with the SPA's index.html and a 200, so
     // res.ok is not evidence the route exists. /api/models answers a bare array
     // and /api/companions answers an object — they are not interchangeable.
-    apiFetch('/api/companions')
-      .then(r => (r.ok ? r.json() : null))
+    fetchCompanionsPayload()
       .then(d => { if (Array.isArray(d?.companions)) setRows(d.companions); })
       .catch(() => { /* a card that can't reach the house is still a card */ })
       .finally(() => setRosterLoaded(true));
