@@ -305,7 +305,7 @@ export function TreehouseApp({ themeConfig, themeMode, onClose, jumpTo, onJumpTa
     >
       {/* Header */}
       <div className={cn('aerie-shell-header flex items-center gap-3 px-4 pb-3', colors.pageBg)} style={{ paddingTop: 'calc(var(--sat) + 0.75rem)' }}>
-        <button onClick={onClose} className={cn('p-1 rounded-full', colors.textMuted)}>
+        <button aria-label="Back" onClick={onClose} className={cn('p-1 rounded-full', colors.textMuted)}>
           <ChevronLeft size={22} />
         </button>
         <div className="flex -space-x-2">

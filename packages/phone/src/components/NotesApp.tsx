@@ -219,14 +219,19 @@ export function NotesApp({ onClose, themeConfig, themeMode, stickyNoteColors, th
   };
 
   const handleDeleteNote = async (id: string) => {
+    const removed = notes.find(n => n.id === id);
     setNotes(notes.filter(n => n.id !== id));
     if (editingId === id) {
       setEditingId(null);
     }
-    // Globally delete note
+    // Globally delete note. A delete the house didn't take puts the note straight back, rather than letting it
+    // vanish here and quietly reappear on the next load. A 404 is a note the house never had (one never saved).
     try {
-      await fetch(`${apiBase}/notes/${id}`, { method: 'DELETE' });
-    } catch (e) {}
+      const r = await fetch(`${apiBase}/notes/${id}`, { method: 'DELETE' });
+      if (!r.ok && r.status !== 404) throw new Error(String(r.status));
+    } catch {
+      if (removed) setNotes(prev => (prev.some(n => n.id === id) ? prev : [removed, ...prev].sort((a, b) => Number(b.id) - Number(a.id))));
+    }
   };
 
   const handleSaveNote = (id: string) => {

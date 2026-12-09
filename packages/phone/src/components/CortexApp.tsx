@@ -379,7 +379,7 @@ export function CortexApp({ onClose, themeConfig, themeMode, embedded }: CortexA
           <div className="flex items-center gap-2">
             <div className="w-2 h-2 rounded-full" style={{ backgroundColor: colors.accent, opacity: isOnline ? 1 : 0.4 }} />
             <span className="text-sm">{isOnline ? 'Connected' : 'Offline'}</span>
-            <button onClick={fetchStats} className="ml-auto p-1.5 rounded hover:bg-white/10">
+            <button aria-label="Refresh" onClick={fetchStats} className="ml-auto p-1.5 rounded hover:bg-white/10">
               <RefreshCw size={14} />
             </button>
           </div>

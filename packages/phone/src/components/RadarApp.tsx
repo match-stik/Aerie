@@ -159,7 +159,7 @@ export function RadarApp({ onClose, themeConfig, themeMode, companions, customEm
         className={cn("aerie-shell-header flex items-center gap-3 px-4 pb-3", colors.pageBg)}
         style={{ paddingTop: 'calc(var(--sat) + 0.75rem)' }}
       >
-        <button
+        <button aria-label="Back"
           onClick={onClose}
           className={cn("p-1.5 rounded-full transition-colors", colors.textMuted, "hover:bg-black/10 dark:hover:bg-white/10")}
         >

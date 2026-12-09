@@ -66,10 +66,10 @@ export function DrawingCanvas({
           <span className={cn("text-xs w-6", colors.textMuted)}>{brushSize}</span>
         </div>
         <div className="flex items-center gap-1">
-          <button onClick={undoDraw} disabled={drawHistory.length <= 1} className={cn("p-2 rounded-lg", colors.textMuted, "disabled:opacity-30")}>
+          <button aria-label="Undo" onClick={undoDraw} disabled={drawHistory.length <= 1} className={cn("p-2 rounded-lg", colors.textMuted, "disabled:opacity-30")}>
             <Undo2 className="w-4 h-4" />
           </button>
-          <button onClick={clearCanvas} className={cn("p-2 rounded-lg", colors.textMuted)}>
+          <button aria-label="Clear the drawing" onClick={clearCanvas} className={cn("p-2 rounded-lg", colors.textMuted)}>
             <Trash2 className="w-4 h-4" />
           </button>
           {/* The canvas had nowhere to send what the user drew. This is where it

@@ -156,7 +156,7 @@ export function GalleryPanel({
                     className={cn("flex-1 px-2 py-1 rounded border text-xs", colors.panelBg, colors.panelBorder, colors.textMain)}
                     onKeyDown={(e) => e.key === 'Enter' && createFolder()}
                   />
-                  <button
+                  <button aria-label="New folder"
                     onClick={createFolder}
                     className="px-2 py-1 rounded text-xs"
                     style={{ background: 'var(--aerie-selected-fill)', color: 'var(--aerie-on-accent)' }}
@@ -310,7 +310,7 @@ export function GalleryPanel({
                     }}
                   >
                     {canGoPrev && (
-                      <button
+                      <button aria-label="Previous picture"
                         onClick={goToPrev}
                         className="absolute left-2 top-1/2 -translate-y-1/2 z-10 flex h-10 w-10 items-center justify-center rounded-full bg-black/40 text-white backdrop-blur hover:bg-black/60"
                       >
@@ -318,7 +318,7 @@ export function GalleryPanel({
                       </button>
                     )}
                     {canGoNext && (
-                      <button
+                      <button aria-label="Next picture"
                         onClick={goToNext}
                         className="absolute right-2 top-1/2 -translate-y-1/2 z-10 flex h-10 w-10 items-center justify-center rounded-full bg-black/40 text-white backdrop-blur hover:bg-black/60"
                       >

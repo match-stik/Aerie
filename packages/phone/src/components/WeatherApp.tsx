@@ -160,7 +160,7 @@ export function WeatherApp({ onClose, themeConfig, themeMode }: WeatherAppProps)
         className={cn("aerie-shell-header flex items-center gap-3 px-4 pb-3", colors.pageBg)}
         style={{ paddingTop: 'calc(var(--sat) + 0.75rem)' }}
       >
-        <button
+        <button aria-label="Back"
           onClick={onClose}
           className={cn("p-1.5 rounded-full transition-colors", colors.textMuted, "hover:bg-black/10 dark:hover:bg-white/10")}
         >
@@ -170,7 +170,7 @@ export function WeatherApp({ onClose, themeConfig, themeMode }: WeatherAppProps)
           <h1 className={cn("text-lg font-semibold", colors.textMain)}>Weather</h1>
         </div>
         <div className="flex items-center gap-1">
-          <button
+          <button aria-label="Refresh"
             onClick={fetchWeather}
             className={cn("p-2 rounded-full transition-colors", colors.textMuted, "hover:bg-black/10 dark:hover:bg-white/10")}
             disabled={loading}

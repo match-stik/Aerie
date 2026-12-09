@@ -1640,7 +1640,7 @@ export function GifApp({ onClose, themeConfig, themeMode, embedded = false, acti
           className={cn("aerie-shell-header flex items-center gap-3 px-4 pb-3", colors.pageBg)}
           style={{ paddingTop: 'calc(var(--sat) + 0.75rem)' }}
         >
-          <button onClick={onClose} className={cn("p-1.5 rounded-full transition-colors", colors.textMuted)}>
+          <button aria-label="Back" onClick={onClose} className={cn("p-1.5 rounded-full transition-colors", colors.textMuted)}>
             <ChevronLeft className="w-5 h-5" />
           </button>
           <h1 className={cn("text-lg font-semibold flex-1", colors.textMain)}>GIF Lab</h1>
@@ -1764,7 +1764,7 @@ export function GifApp({ onClose, themeConfig, themeMode, embedded = false, acti
                   None
                 </button>
                 {selectedFrames.size > 0 && (
-                  <button
+                  <button aria-label="Delete selected"
                     onClick={deleteSelected}
                     className={cn("px-2 py-1 rounded text-xs text-red-400")}
                   >
@@ -2277,7 +2277,7 @@ export function GifApp({ onClose, themeConfig, themeMode, embedded = false, acti
                   >
                     <Eraser className="w-3.5 h-3.5" /> Erase
                   </button>
-                  <button
+                  <button aria-label="Undo"
                     onClick={paint.undo}
                     disabled={paint.strokes.length === 0}
                     className={cn("px-3 py-1.5 rounded-lg text-xs border disabled:opacity-40", colors.panelBorder, colors.textMuted)}
