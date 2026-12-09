@@ -4,8 +4,7 @@ import { motion } from 'motion/react';
 import {
   ChevronLeft, Upload, Trash2, Download, Play, Pause,
   Scissors, Wand2, Loader2, AlertTriangle, Check, Pipette,
-  ZoomIn, RotateCcw, Crop, ChevronDown, ChevronRight, Brush, Eraser, Undo2,
-} from 'lucide-react';
+  ZoomIn, RotateCcw, Crop, ChevronDown, ChevronRight, Brush, Eraser, Undo2, Film } from 'lucide-react';
 import { cn } from '../lib/utils';
 import { RoomHeader } from './RoomHeader';
 import { usePaint, LOUPE } from '../lib/paint';
@@ -1637,7 +1636,7 @@ export function GifApp({ onClose, themeConfig, themeMode, embedded = false, acti
     >
       {/* Header */}
       {!embedded && (
-        <RoomHeader title="GIF Lab" onBack={onClose} colors={colors}
+        <RoomHeader icon={Film} title="GIF Lab" onBack={onClose} colors={colors}
           right={<>
           {frames.length > 0 && (
             <button

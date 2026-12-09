@@ -305,7 +305,7 @@ export function TreehouseApp({ themeConfig, themeMode, onClose, jumpTo, onJumpTa
       className={cn('fixed inset-0 z-30 flex flex-col', colors.textMain)}
     >
       {/* Header */}
-      <RoomHeader
+      <RoomHeader icon={TreePine}
         title="The Treehouse"
         subtitle={info ? `${info.messageCount} messages` : 'Loading...'}
         onBack={onClose}
@@ -331,7 +331,6 @@ export function TreehouseApp({ themeConfig, themeMode, onClose, jumpTo, onJumpTa
           ))}
         </div>
         }
-        right={<TreePine size={20} style={{ color: colors.accentInk }} />}
       />
 
       {/* Messages */}

@@ -157,7 +157,7 @@ export function WeatherApp({ onClose, themeConfig, themeMode }: WeatherAppProps)
     >
       {/* Its scrollbar is the house's own (index.css), in the theme's accent. */}
       {/* Header */}
-      <RoomHeader title="Weather" onBack={onClose} colors={colors}
+      <RoomHeader icon={CloudSun} title="Weather" onBack={onClose} colors={colors}
         right={<>
 
         <div className="flex items-center gap-1">

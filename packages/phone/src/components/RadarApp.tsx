@@ -8,7 +8,7 @@
 // with the phone's heading.
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
-import { ChevronLeft, Compass, Mountain } from 'lucide-react';
+import { ChevronLeft, Compass, Mountain, Radar } from 'lucide-react';
 import { ThemeConfig } from '../lib/theme';
 import { cn } from '../lib/utils';
 import { RoomHeader } from './RoomHeader';
@@ -156,7 +156,7 @@ export function RadarApp({ onClose, themeConfig, themeMode, companions, customEm
       animate={{ opacity: 1, y: 0 }}
       exit={{ opacity: 0, y: 20 }}
     >
-      <RoomHeader title="Radar" onBack={onClose} colors={colors} />
+      <RoomHeader icon={Radar} title="Radar" onBack={onClose} colors={colors} />
 
       <div className="relative flex flex-1 items-center justify-center overflow-hidden p-6 bg-black" onClick={() => setSelected(null)}>
         <div className="absolute inset-0 overflow-hidden pointer-events-none">

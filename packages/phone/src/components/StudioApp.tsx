@@ -3,8 +3,7 @@ import React, { useCallback, useState } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import {
   ChevronLeft, Download, Info, PenTool,
-  Trash2, Users, X,
-} from 'lucide-react';
+  Trash2, Users, X, Paintbrush } from 'lucide-react';
 import { askConfirm } from '../lib/ask-confirm';
 import { cn } from '../lib/utils';
 import { RoomHeader } from './RoomHeader';
@@ -192,7 +191,7 @@ export function StudioApp({ onClose, themeConfig, themeMode }: StudioAppProps) {
       className={cn("absolute inset-0 flex flex-col z-20")}
     >
       {/* Header */}
-      <RoomHeader title={viewMode === 'edit' ? 'Edit Image' : viewMode === 'draw' ? 'Sketch' : viewMode === 'refs' ? 'References' : 'Studio'} onBack={viewMode === 'generate' ? onClose : () => setViewMode('generate')} colors={colors} style={{ borderBottom: 'none' }}
+      <RoomHeader icon={Paintbrush} title={viewMode === 'edit' ? 'Edit Image' : viewMode === 'draw' ? 'Sketch' : viewMode === 'refs' ? 'References' : 'Studio'} onBack={viewMode === 'generate' ? onClose : () => setViewMode('generate')} colors={colors} style={{ borderBottom: 'none' }}
         right={<>
         {viewMode === 'generate' && section === 'create' && (
           <div className="flex items-center gap-2">

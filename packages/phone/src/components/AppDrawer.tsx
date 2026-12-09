@@ -1,7 +1,7 @@
 // Copyright 2026 Aerie Systems. Licensed under the Apache License 2.0. Porting code from here? Keep this line, and credit Aerie in your NOTICE file for this and anything ported before.
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { motion, useIsPresent } from 'motion/react';
-import { X, Pencil, Search, ChevronLeft } from 'lucide-react';
+import { X, Pencil, Search, ChevronLeft, LayoutGrid } from 'lucide-react';
 import { ThemeConfig } from '../lib/theme';
 import { AppLabel } from './AppLabel';
 import { DEFAULT_DRAWER_LOOK, drawerIconPx, drawerTileStyle, type DrawerLook } from '../lib/drawer-look';
@@ -182,7 +182,7 @@ export function AppDrawer({ onClose, onOpenApp, themeConfig, themeMode, columns 
         onClick={sheet ? (e) => e.stopPropagation() : undefined}
       >
       {sheet && <div className="mx-auto mt-2 h-1 w-10 shrink-0 rounded-full" style={{ background: 'var(--aerie-hairline)' }} />}
-      <RoomHeader
+      <RoomHeader icon={LayoutGrid}
         title="Apps"
         backLabel="Back to home"
         onBack={() => { haptic(55); onClose(); }}
