@@ -1100,8 +1100,24 @@ export function VoiceModeOverlay({
     setPhase('error');
   }, [open, connectionState, setPhase]);
 
+  // A call that pauses on an error says why in pm2's aerie-error.log, tagged
+  // where voice-call. On her drive (Dec 16 2026) it went Hearing you, Catching
+  // your words, Voice paused, the house never got the turn, and the small line
+  // under the title was the only record of the reason.
+  useEffect(() => {
+    if (!open || phase !== 'error') return;
+    void apiFetch('/api/client-errors', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        where: 'voice-call',
+        message: JSON.stringify({ paused: error || null, connection: getState().connectionState, pageHidden: typeof document !== 'undefined' && document.visibilityState === 'hidden' }),
+      }),
+    }).catch(() => {});
+  }, [open, phase, error]);
+
   const copy = useMemo(() => phaseCopy(phase, companions, error), [phase, companions, error]);
-  const busy = phase === 'starting' || phase === 'transcribing' || phase === 'thinking';
+  const busy =phase === 'starting' || phase === 'transcribing' || phase === 'thinking';
   const microphoneLive = phase === 'listening' || phase === 'hearing';
   const speaking = phase === 'speaking';
   const canPressPrimary = !busy;
