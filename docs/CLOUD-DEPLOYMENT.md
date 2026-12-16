@@ -1,55 +1,47 @@
-# Cloud Deployment (VPS)
+# Running Aerie Somewhere Always-On
 
-Run Aerie on a VPS so your companion stays online even when your computer is off. This guide covers setting up a DigitalOcean Droplet, but works on any Ubuntu VPS (Hetzner, Vultr, Linode, etc.).
+Aerie can live on the computer you already have. The catch is that when that computer sleeps, the house sleeps with it: no bells ringing on schedule, no Discord, no reaching it from your phone. If you want the house awake whenever you are, it needs a machine that never turns off.
 
-## Why a VPS?
+This page helps you pick that machine, tells you how much of one you need, and then walks through setting it up.
 
-Aerie runs on your machine by default. That means when your laptop sleeps, your companion sleeps. A VPS keeps it running 24/7 — the orchestrator fires on schedule, Discord and Telegram stay connected, and you can access it from anywhere.
+## Where can it live?
 
-**Cost:** $4–6/month for a basic VPS. No additional API costs — Aerie uses your Claude Code subscription.
+There are three kinds of home. The house is the same in all of them; what changes is how much setting up you do and who looks after the machine.
 
-## Prerequisites
+**A rented server (a VPS).** A small Linux computer in a data center that you rent by the month. DigitalOcean, Vultr, Linode, Google Cloud and plenty of others all sell them, and Aerie runs on any of them that gives you Ubuntu 24.04. It has been moved from one provider to another and the setup was the same on both, which is why this page walks the rented-server road in full. Some providers ask for ID or a card before your first server, so allow a day for that. Prices move, so compare the current ones against the sizes below rather than trusting any number written here.
 
-- A Claude subscription (Pro or Max), or a ChatGPT subscription if your companion runs on ChatGPT
-- A VPS with Ubuntu 24.04 and 2GB of RAM (1GB starts, but it's tight; see Out of memory below)
-- A domain name (optional, for HTTPS access)
+**A computer at home that stays on.** An old laptop, a mini PC or a desktop you don't need for anything else. It costs nothing extra if you already own it. The steps below are the same if it runs Ubuntu. What's different: tell it never to sleep, plug it in somewhere the cat won't unplug it, and use Tailscale or a Cloudflare tunnel (below) so your phone can reach it from outside your house, since your home internet doesn't give you an address the outside world can find.
 
-## Step 1: Create a VPS
+**An app platform (Railway, Render, Fly and the like).** You hand these a project and they run it for you, with no server to look after. We haven't run Aerie on one, so we can't promise it works. If you try, these are the things it will need: a disk that survives restarts (everything the house knows lives in `data/`), a process that stays running all the time rather than sleeping when nobody visits, and a way to sign in to Claude without typing into a terminal, which is what the long-lived sign-in in Step 3 is for. If a platform can give you all three, it has a fair chance. If it can't, a small rented server will be less trouble.
 
-### DigitalOcean
+**How similar are they?** On any Ubuntu machine, rented or at home, every step from Step 2 on is the same, command for command. What differs between providers is only the outside: how you sign up, how you open the server's console, where the firewall settings live, and whether they offer snapshots. An app platform is the one that's genuinely different, because you'd be describing the house to their system instead of installing it yourself.
 
-1. Sign up at [digitalocean.com](https://www.digitalocean.com)
-2. **Create** → **Droplets**
-3. Region: pick one close to you
-4. Image: **Ubuntu 24.04 LTS**
-5. Size: **Basic** → **Regular** → **$6/month** (1GB RAM, 1 vCPU, 25GB SSD)
-6. Authentication: **Password** (simplest to start)
-7. Create
+## How much machine?
 
-You'll get an IP address. SSH in:
+These are measured on our own house, not guessed:
+
+- The house itself uses about 700 to 900MB of memory once it's been running a while.
+- Each companion's warm room (one Claude session) uses another 200 to 350MB.
+- A Codex lane, if you use one, adds about 250MB.
+
+So a house with one companion fits in **2GB**, but only just, and an update or a picture job can tip it over. **4GB is comfortable** for one to three companions. Our house, with three companions, a Codex lane and everything else, sits around 2GB in use on an 8GB server, which leaves plenty of room.
+
+Pick at least 2 CPU cores and about 40GB of disk. Disk is the thing that grows: every picture and upload stays, and a house that paints a lot can fill 20GB or more over a year.
+
+## Step 1: Get the machine
+
+Rent the server (or set up the computer at home) with **Ubuntu 24.04**. When the provider asks how you want to log in, an SSH key is safer than a password; their page will show you how to make one if you don't have one yet.
+
+Then connect to it from your own computer:
 
 ```bash
-ssh root@YOUR_IP
+ssh root@YOUR_SERVER_ADDRESS
 ```
 
-(First login may ask you to change the root password.)
-
-**Root is only for installing system packages (Step 2).** The companion runs Claude Code with its permission prompts switched off (see [SECURITY.md](../SECURITY.md)), so it gets an ordinary account of its own, never root. Claude Code itself refuses to skip its prompts as root. After Step 2 you make that account and do everything else as it.
-
-### Other Providers
-
-- **Hetzner:** CX23 at €3.49/month (requires ID verification)
-- **Vultr:** $6/month, credit card only
-- **Linode:** $5/month, credit card only
-
-Any Ubuntu 24.04 VPS works.
-
-## Step 2: Install Dependencies
-
-SSH into your VPS and run:
+## Step 2: Install what the house needs
 
 ```bash
-# System updates
+# Bring the system up to date
 apt update && apt upgrade -y
 apt install -y curl git build-essential
 
@@ -57,35 +49,41 @@ apt install -y curl git build-essential
 curl -fsSL https://deb.nodesource.com/setup_22.x | bash -
 apt install -y nodejs
 
-# PM2 (process manager)
+# PM2 keeps the house running and starts it again after a reboot
 npm install -g pm2
 
-# Claude Code CLI
+# The Claude Code CLI, which your companions run inside
 npm install -g @anthropic-ai/claude-code
-# ...or, if your companion runs on ChatGPT, the Codex CLI instead
+# or, if your companion runs on ChatGPT, the Codex CLI instead:
 # npm install -g @openai/codex
 
-# Verify
-node --version    # Should show v22+
-claude --version  # Should show Claude Code version
+node --version     # should say v22 or newer
+claude --version
+```
 
-# An ordinary account for Aerie (pick any name; the rest of this guide uses "aerie")
+Now make an ordinary account for the house to live in. The rest of this page calls it `aerie`; any name works.
+
+```bash
 adduser aerie
 usermod -aG sudo aerie
 su - aerie
 ```
 
-Everything from here on runs as that account, not as root. Don't give it passwordless sudo: the companion can't type a password, and that's what keeps root jobs yours.
+Everything from here runs as that account, never as root. Don't give it sudo without a password: your companions can't type one, and that's what keeps the jobs that need root in your hands.
 
-## Step 3: Sign In
+## Step 3: Sign in
 
-Still as the aerie account:
+A server has nobody sitting at it, so give it a sign-in that lasts. As the `aerie` account:
 
 ```bash
-claude auth login
+claude setup-token
 ```
 
-It prints a link. Open it on your own computer or phone, sign in, and paste the code it gives you back into the SSH window. Then run `claude` once, answer its first-run questions, and type `/exit`, so your companion never has to meet them.
+It prints a link. Open it on your phone or computer, sign in, and paste the code it gives you back into the SSH window. It then prints a token that lasts a year. Keep it for Step 4. You can revoke it any time from your Claude settings page.
+
+Then run `claude` once on its own, answer its first-run questions, and type `/exit`, so your companions never have to meet them.
+
+If you'd rather use an ordinary sign-in, `claude auth login` works the same way, but it runs out after a while and has to be done again by hand. On a server, the year-long one saves you a locked-out evening.
 
 If your companion runs on ChatGPT instead:
 
@@ -95,76 +93,79 @@ codex login --device-auth
 
 It prints a link and a short code. Open the link anywhere and type the code in.
 
-Either way, the sign-in belongs to this account, so Aerie has to run as this account too. Check it any time with `claude auth status` (or `codex login status`).
+Either way, the sign-in belongs to this account, so the house has to run as this account too.
 
-## Step 4: Clone and Configure Aerie
+## Step 4: Fetch and set up the house
 
 ```bash
 git clone https://github.com/match-stik/Aerie.git aerie
 cd aerie
 npm install
-node scripts/setup.mjs    # Interactive setup wizard
+node scripts/setup.mjs    # the setup wizard
 ```
 
-The wizard creates your `aerie.yaml`, `CLAUDE.md`, prompts, and `.mcp.json`.
+The wizard writes your `aerie.yaml`, `CLAUDE.md`, prompts, `.mcp.json` and the PM2 file.
 
-### Important Config for VPS
+If you made a year-long token in Step 3, put it where the house can find it:
 
-Edit `aerie.yaml` and make sure:
-
-```yaml
-server:
-  host: "127.0.0.1"    # Keep localhost — tunnel handles external access
-  port: 3002
-
-agent:
-  cwd: "/home/aerie/aerie"  # Or wherever you cloned it — absolute path
+```bash
+echo 'CLAUDE_CODE_OAUTH_TOKEN=paste-your-token-here' >> .env
+chmod 600 .env
 ```
 
-The wizard also writes `ecosystem.config.cjs` for PM2. Your sign-in lives in this account's own Claude (or Codex) files, so there's nothing to add to it.
+The wizard asks you for a password and leaves the house listening on `127.0.0.1`, this machine only, which is what you want on a server: Step 6 handles reaching it from outside. Leave both as they are.
 
-## Step 5: Build and Start
+## Step 5: Build and start
 
 ```bash
 npm run build
-npm run vendor    # the Artifacts viewer and Story Shelf widgets' React and Babel
+npm run vendor    # the pieces the Artifacts viewer and Story Shelf widgets need
 pm2 start ecosystem.config.cjs
 pm2 save
-pm2 startup    # Auto-start on reboot
+pm2 startup       # follow the line it prints, so the house comes back after a reboot
 ```
 
-**Verify it's running:**
+See whether it came up:
 
 ```bash
 pm2 logs aerie --lines 20 --nostream
 ```
 
-You should see:
-```
-Server running at http://127.0.0.1:3002
-Companion: Echo | User: Alex
-```
+You're looking for a line saying the server is running on `http://127.0.0.1:3002` with your companion's name and yours.
 
-## Step 6: Set Up HTTPS Access
+## Step 6: Reach it from your phone
 
-Your companion is running on `localhost:3002`. To access it from outside, you need a tunnel or reverse proxy.
+The house is only listening on the server itself so far. To open it from anywhere, pick one of these. Both connect outward from the server, so you never have to open a door in its firewall. [Remote Access](REMOTE-ACCESS.md) goes into more detail on each.
 
-### Option A: Cloudflare Tunnel (Recommended)
+**First, a password.** The wizard asked you for one; if you skipped it, set `auth.password` in `aerie.yaml` now, something long that only you know. The house refuses to listen anywhere but the server itself without one.
 
-Gives you a proper HTTPS domain. Requires a Cloudflare account with a domain.
+### Tailscale: private, no domain needed
+
+Only your own devices can see the house.
 
 ```bash
-# Install cloudflared
+curl -fsSL https://tailscale.com/install.sh | sh
+sudo tailscale up
+tailscale ip -4
+```
+
+Put Tailscale on your phone too and sign in to the same account. Then either set `server.host` in `aerie.yaml` to the address `tailscale ip -4` printed and open `http://THAT_ADDRESS:3002`, or leave the house on `127.0.0.1` and run `sudo tailscale serve 3002` so Tailscale hands it to your devices over HTTPS. Never use `0.0.0.0`: that listens on the server's public address too.
+
+### Cloudflare tunnel: a proper web address
+
+Needs a Cloudflare account and a domain of your own.
+
+```bash
 curl -L --output /tmp/cloudflared.deb https://github.com/cloudflare/cloudflared/releases/latest/download/cloudflared-linux-amd64.deb
 sudo dpkg -i /tmp/cloudflared.deb
 
-# Authenticate (opens a URL — copy it to your browser)
-cloudflared tunnel login
+cloudflared tunnel login          # prints a link to open in your browser
+cloudflared tunnel create aerie   # note the tunnel ID it prints
+```
 
-# Create tunnel
-cloudflared tunnel create aerie
+Tell the tunnel where the house is:
 
-# Note the tunnel ID, then configure:
+```bash
 cat > ~/.cloudflared/config.yml << EOF
 tunnel: YOUR_TUNNEL_ID
 credentials-file: /home/aerie/.cloudflared/YOUR_TUNNEL_ID.json
@@ -175,55 +176,27 @@ ingress:
   - service: http_status:404
 EOF
 
-# Add DNS record
 cloudflared tunnel route dns aerie companion.yourdomain.com
+```
 
-# Add the domain to CORS in aerie.yaml:
-# cors:
-#   origins:
-#     - "https://companion.yourdomain.com"
+Add the address to `aerie.yaml` so your phone is allowed to talk to the house:
 
-# Restart so Aerie reads the change
+```yaml
+cors:
+  origins:
+    - "https://companion.yourdomain.com"
+```
+
+Then restart the house and start the tunnel for good:
+
+```bash
 pm2 restart aerie
-
-# Start tunnel
-cloudflared tunnel run aerie
-
-# Install as system service (auto-start on reboot)
 sudo cloudflared service install
 ```
 
-**Set a password before you open the tunnel to anyone.** The tunnel puts the house on the public internet, and without a password anyone who finds the address is in. Put one in `aerie.yaml` and restart:
+## Looking after it
 
-```yaml
-auth:
-  password: "a-long-password-only-you-know"
-```
-
-### Option B: Tailscale (Private Access)
-
-No domain needed. Access from any device on your Tailscale network.
-
-```bash
-# Install Tailscale
-curl -fsSL https://tailscale.com/install.sh | sh
-tailscale up
-
-# Get your Tailscale IP
-tailscale ip -4
-
-# Update aerie.yaml: listen on the Tailscale address only, never 0.0.0.0
-# server:
-#   host: "100.x.y.z"        # the address tailscale ip -4 printed
-# auth:
-#   password: "set-a-password"
-```
-
-Access at `http://YOUR_TAILSCALE_IP:3002` from any Tailscale device. `0.0.0.0` would listen on every interface, the VPS's public address included, over plain HTTP; the Tailscale address is the one only your tailnet can reach. `tailscale serve 3002` is another way: Aerie stays on `127.0.0.1` and Tailscale serves it over HTTPS to your tailnet. Aerie will not start on any address other than `127.0.0.1` without a password.
-
-## Common Operations
-
-### Update Aerie
+**Updating:**
 
 ```bash
 cd ~/aerie
@@ -234,36 +207,13 @@ npm run vendor
 pm2 restart aerie
 ```
 
-### View Logs
+**Logs and health:** `pm2 logs aerie` follows the log live, `pm2 status` says whether it's up, and `pm2 monit` shows memory and CPU as they move. After changing `.env`, restart with `pm2 restart aerie --update-env`.
 
-```bash
-pm2 logs aerie              # Live tail
-pm2 logs aerie --lines 50 --nostream  # Last 50 lines
-```
+### Backups
 
-### Restart
+Everything the house knows is in `data/` and `aerie.yaml`. Copying `aerie.db` by itself is not a backup: the newest writes sit in `aerie.db-wal` next to it, a copy taken while the house runs can come back half-written, and the database without `data/files` keeps the words and loses the pictures.
 
-```bash
-pm2 restart aerie
-```
-
-After changing `.env`:
-```bash
-pm2 restart aerie --update-env
-```
-
-### Check Status
-
-```bash
-pm2 status
-pm2 monit    # Live CPU/memory monitor
-```
-
-### Backing up the house
-
-Everything the house keeps lives in `data/` plus `aerie.yaml`: the database, uploaded files, pictures, stickers, the companions' instruction files. Copying `aerie.db` on its own is not a backup. The database runs in WAL mode, so its newest writes sit in `aerie.db-wal` beside it, and a plain `cp` of a running database can come back stale or torn; and a database without `data/files` brings back the words and loses the pictures.
-
-The safe copy is the whole folder, with the house stopped:
+The simple safe copy is the whole folder with the house stopped:
 
 ```bash
 pm2 stop aerie
@@ -271,85 +221,51 @@ tar -czf ~/aerie-backup-$(date +%Y%m%d).tar.gz -C ~/aerie data aerie.yaml
 pm2 start aerie
 ```
 
-If you'd rather not stop it, take the database with SQLite's own online backup (consistent while the house runs) and copy the rest beside it:
+To copy the database without stopping, let SQLite take it, then copy the rest beside it:
 
 ```bash
 sqlite3 ~/aerie/data/aerie.db ".backup '$HOME/aerie-db-$(date +%Y%m%d).db'"
 ```
 
-Three things to know about any copy:
+Whatever you copy, remember three things. A backup holds every key and login in the house in plain text, so keep it somewhere only you can read. Keep one copy off the server, because a copy on the same machine or the same account won't survive losing it. And restore one once, on another machine, so you know it actually works.
 
-- **It holds every key in plain text.** API keys, bot tokens and live logins are in the database and the password is in `aerie.yaml`. Whoever can read a backup can open the house, so keep backups somewhere only you can read.
-- **Keep one somewhere else.** A copy on the same server, or a provider snapshot in the same account, does not survive losing that server or that account.
-- **Restore one once.** Unpack it into an empty folder on another machine and start it there. A backup that has never been restored is a hope.
+#### The sealed nightly backup on a laptop
 
-#### The sealed nightly backup, kept on a laptop
+If you use the Windows laptop app, it can keep that off-server copy for you. From its tray icon choose **Backups > Set up backups**. The laptop makes a recovery phrase, shows it to you once to write on paper, and gives the house only the half of the key that can lock, not unlock. From then on the house seals a copy of its database every night at 4:20 in its own timezone, with logins left out, and keeps the newest two in `data/backups/sealed`; the laptop app brings the newest home whenever it's open and keeps three in `Documents\Aerie Backups`.
 
-If you use the Windows laptop app, it can keep the off-server copy for you. From its tray icon, choose **Backups > Set up backups**. The app makes a recovery phrase on the laptop, shows it once for you to write on paper, and hands the house only the public half of the key. From then on the house seals a copy of its database every night at 4:20 (its own timezone) with logins left out, keeps the newest two in `data/backups/sealed`, and the laptop app brings the newest home whenever it is open, keeping three in `Documents\Aerie Backups`.
+Nothing on the server can open those copies, not even someone who breaks into it. Only the phrase can, and it's never stored anywhere, so if the phrase is lost the copies are too. They hold the database only (every word, wall, setting and key); pictures are left to the server's own disk backups.
 
-Nothing on the server can open those files, including anyone who breaks into it; only the phrase can. The phrase is never saved anywhere, so if it is lost, the copies are too. A sealed backup holds the database only (every word, every wall, every setting and key); pictures and uploads are big and are left to the server's own whole-disk backups.
-
-To open one, on a machine with the house built:
+To open one on a machine with the house built:
 
 ```bash
 node tools/backup/open-backup.mjs aerie-backup-<date>.sealed restored.db
 ```
 
-It asks for the phrase, refuses a wrong one or a changed or cut-short file, and writes `restored.db`. To put it back: stop the house, keep the old `data/aerie.db` somewhere, put `restored.db` in its place (delete any `aerie.db-wal` and `aerie.db-shm` beside it), and start the house. Sign in again afterwards.
+It asks for the phrase, refuses a wrong one or a damaged file, and writes `restored.db`. To put it back, stop the house, set the old `data/aerie.db` aside, put `restored.db` in its place (and delete any `aerie.db-wal` and `aerie.db-shm` next to it), start the house, and sign in again.
 
-## Troubleshooting
+## When something's wrong
 
-### "Not logged in" errors
+**"Not logged in."** The sign-in belongs to one account and the house must run as that account. As `aerie`, run `claude auth status` (or `codex login status`). If it says signed out, do Step 3 again and `pm2 restart aerie`. If it says signed in, check that PM2 was started as `aerie` and not as root. If you used the year-long token, check it's in `.env` and that you restarted with `--update-env`.
 
-The sign-in belongs to one account, and Aerie has to run as that same account. As the aerie account:
+**Messages won't send from your phone.** The address you open the house on has to be listed under `cors.origins` in `aerie.yaml`. Add it and `pm2 restart aerie`; nothing needs rebuilding.
 
-```bash
-claude auth status      # or: codex login status
-```
-
-If it says you're signed out, do Step 3 again, then `pm2 restart aerie`. If it says you're signed in, make sure PM2 was started as the aerie account, not root.
-
-### Messages don't send (WebSocket issues)
-
-The address you open Aerie on has to be in `cors.origins` in `aerie.yaml` (for example `https://companion.yourdomain.com`). Aerie builds the list of places the page may open its live connection to from that list, so add it there and `pm2 restart aerie`. No code changes or rebuild needed.
-
-### Out of memory
-
-The $6 Droplet has 1GB RAM. Aerie idles at ~95MB, but the Claude Code session it runs the companion in needs several hundred more; 2GB is a comfortable floor.
+**The house keeps falling over.** It's almost always memory. Check with `free -h` and `pm2 monit`. The real fix is a bigger server (see How much machine?). Swap buys breathing room in the meantime:
 
 ```bash
-free -h          # Check available memory
-pm2 monit        # Watch live
+sudo fallocate -l 2G /swapfile
+sudo chmod 600 /swapfile
+sudo mkswap /swapfile
+sudo swapon /swapfile
+echo '/swapfile none swap sw 0 0' | sudo tee -a /etc/fstab
 ```
 
-If it crashes, upgrade to a 2GB Droplet ($12/month) or add swap:
+**The tunnel stopped.** Check it with `sudo systemctl status cloudflared` and read its log with `sudo journalctl -u cloudflared -n 50`. Bring it back with `sudo systemctl restart cloudflared`. Use restart, not reload: a reload stops cloudflared instead of refreshing it.
 
-```bash
-fallocate -l 1G /swapfile
-chmod 600 /swapfile
-mkswap /swapfile
-swapon /swapfile
-echo '/swapfile none swap sw 0 0' >> /etc/fstab
-```
+## Before you call it done
 
-### Tunnel not working
-
-```bash
-# Is the service running?
-sudo systemctl status cloudflared
-
-# Its recent logs
-sudo journalctl -u cloudflared -n 50
-
-# Restart it (restart, not reload: a reload signal stops cloudflared)
-sudo systemctl restart cloudflared
-```
-
-## Security Checklist
-
-- [ ] Set a strong password in `aerie.yaml` (`auth.password`)
-- [ ] Use HTTPS (Cloudflare Tunnel or Tailscale) — never expose HTTP directly
-- [ ] File permissions: `chmod 600 .env` (the wizard already makes `aerie.yaml` private)
-- [ ] Keep the system updated: `apt update && apt upgrade`
-- [ ] The sign-in files in `~/.claude` and `~/.codex` are as powerful as your login; keep that account to yourself
-- [ ] Firewall: a Cloudflare tunnel and Tailscale both connect outward, so nothing needs to come in except SSH (22)
+- A strong password in `aerie.yaml`.
+- The house reached only through Tailscale or a tunnel, never plain HTTP on the server's public address.
+- `chmod 600 .env` (the wizard already locks `aerie.yaml`).
+- System updates now and then: `sudo apt update && sudo apt upgrade`.
+- The `aerie` account kept to yourself. Its Claude and Codex sign-ins are as powerful as your own login.
+- A firewall that lets in SSH and nothing else. Tailscale and a tunnel both reach outward, so nothing else needs to come in.
