@@ -84,6 +84,35 @@ export async function transcribeWithAstra(fileId: string,
   }
 }
 
+/** A call turn written out by Astra (hers, Dec 16 2026: the house's own transcriber heard pre-sort as
+ *  freezer, and she asked for the call to use the same ears as her voice notes). The turn arrives as a
+ *  buffer, so it goes to a private temp file for the length of the listen and is deleted after.
+ *  '' when Astra is off, unavailable, too slow or heard no words; the caller's transcribers take it then. */
+export async function transcribeCallWithAstra(audio: Buffer, mimeType: string, signal: AbortSignal,
+  listen: (files: AudioFiles, signal: AbortSignal) => Promise<string> = async (files, sig) => {
+    const daemon = await import('./runtimes/codex-daemon.js');
+    return daemon.listenOnCodexPlan(AUDIO_MODEL, files, sig, 30_000, daemon.LISTEN_TRANSCRIPT_ASK);
+  },
+  hearsAudio: (model: string) => boolean = (model) => codexAudioInputs(model, ['x'], () => ({ mimeType: 'audio/webm', path: '' } as never)).length > 0,
+): Promise<string> {
+  if (!audio.length || signal.aborted || !hearsAudio(AUDIO_MODEL)) return '';
+  const { mkdtempSync, writeFileSync, rmSync } = await import('node:fs');
+  const { tmpdir } = await import('node:os');
+  const { join } = await import('node:path');
+  const ext = /ogg/.test(mimeType) ? 'ogg' : /mp4|m4a|aac/.test(mimeType) ? 'm4a' : /wav/.test(mimeType) ? 'wav' : 'webm';
+  const dir = mkdtempSync(join(tmpdir(), 'aerie-call-'));
+  const path = join(dir, `turn.${ext}`);
+  try {
+    writeFileSync(path, audio, { mode: 0o600 });
+    const text = (await listen([{ type: 'localAudio', path }], signal)).trim();
+    return isListeningRefusal(text) ? '' : text;
+  } catch {
+    return '';
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+}
+
 /** Astra sometimes declines to write out a published song's words ('Sorry, I can't provide the full song
  *  lyrics'). That is not a transcript, so the transcribers take it instead. */
 export function isListeningRefusal(text: string): boolean {

@@ -5,6 +5,8 @@ import type { VoiceService } from '../../voice.js';
 import { buildTranscriptionHint } from '../../voice.js';
 import { detectWhisperHallucination, detectTranscriptionHintEcho, trimHallucinatedTail, hasNoWords } from '../../voice-transcript-guard.js';
 import type { ExtendedWebSocket } from '../connection-registry.js';
+import { getConfigBool, getConfig } from '../../db.js';
+import { transcribeCallWithAstra } from '../../audio-perception.js';
 
 let voiceServiceInstance: VoiceService | null = null;
 
@@ -109,6 +111,16 @@ export function handleVoiceAudio(
   ws.audioBytes += chunk.length;
 }
 
+/** Assisted listening on, and calls not pinned to the house's own transcriber. A config that
+ *  cannot be read (no database yet) keeps calls on the transcribers rather than failing the turn. */
+function callGoesToAstra(): boolean {
+  try {
+    return getConfigBool('voice.assisted_listening', false) && getConfig('voice.call_transcriber') !== 'whisper';
+  } catch {
+    return false;
+  }
+}
+
 export async function handleVoiceStop(
   ws: ExtendedWebSocket,
   msg?: Extract<ClientMessage, { type: 'voice_stop' }>,
@@ -157,11 +169,22 @@ export async function handleVoiceStop(
     const transcriptionAbort = new AbortController();
     ws.transcriptionAbort = transcriptionAbort;
 
-    let transcript = await voiceServiceInstance.transcribe(
-      audioBuffer,
-      ws.audioMimeType,
-      transcriptionAbort.signal,
-    );
+    // With assisted listening on, a call turn goes to Astra first, the same ears as her voice
+    // notes (hers, Dec 16 2026). voice.call_transcriber = whisper keeps calls on the house's own.
+    let transcript = '';
+    if (callGoesToAstra()) {
+      const startedAt = Date.now();
+      transcript = await transcribeCallWithAstra(audioBuffer, ws.audioMimeType, transcriptionAbort.signal);
+      if (transcript) console.log(`[Voice] Astra wrote out a call turn in ${Date.now() - startedAt}ms (${audioBuffer.length} bytes, ${transcript.length} chars)`);
+      else if (!transcriptionAbort.signal.aborted) console.warn(`[Voice] Astra gave no words for a call turn after ${Date.now() - startedAt}ms; using the transcribers`);
+    }
+    if (!transcript && !transcriptionAbort.signal.aborted) {
+      transcript = await voiceServiceInstance.transcribe(
+        audioBuffer,
+        ws.audioMimeType,
+        transcriptionAbort.signal,
+      );
+    }
 
     if (ws.transcriptionAbort !== transcriptionAbort) return;
     ws.transcriptionAbort = null;

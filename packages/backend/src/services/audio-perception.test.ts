@@ -1,7 +1,8 @@
 // Copyright 2026 Aerie Systems. Licensed under the Apache License 2.0. Porting code from here? Keep this line, and credit Aerie in your NOTICE file for this and anything ported before.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { audioPerception, withListening } from './audio-perception.js';
+import { audioPerception, withListening, transcribeCallWithAstra } from './audio-perception.js';
+import { existsSync, readFileSync } from 'node:fs';
 import type { AgentRuntime, RuntimeTurnInput } from './runtimes/types.js';
 
 const note = { type: 'localAudio' as const, path: '/test/voice.webm' };
@@ -84,4 +85,23 @@ test('a polite no about song lyrics is not a transcript', async () => {
   assert.equal(isListeningRefusal('I can’t provide the lyrics to that one.'), true);
   assert.equal(isListeningRefusal('Sorry I was late, babes, traffic on the way home.'), false);
   assert.equal(await transcribeWithAstra('a', async () => 'Why are we sitting in silence?', file), 'Why are we sitting in silence?');
+});
+
+test('a call turn goes to Astra as a private temp file that is gone afterwards; no words or no audio model hands it back', async () => {
+  const audio = Buffer.from('fake webm bytes');
+  let seen = '';
+  let bytes = '';
+  const heard = await transcribeCallWithAstra(audio, 'audio/webm;codecs=opus', new AbortController().signal,
+    async (files) => { seen = files[0].path; bytes = readFileSync(seen, 'utf8'); return '  pre-sort on a Wednesday  '; },
+    () => true);
+  assert.equal(heard, 'pre-sort on a Wednesday');
+  assert.equal(bytes, 'fake webm bytes');
+  assert.match(seen, /turn\.webm$/);
+  assert.equal(existsSync(seen), false);
+
+  assert.equal(await transcribeCallWithAstra(audio, 'audio/webm', new AbortController().signal, async () => '', () => true), '');
+  assert.equal(await transcribeCallWithAstra(audio, 'audio/webm', new AbortController().signal, async () => { throw new Error('down'); }, () => true), '');
+  let asked = false;
+  assert.equal(await transcribeCallWithAstra(audio, 'audio/webm', new AbortController().signal, async () => { asked = true; return 'x'; }, () => false), '');
+  assert.equal(asked, false);
 });
