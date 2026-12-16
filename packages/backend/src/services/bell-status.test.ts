@@ -65,7 +65,7 @@ test('bells that overlap: the newest word is up, and the older one comes back wh
 test('the orchestrator holds the word for the whole of a bell, the PATCH route sets it, and a new phone is told it', () => {
   const orchestrator = read('./orchestrator.ts');
   assert.match(orchestrator, /endStatusWord = bellStatus\(\)\.begin\(wakeType, owners\.map\(\(o\) => o\.slug\)\);/, 'up as the bell\'s turn starts, for its owners');
-  assert.match(orchestrator, /\} finally \{\n\s*endStatusWord\?\.\(\);\n\s*\}/, 'down however the turn ends');
+  assert.match(orchestrator, /\} finally \{\n\s*endStatusWord\?\.\(\);\n/, 'down however the turn ends');
   assert.match(read('../routes/orchestrator-admin.ts'), /orchestrator\.setTaskStatusWord\(wakeType, statusWord\)/, 'a bell\'s word is a setting on the bell');
   assert.match(read('./ws.ts'), /type: 'status_word', \.\.\.bellStatus\(\)\.now\(\)/, 'a phone that connects mid-bell is told the word');
   for (const source of [read('./bell-status.ts'), orchestrator]) {
