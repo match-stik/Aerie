@@ -40,24 +40,46 @@ ssh root@YOUR_SERVER_ADDRESS
 
 ## Step 2: Install what the house needs
 
+Every box on this page holds only commands, so you can copy a whole box and paste it in. A line ending in `\` carries on onto the next line; paste them together.
+
+First bring the system up to date and add the basic tools:
+
 ```bash
-# Bring the system up to date
 apt update && apt upgrade -y
 apt install -y curl git build-essential
+```
 
-# Node.js 22
-curl -fsSL https://deb.nodesource.com/setup_22.x | bash -
+Then Node.js 22, which the house is written in:
+
+```bash
+curl -fsSL \
+  https://deb.nodesource.com/setup_22.x \
+  | bash -
 apt install -y nodejs
+```
 
-# PM2 keeps the house running and starts it again after a reboot
+PM2 keeps the house running and starts it again after a reboot:
+
+```bash
 npm install -g pm2
+```
 
-# The Claude Code CLI, which your companions run inside
+Then the program your companions run inside. For Claude, that's Claude Code:
+
+```bash
 npm install -g @anthropic-ai/claude-code
-# or, if your companion runs on ChatGPT, the Codex CLI instead:
-# npm install -g @openai/codex
+```
 
-node --version     # should say v22 or newer
+If your companion runs on ChatGPT, it's Codex instead:
+
+```bash
+npm install -g @openai/codex
+```
+
+Check they're there. Node should say v22 or newer, and the second line prints a version number (use `codex --version` if you installed Codex):
+
+```bash
+node --version
 claude --version
 ```
 
@@ -98,18 +120,36 @@ Either way, the sign-in belongs to this account, so the house has to run as this
 ## Step 4: Fetch and set up the house
 
 ```bash
-git clone https://github.com/match-stik/Aerie.git aerie
+git clone \
+  https://github.com/match-stik/Aerie.git \
+  aerie
 cd aerie
 npm install
-node scripts/setup.mjs    # the setup wizard
+```
+
+Then run the setup wizard. It asks its questions one at a time:
+
+```bash
+node scripts/setup.mjs
 ```
 
 The wizard writes your `aerie.yaml`, `CLAUDE.md`, prompts, `.mcp.json` and the PM2 file.
 
-If you made a year-long token in Step 3, put it where the house can find it:
+If you made a year-long token in Step 3, put it where the house can find it. Open the `.env` file:
 
 ```bash
-echo 'CLAUDE_CODE_OAUTH_TOKEN=paste-your-token-here' >> .env
+nano .env
+```
+
+Add this line at the bottom, with your token in place of the words after the equals sign:
+
+```
+CLAUDE_CODE_OAUTH_TOKEN=paste-your-token-here
+```
+
+Save with Ctrl+O and Enter, leave with Ctrl+X, then lock the file so only this account can read it:
+
+```bash
 chmod 600 .env
 ```
 
@@ -117,13 +157,22 @@ The wizard asks you for a password and leaves the house listening on `127.0.0.1`
 
 ## Step 5: Build and start
 
+Build it. The second line fetches the pieces the Artifacts viewer and Story Shelf widgets need:
+
 ```bash
 npm run build
-npm run vendor    # the pieces the Artifacts viewer and Story Shelf widgets need
+npm run vendor
+```
+
+Then start it and tell PM2 to remember it:
+
+```bash
 pm2 start ecosystem.config.cjs
 pm2 save
-pm2 startup       # follow the line it prints, so the house comes back after a reboot
+pm2 startup
 ```
+
+`pm2 startup` prints one more line. Copy that line and run it too, and the house comes back by itself after a reboot.
 
 See whether it came up:
 
@@ -144,23 +193,36 @@ The house is only listening on the server itself so far. To open it from anywher
 Only your own devices can see the house.
 
 ```bash
-curl -fsSL https://tailscale.com/install.sh | sh
+curl -fsSL https://tailscale.com/install.sh \
+  | sh
 sudo tailscale up
 tailscale ip -4
 ```
 
-Put Tailscale on your phone too and sign in to the same account. Then either set `server.host` in `aerie.yaml` to the address `tailscale ip -4` printed and open `http://THAT_ADDRESS:3002`, or leave the house on `127.0.0.1` and run `sudo tailscale serve 3002` so Tailscale hands it to your devices over HTTPS. Never use `0.0.0.0`: that listens on the server's public address too.
+Put Tailscale on your phone too and sign in to the same account. This is all a house needs: no domain, and nothing to buy. Then either set `server.host` in `aerie.yaml` to the address `tailscale ip -4` printed and open `http://THAT_ADDRESS:3002`, or leave the house on `127.0.0.1` and run `sudo tailscale serve 3002` so Tailscale hands it to your devices over HTTPS. Never use `0.0.0.0`: that listens on the server's public address too.
 
 ### Cloudflare tunnel: a proper web address
 
 Needs a Cloudflare account and a domain of your own.
 
-```bash
-curl -L --output /tmp/cloudflared.deb https://github.com/cloudflare/cloudflared/releases/latest/download/cloudflared-linux-amd64.deb
-sudo dpkg -i /tmp/cloudflared.deb
+Install cloudflared:
 
-cloudflared tunnel login          # prints a link to open in your browser
-cloudflared tunnel create aerie   # note the tunnel ID it prints
+```bash
+curl -L -o /tmp/cloudflared.deb \
+  https://github.com/cloudflare/cloudflared/releases/latest/download/cloudflared-linux-amd64.deb
+sudo dpkg -i /tmp/cloudflared.deb
+```
+
+Sign it in to your Cloudflare account. It prints a link; open it in your browser and pick your domain:
+
+```bash
+cloudflared tunnel login
+```
+
+Make the tunnel. It prints a tunnel ID, a long string of letters and numbers; keep it for the next part:
+
+```bash
+cloudflared tunnel create aerie
 ```
 
 Tell the tunnel where the house is:
@@ -175,8 +237,13 @@ ingress:
     service: http://localhost:3002
   - service: http_status:404
 EOF
+```
 
-cloudflared tunnel route dns aerie companion.yourdomain.com
+Point your address at the tunnel:
+
+```bash
+cloudflared tunnel route dns aerie \
+  companion.yourdomain.com
 ```
 
 Add the address to `aerie.yaml` so your phone is allowed to talk to the house:
@@ -217,14 +284,16 @@ The simple safe copy is the whole folder with the house stopped:
 
 ```bash
 pm2 stop aerie
-tar -czf ~/aerie-backup-$(date +%Y%m%d).tar.gz -C ~/aerie data aerie.yaml
+tar -czf ~/aerie-backup-$(date +%Y%m%d).tar.gz \
+  -C ~/aerie data aerie.yaml
 pm2 start aerie
 ```
 
 To copy the database without stopping, let SQLite take it, then copy the rest beside it:
 
 ```bash
-sqlite3 ~/aerie/data/aerie.db ".backup '$HOME/aerie-db-$(date +%Y%m%d).db'"
+sqlite3 ~/aerie/data/aerie.db \
+  ".backup '$HOME/aerie-db-$(date +%Y%m%d).db'"
 ```
 
 Whatever you copy, remember three things. A backup holds every key and login in the house in plain text, so keep it somewhere only you can read. Keep one copy off the server, because a copy on the same machine or the same account won't survive losing it. And restore one once, on another machine, so you know it actually works.
@@ -238,7 +307,8 @@ Nothing on the server can open those copies, not even someone who breaks into it
 To open one on a machine with the house built:
 
 ```bash
-node tools/backup/open-backup.mjs aerie-backup-<date>.sealed restored.db
+node tools/backup/open-backup.mjs \
+  aerie-backup-<date>.sealed restored.db
 ```
 
 It asks for the phrase, refuses a wrong one or a damaged file, and writes `restored.db`. To put it back, stop the house, set the old `data/aerie.db` aside, put `restored.db` in its place (and delete any `aerie.db-wal` and `aerie.db-shm` next to it), start the house, and sign in again.
@@ -256,7 +326,8 @@ sudo fallocate -l 2G /swapfile
 sudo chmod 600 /swapfile
 sudo mkswap /swapfile
 sudo swapon /swapfile
-echo '/swapfile none swap sw 0 0' | sudo tee -a /etc/fstab
+echo '/swapfile none swap sw 0 0' \
+  | sudo tee -a /etc/fstab
 ```
 
 **The tunnel stopped.** Check it with `sudo systemctl status cloudflared` and read its log with `sudo journalctl -u cloudflared -n 50`. Bring it back with `sudo systemctl restart cloudflared`. Use restart, not reload: a reload stops cloudflared instead of refreshing it.
