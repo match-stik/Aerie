@@ -18,13 +18,13 @@ There are three kinds of home. The house is the same in all of them; what change
 
 ## How much machine?
 
-These are measured on our own house, not guessed:
+These are measured on our own house, not guessed. Memory goes to three things:
 
-- The house itself uses about 700 to 900MB of memory once it's been running a while.
-- Each companion's warm room (one Claude session) uses another 200 to 350MB.
-- A Codex lane, if you use one, adds about 250MB.
+- **The house itself:** about 700 to 900MB once it has been running a while.
+- **Each warm room:** another 200 to 350MB. A room is one head your companions think in. With one head, all your companions share a single room; if you give each companion a head of their own, each one has its own room. A Codex room is about the same size.
+- **The server's own system:** a few hundred MB more for Linux and the small helpers like Tailscale.
 
-So a house with one companion fits in **2GB**, but only just, and an update or a picture job can tip it over. **4GB is comfortable** for one to three companions. Our house, with three companions, a Codex lane and everything else, sits around 2GB in use on an 8GB server, which leaves plenty of room.
+So a house running one head uses about 1.5GB. **2GB holds that**, but with little left over, and an update or a picture job can tip it over. **4GB is comfortable**, even with a separate head for each of three companions. For scale, our own house usually runs three companions in one shared head plus a Codex room, and sits around 2GB in use on an 8GB server.
 
 Pick at least 2 CPU cores and about 40GB of disk. Disk is the thing that grows: every picture and upload stays, and a house that paints a lot can fill 20GB or more over a year.
 
