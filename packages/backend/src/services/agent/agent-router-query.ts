@@ -44,6 +44,7 @@ import { buildCompanionPush } from '../push-notify.js';
 import { routerContextWindow as routerContextWindowFor, routerReading } from '../router-context-reading.js';
 import { rememberContextUsage } from '../context-usage-store.js';
 import { loadProviderConfig } from '../router.js';
+import { recordTurnTool } from '../turn-tools.js';
 
 /** A row the Discord judge stored as heard and not ours to answer (see services/discord/judge.ts). */
 function isJudgeHeard(metadata: unknown): boolean {
@@ -545,6 +546,8 @@ export async function processViaRouter(
             : typeof inp?.command === 'string' ? inp.command
             : typeof inp?.file_path === 'string' ? inp.file_path
             : JSON.stringify(inp ?? {}).slice(0, 160);
+          // A bell that named its needs reads these back (bell-needs.ts).
+          recordTurnTool(threadId, event.toolName, typeof inp?.detail === 'string' || typeof inp?.command === 'string' ? summary : JSON.stringify(inp ?? {}));
           registry.broadcast({
             type: 'tool_use',
             toolId: event.toolUseId,

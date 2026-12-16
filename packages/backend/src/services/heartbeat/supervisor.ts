@@ -891,6 +891,9 @@ export class HeartbeatSession {
   private logStream: WriteStream | null = null;
   private stopping = false;
   private relaunchTimer: ReturnType<typeof setTimeout> | null = null;
+  /** When the scheduled relaunch fires (ms), 0 when none is pending. Read by
+   *  the runtime so a turn waits on the retry instead of racing it. */
+  private relaunchAt = 0;
   private sleepPoll: ReturnType<typeof setInterval> | null = null;
   private reaped = false;
   /** Until this time, ensure() leaves CLAUDE.md as the launch put it: a resumed
@@ -1122,6 +1125,11 @@ export class HeartbeatSession {
    *  declared background work (long builds, Codex runs); 0 when absent. */
   busyMtime(): number {
     try { return statSync(this.ioPath('.busy')).mtimeMs; } catch { return 0; }
+  }
+
+  /** When the scheduled relaunch fires (ms since epoch), 0 when none is pending. */
+  pendingRelaunchAt(): number {
+    return this.relaunchTimer ? this.relaunchAt : 0;
   }
 
   /** A delivered reply ends the declared-busy window. */
@@ -1385,6 +1393,7 @@ export class HeartbeatSession {
   }
 
   private launch(): void {
+    this.relaunchAt = 0;
     if (this.stopping) return;
     try { unlinkSync(this.ioPath('.restart')); } catch { /* ignore */ }
     try { unlinkSync(this.ioPath('.sleeping')); } catch { /* ignore */ }
@@ -1879,6 +1888,7 @@ export class HeartbeatSession {
       this.armFreshFlag();
       console.log(`[Heartbeat:${this.key}] session exited (code ${code}) — relaunching in ${delay / 1000}s`);
       this.status = 'starting';
+      this.relaunchAt = Date.now() + delay;
       this.relaunchTimer = setTimeout(() => this.launch(), delay);
     });
   }
@@ -1886,6 +1896,7 @@ export class HeartbeatSession {
   private clearTimers(): void {
     if (this.poll) { clearInterval(this.poll); this.poll = null; }
     if (this.relaunchTimer) { clearTimeout(this.relaunchTimer); this.relaunchTimer = null; }
+    this.relaunchAt = 0;
     if (this.sleepPoll) { clearInterval(this.sleepPoll); this.sleepPoll = null; }
   }
 

@@ -179,6 +179,7 @@ them does nothing: `hooks.context_injection` and `hooks.safe_write_prefixes`
 | --- | --- | --- |
 | Bells (`orchestrator.enabled`) | on | Starts or stops all bells. |
 | Each bell (`cron.<name>.enabled`, `.schedule`, `.companion`) | per bell | Whether it rings, when, on which days, and who answers. |
+| What a bell needs (`cron.<name>.needs`) | none | A comma list of words, each matched against the tools the bell's run called (`studio/generate`, `spotify`). A run that never touches one posts a notice in the thread saying that part of its job didn't happen. Set it by sending `{"needs": "..."}` with the bell's update. |
 | Spontaneous (`spontaneous.enabled`) | off | Random wakes inside a window. |
 | `spontaneous.max_per_day`, `window_start`, `window_end`, `apart_minutes` | 2; 10 to 26; 90 | The window is in hours and can run past midnight (26 is 2 AM). Apart is held between 30 and 360 minutes. |
 | Home thread (`orchestrator.wake_thread_id`) | today's thread | Where a bell with no thread of its own lands. |

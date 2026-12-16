@@ -139,7 +139,7 @@ router.patch('/orchestrator/tasks/:wakeType', async (req, res) => {
     }
 
     const { wakeType } = req.params;
-    const { enabled, cronExpr, companion, label, statusWord, statusHoldMinutes } = req.body;
+    const { enabled, cronExpr, companion, label, statusWord, statusHoldMinutes, needs } = req.body;
 
     // null (or '') hands the bell back to the house — shared, thread default
     // decides. A slug hands it to one companion, who then rings in their own lane.
@@ -178,6 +178,19 @@ router.patch('/orchestrator/tasks/:wakeType', async (req, res) => {
       }
       const success = orchestrator.setTaskLabel(wakeType, label);
       if (!success) {
+        res.status(404).json({ error: 'Unknown task' });
+        return;
+      }
+    }
+
+    // What the bell must have used for its run to count (services/bell-needs.ts).
+    // A comma list of words; '' or null takes it away.
+    if (needs !== undefined) {
+      if (needs !== null && typeof needs !== 'string') {
+        res.status(400).json({ error: 'needs must be a comma list or null' });
+        return;
+      }
+      if (!orchestrator.setTaskNeeds(wakeType, needs || '')) {
         res.status(404).json({ error: 'Unknown task' });
         return;
       }

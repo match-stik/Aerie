@@ -109,6 +109,8 @@ export interface OrchestratorTaskStatus {
   companion?: string | null;
   /** True for a bell their person made themselves — those are the ones they can delete. */
   custom?: boolean;
+  /** Words the bell's tool calls must match for its run to count (bell-needs.ts). */
+  needs?: string[];
 }
 
 export interface SystemStatus {

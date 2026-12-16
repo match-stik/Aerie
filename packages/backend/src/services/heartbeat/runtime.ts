@@ -54,6 +54,7 @@ import { contextWindowFor } from '../usage-pricing.js';
 import { listImageJobs, type ImageJob } from '../image-gen.js';
 import { HANDED_WATERMARK_FILE, latestOtherLaneHandedWatermark, missedInboundBanner, missedInboundReason, readHandedWatermark, restoreThreadHandedWatermark, rollbackHandedWatermark, selectMissedInbound, threadHandedWatermarkPath, writeHandedWatermark } from './missed-inbound.js';
 import { rememberContextUsage } from '../context-usage-store.js';
+import { holdForPendingRelaunch } from './relaunch-hold.js';
 export * from './missed-inbound.js';
 
 /** The house clock follows identity configuration; an unset clock is UTC. */
@@ -1504,6 +1505,8 @@ export class InteractiveCliRuntime implements AgentRuntime {
     // stall doesn't hand the same picture over a second time.
     const attachedGalleryFiles = new Set<string>();
     let deadline = turnStartedAt + REPLY_TIMEOUT_MS;
+    // The relaunch this turn has already waited on (see relaunch-hold.ts).
+    let relaunchHeldFor = 0;
     let offset = state.consumedOffset;
     let chunks = 0;
     let activitySeq = 0;
@@ -1613,6 +1616,22 @@ export class InteractiveCliRuntime implements AgentRuntime {
       if (openTools.size > 0 && Date.now() - turnStartedAt < WORKING_MAX_MS) {
         const held = Date.now() + REPLY_TIMEOUT_MS;
         if (held > deadline) deadline = held;
+      }
+
+      // A room that died at the door with its retry already scheduled: wait
+      // for that retry instead of timing out four seconds before it fires.
+      {
+        const hold = holdForPendingRelaunch({
+          now: Date.now(),
+          deadline,
+          turnStartedAt,
+          relaunchAt: session.pendingRelaunchAt?.() ?? 0,
+          heldFor: relaunchHeldFor,
+          replyTimeoutMs: REPLY_TIMEOUT_MS,
+          workingMaxMs: WORKING_MAX_MS,
+        });
+        deadline = hold.deadline;
+        relaunchHeldFor = hold.heldFor;
       }
 
       // Declared background work: a fresh io/.busy re-arms the window each

@@ -56,6 +56,8 @@ import { shouldDeferConditionalWake, getDefaultWakePrompts, CUSTOM_WAKE_TYPE_RE,
 import { wakeMemoryMaterial } from './memory-sleep.js';
 import type { WakePromptEntry, WakePromptReport } from './orchestrator-wakes.js';
 import { clampDiceGap, fittedDiceGap, spreadDiceMinutes, DICE_GAP_DEFAULT_MIN, DICE_GAP_CONFIG_KEY } from './dice-spacing.js';
+import { parseBellNeeds, unmetBellNeeds, bellNeedsNotice } from './bell-needs.js';
+import { beginTurnTools, takeTurnTools } from './turn-tools.js';
 
 /** A weather line with the spacing a wake prompt wants, or nothing. */
 function weatherLine(line: string): string {
@@ -346,6 +348,7 @@ export class Orchestrator {
         nextRun,
         category: managed.category,
         companion: (getConfig(`cron.${managed.wakeType}.companion`) || '').trim() || null,
+        needs: parseBellNeeds(getConfig(`cron.${managed.wakeType}.needs`)),
         custom: managed.custom,
       });
     }
@@ -386,6 +389,19 @@ export class Orchestrator {
     }
     setConfig(key, slugs.join(','));
     olog(`${wakeType}: bell belongs to ${slugs.join(', ')}`);
+    return true;
+  }
+
+  /**
+   * What a bell needs to have used for its run to count (bell-needs.ts): a
+   * comma list of words matched against its tool calls. Empty takes it away.
+   */
+  setTaskNeeds(wakeType: string, needs: string): boolean {
+    if (!this.tasks.get(wakeType)) return false;
+    const list = parseBellNeeds(needs);
+    if (list.length === 0) deleteConfig(`cron.${wakeType}.needs`);
+    else setConfig(`cron.${wakeType}.needs`, list.join(','));
+    olog(`${wakeType}: needs ${list.length ? list.join(', ') : 'nothing in particular'}`);
     return true;
   }
 
@@ -852,6 +868,9 @@ export class Orchestrator {
     // The bell's status word, when it has one, is up for as long as its turn
     // runs (services/bell-status.ts), and comes down however the turn ends.
     let endStatusWord: (() => void) | null = null;
+    // A bell that named what it needs (bell-needs.ts): armed with the thread it
+    // rang in, checked once in finally whichever way the ring went.
+    let needsCheck: { threadId: string; needs: string[]; answered: boolean } | null = null;
     try {
       const userName = getAerieConfig().identity.user_name;
 
@@ -964,6 +983,13 @@ export class Orchestrator {
       // session that answers it is the one that has been in the room.
       const owners = wakeCompanionsFor(wakeType);
       endStatusWord = bellStatus().begin(wakeType, owners.map((o) => o.slug));
+      {
+        const needs = parseBellNeeds(getConfig(`cron.${wakeType}.needs`));
+        if (needs.length > 0) {
+          beginTurnTools(thread.id);
+          needsCheck = { threadId: thread.id, needs, answered: false };
+        }
+      }
 
       // Several owners: the bell rings in each one's own head in turn, and each
       // after the first is handed what the companions before them said. One at a
@@ -979,6 +1005,7 @@ export class Orchestrator {
         } else if (response.trim()) {
           updateThreadActivity(thread.id, new Date().toISOString(), true);
           olog(`DONE: ${wakeType} (${response.length} chars, shared head)`);
+          if (needsCheck) needsCheck.answered = true;
         } else {
           olog(`DONE: ${wakeType} (passed in silence)`);
         }
@@ -1004,6 +1031,7 @@ export class Orchestrator {
         if (spoken.length > 0) {
           updateThreadActivity(thread.id, new Date().toISOString(), true);
           olog(`DONE: ${wakeType} (${spoken.length} of ${owners.length} answered)`);
+          if (needsCheck) needsCheck.answered = true;
         } else {
           olog(`DONE: ${wakeType} (passed in silence)`);
         }
@@ -1020,6 +1048,7 @@ export class Orchestrator {
       } else if (response.trim()) {
         updateThreadActivity(thread.id, new Date().toISOString(), true);
         olog(`DONE: ${wakeType} (${response.length} chars)`);
+        if (needsCheck) needsCheck.answered = true;
       } else {
         olog(`DONE: ${wakeType} (passed in silence)`);
       }
@@ -1028,6 +1057,32 @@ export class Orchestrator {
       olog(`ERROR: ${wakeType} failed — ${errMsg}`);
     } finally {
       endStatusWord?.();
+      if (needsCheck) this.reportUnmetBellNeeds(wakeType, needsCheck);
+    }
+  }
+
+  /** Post a notice into the thread when a bell never touched what it needs. */
+  private reportUnmetBellNeeds(wakeType: string, check: { threadId: string; needs: string[]; answered: boolean }): void {
+    try {
+      const unmet = unmetBellNeeds(check.needs, takeTurnTools(check.threadId));
+      if (unmet.length === 0) {
+        olog(`${wakeType}: used everything it needs (${check.needs.join(', ')})`);
+        return;
+      }
+      const label = (getConfig(`cron.${wakeType}.label`) || '').trim() || wakeType;
+      olog(`FAILED: ${wakeType} never used ${unmet.join(', ')}`);
+      const now = new Date().toISOString();
+      const message = createMessage({
+        id: crypto.randomUUID(),
+        threadId: check.threadId,
+        role: 'system',
+        content: bellNeedsNotice(label, unmet, check.answered),
+        metadata: { source: 'bell-needs', wakeType, unmet },
+        createdAt: now,
+      });
+      registry.broadcast({ type: 'message', message });
+    } catch (err) {
+      olog(`${wakeType}: could not check what it needed — ${err instanceof Error ? err.message : String(err)}`);
     }
   }
 
