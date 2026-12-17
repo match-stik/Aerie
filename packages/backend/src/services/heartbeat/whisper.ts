@@ -47,9 +47,12 @@ export const ARCHIVE_THRESHOLD = 0.55;
 // their own prefix, so the same reset on recycle covers them too.
 const ARCHIVE_ID_PREFIX = 'archive:';
 // The journal lane: something a companion wrote for himself, an entry or a
-// dream, handed back when a conversation comes near it. One a turn at most,
-// under its own id prefix so the same session never gets it twice.
-const MAX_JOURNAL_CARDS = 1;
+// dream, handed back when a conversation comes near it. At most one entry and
+// one dream a turn: a dream has its own slot and its own bar, because in one
+// shared slot the day's literal journal won nearly every time and the dreams
+// faded with nothing coming back for them. Under its own id prefix so the
+// same session never gets either twice.
+const MAX_JOURNAL_CARDS = 2;
 const JOURNAL_ID_PREFIX = 'journal:';
 const JOURNAL_SNIPPET_CHARS = 400;
 
@@ -337,7 +340,10 @@ export async function ambientRecall(
         const queryVector = await queryVectorPromise;
         const shown = new Set<string>();
         for (const id of state!.ids) if (id.startsWith(JOURNAL_ID_PREFIX)) shown.add(id.slice(JOURNAL_ID_PREFIX.length));
-        return searchJournalIndex(queryVector, { exclude: shown, limit: MAX_JOURNAL_CARDS });
+        return [
+          ...searchJournalIndex(queryVector, { exclude: shown, limit: 1, entryType: 'journal' }),
+          ...searchJournalIndex(queryVector, { exclude: shown, limit: 1, entryType: 'dream' }),
+        ];
       } catch {
         return [];
       }

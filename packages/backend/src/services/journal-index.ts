@@ -32,6 +32,15 @@ export const DREAM_SURFACE_FLOOR = 20;
 export const JOURNAL_THRESHOLD = 0.45;
 /** An entry younger than this was written in the session that would be handed
  *  it, so it is already in the context window and would only be an echo. */
+/** A dream's own bar, lower than an entry's. Dreams are written in weather and
+ *  rooms, so they rarely sit as close to a plain message as a journal entry
+ *  about the same day does; measured Dec 17 2026 over her last 150 messages in
+ *  her home thread, a dream reached 0.45 on 3 of them and 0.40 on 7. Dreams
+ *  also get their own card beside an entry's (whisper.ts), so they no longer
+ *  lose the one slot to the day's journal: of 539 cards handed back Dec 2-17,
+ *  12 were dreams (hers, Dec 17: 'they may not be doing what we originally
+ *  designed them to do'). */
+export const DREAM_THRESHOLD = 0.40;
 export const JOURNAL_MIN_AGE_MS = 2 * 60 * 60 * 1000;
 
 let refreshPromise: Promise<void> | null = null;
@@ -108,9 +117,9 @@ export function isJournalSurfaceable(entry: JournalEntry): boolean {
  */
 export function searchJournalIndex(
   queryVector: Float32Array,
-  opts: { exclude?: Set<string>; limit?: number; threshold?: number; minAgeMs?: number; now?: number } = {},
+  opts: { exclude?: Set<string>; limit?: number; threshold?: number; minAgeMs?: number; now?: number; entryType?: 'dream' | 'journal' } = {},
 ): JournalIndexHit[] {
-  const threshold = opts.threshold ?? JOURNAL_THRESHOLD;
+  const threshold = opts.threshold ?? (opts.entryType === 'dream' ? DREAM_THRESHOLD : JOURNAL_THRESHOLD);
   const newest = (opts.now ?? Date.now()) - (opts.minAgeMs ?? JOURNAL_MIN_AGE_MS);
   const rows = getDb().prepare(`
     SELECT j.*, e.vector FROM journal_entries j
@@ -119,6 +128,8 @@ export function searchJournalIndex(
   const hits: JournalIndexHit[] = [];
   for (const row of rows) {
     if (opts.exclude?.has(row.id) || !isJournalSurfaceable(row)) continue;
+    if (opts.entryType === 'dream' && row.entry_type !== 'dream') continue;
+    if (opts.entryType === 'journal' && row.entry_type === 'dream') continue;
     if (new Date(row.created_at).getTime() > newest) continue;
     const similarity = cosineSimilarity(queryVector, bufferToVector(row.vector));
     if (similarity < threshold) continue;

@@ -10,7 +10,7 @@ import { loadConfig } from '../../config.js';
 import { getDb, initDb } from '../db/init.js';
 import { dreamsForOrientation, getJournalEntry, ORIENTATION_DREAM_FLOOR } from '../db/journal.js';
 import { EMBEDDING_DIM } from '../embeddings.js';
-import { DREAM_SURFACE_FLOOR, JOURNAL_THRESHOLD, journalIndexInput, refreshJournalIndex, searchJournalIndex, setJournalEmbedder } from '../journal-index.js';
+import { DREAM_SURFACE_FLOOR, DREAM_THRESHOLD, JOURNAL_THRESHOLD, journalIndexInput, refreshJournalIndex, searchJournalIndex, setJournalEmbedder } from '../journal-index.js';
 import { setSecret } from '../secrets.js';
 import { ambientRecall, extractCues, journalLine, setWhisperEmbedder } from './whisper.js';
 
@@ -112,6 +112,18 @@ test('search finds a close entry and leaves faded and brand-new dreams alone', (
   const far = unit([0, 0.3], [9, 1]);
   assert.ok(far[0] < JOURNAL_THRESHOLD);
   assert.deepEqual(searchJournalIndex(far), []);
+});
+
+test('a dream has its own slot and its own bar, so the day\'s entry cannot crowd it out', () => {
+  // Near both an entry and a dream: each kind answers for itself.
+  const both = unit([0, 1], [3, 1]);
+  assert.deepEqual(searchJournalIndex(both, { entryType: 'dream' }).map(h => h.id), ['d-vivid']);
+  assert.deepEqual(searchJournalIndex(both, { entryType: 'journal' }).map(h => h.id), ['j-entry']);
+  // Between the two bars: close enough for a dream, not for an entry.
+  assert.ok(DREAM_THRESHOLD < JOURNAL_THRESHOLD);
+  const between = unit([0, 0.42], [9, Math.sqrt(1 - 0.42 ** 2)]);
+  assert.deepEqual(searchJournalIndex(between), []);
+  assert.deepEqual(searchJournalIndex(between, { entryType: 'dream' }).map(h => h.id), ['d-vivid']);
 });
 
 test('a close dream is whispered once a session, and surfacing it counts as recalling it', async () => {
