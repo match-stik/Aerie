@@ -13,16 +13,22 @@ import { getConfig, setConfig } from './db/config.js';
 import { createCompanion, getCompanionBySlug, getPrimaryCompanion, listCompanions } from './db/companions.js';
 import { joinHouseCompanions } from './db/threads.js';
 import { clearIdentityCache } from './companion-identity.js';
+import { saveReference } from './image-gen/drawers.js';
 
 export interface MeetingCompanion {
   name: string;
   identity?: string;
   appearance?: string;
+  /** A picture of them as a data: URL (PNG, JPEG, WebP or GIF), shrunk on the phone. */
+  picture?: string;
 }
 
 const DONE_KEY = 'setup.first_run_done';
 const MAX_COMPANIONS = 8;
 const MAX_TEXT = 8000;
+/** A picture arrives shrunk by the phone; this leaves room for a big one. */
+const MAX_PICTURE_CHARS = 4_000_000;
+const PICTURE_RE = /^data:image\/(png|jpe?g|webp|gif);base64,[A-Za-z0-9+/=]+$/;
 const COLORS = ['#6366f1', '#e85d04', '#2f855a', '#b83280', '#0f766e', '#a16207', '#2563eb', '#be123c'];
 
 /** True while the house has nobody in it and its person hasn't said they'll set it up themselves. */
@@ -94,6 +100,10 @@ export function meetingProblem(list: unknown): string | null {
   for (const c of list) {
     if (!c || typeof c !== 'object' || typeof (c as MeetingCompanion).name !== 'string' || !(c as MeetingCompanion).name.trim()) return 'Every companion needs a name.';
     if ((c as MeetingCompanion).name.trim().length > 60) return 'A name can be 60 letters at most.';
+    const pic = (c as MeetingCompanion).picture;
+    if (pic !== undefined && (typeof pic !== 'string' || pic.length > MAX_PICTURE_CHARS || !PICTURE_RE.test(pic))) {
+      return 'A picture has to be a PNG, JPEG, WebP or GIF, and not too big.';
+    }
     for (const k of ['identity', 'appearance'] as const) {
       const v = (c as MeetingCompanion)[k];
       if (v !== undefined && (typeof v !== 'string' || v.length > MAX_TEXT)) return `Keep each answer under ${MAX_TEXT} characters.`;
@@ -108,24 +118,39 @@ export function meetingProblem(list: unknown): string | null {
  * main companion when it has none), and everyone in the rooms that hold
  * nobody yet, so the first hello is answered by them. Returns their slugs.
  */
-export function meetCompanions(list: MeetingCompanion[], root = PROJECT_ROOT): string[] {
+export async function meetCompanions(
+  list: MeetingCompanion[],
+  root = PROJECT_ROOT,
+  savePicture: (slug: string, name: string, buf: Buffer) => Promise<unknown> = saveReference,
+): Promise<string[]> {
   const dir = join(root, 'companions');
   if (!existsSync(dir)) mkdirSync(dir, { recursive: true });
   const config = getAerieConfig();
   const taken = new Set<string>();
-  const made: Array<{ slug: string; name: string }> = [];
+  const made: Array<{ slug: string; name: string; picture?: string }> = [];
   for (const c of list) {
     const name = c.name.trim();
     const slug = slugFor(name, taken);
     const file = join(dir, `${slug}.md`);
     if (!existsSync(file)) writeFileSync(file, companionFile({ ...c, name }));
-    made.push({ slug, name });
+    made.push({ slug, name, picture: c.picture });
   }
   const shared = join(dir, '_shared.md');
   if (!existsSync(shared)) writeFileSync(shared, sharedFile(config.identity.user_name || 'You', made.map((m) => m.name)));
   let hasPrimary = !!getPrimaryCompanion();
   const colorsUsed = listCompanions().length;
-  made.forEach((m, i) => {
+  for (const [i, m] of made.entries()) {
+    // Their picture is their face on the chat the moment they move in, and it
+    // goes in a Studio drawer of their own (data/image-refs/<slug>) so the
+    // painter has a face to work from (hers, Dec 17 2026).
+    if (m.picture) {
+      try {
+        const buf = Buffer.from(m.picture.slice(m.picture.indexOf(',') + 1), 'base64');
+        await savePicture(m.slug, `${m.slug}-ref1`, buf);
+      } catch (err) {
+        console.warn(`[FirstRun] ${m.name}'s picture didn't go in the Studio:`, err instanceof Error ? err.message : err);
+      }
+    }
     createCompanion({
       slug: m.slug,
       displayName: m.name,
@@ -133,10 +158,11 @@ export function meetCompanions(list: MeetingCompanion[], root = PROJECT_ROOT): s
       mcpJsonPath: config.agent.mcp_json_path,
       emoji: '💬',
       color: COLORS[(colorsUsed + i) % COLORS.length],
+      avatarUrl: m.picture,
       isPrimary: !hasPrimary,
     });
     hasPrimary = true;
-  });
+  }
   // The rooms made before anyone lived here (the first room the app opened
   // into) hold nobody; they take everyone now. Game and screening rooms keep
   // their own thread ids in config and are left alone.

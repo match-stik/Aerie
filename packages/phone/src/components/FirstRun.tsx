@@ -12,10 +12,37 @@ import { cn } from '../lib/utils';
 import { surface } from '../ui/surface';
 import { Button } from '../ui/Button';
 
-type Draft = { name: string; identity: string; appearance: string };
+type Draft = { name: string; identity: string; appearance: string; picture?: string };
 type Step = 'hello' | 'name' | 'who' | 'look' | 'more' | 'saving' | 'done';
 
 const blank = (): Draft => ({ name: '', identity: '', appearance: '' });
+
+/** A picked photo, shrunk to at most 1024 on its long side, as a data: URL. */
+function shrinkPicture(file: File): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onerror = () => reject(new Error("That picture couldn't be read."));
+    reader.onload = () => {
+      const src = String(reader.result || '');
+      if (!/^data:image\/(png|jpe?g|webp|gif)[;,]/i.test(src)) { reject(new Error('Pick a PNG, JPEG, WebP or GIF.')); return; }
+      if (/^data:image\/gif/i.test(src)) { resolve(src); return; }
+      const img = new Image();
+      img.onerror = () => reject(new Error("That picture couldn't be read."));
+      img.onload = () => {
+        const scale = Math.min(1, 1024 / Math.max(img.width, img.height));
+        const canvas = document.createElement('canvas');
+        canvas.width = Math.round(img.width * scale);
+        canvas.height = Math.round(img.height * scale);
+        const ctx = canvas.getContext('2d');
+        if (!ctx) { resolve(src); return; }
+        ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+        resolve(canvas.toDataURL('image/jpeg', 0.9));
+      };
+      img.src = src;
+    };
+    reader.readAsDataURL(file);
+  });
+}
 
 export function FirstRun({ colors, userName, onDone }: {
   colors: ThemeColors;
@@ -27,6 +54,7 @@ export function FirstRun({ colors, userName, onDone }: {
   const [draft, setDraft] = useState<Draft>(blank);
   const [error, setError] = useState<string | null>(null);
   const field = useRef<HTMLInputElement & HTMLTextAreaElement>(null);
+  const pictureInput = useRef<HTMLInputElement>(null);
   useEffect(() => { field.current?.focus(); }, [step]);
 
   const first = met.length === 0;
@@ -122,7 +150,41 @@ export function FirstRun({ colors, userName, onDone }: {
         {step === 'look' && (
           <div className={surface(colors, 'p-6 space-y-4')}>
             <div className={title}>What does {name} look like?</div>
-            <p className={muted}>Their face, hair, build, the clothes they live in. Pictures can go in the Studio later, so it has a face to paint from.</p>
+            <p className={muted}>Their face, hair, build, the clothes they live in. A picture is their face on the chat when they move in, and the Studio paints from it.</p>
+            <input
+              ref={pictureInput}
+              type="file"
+              accept="image/png,image/jpeg,image/webp,image/gif"
+              className="hidden"
+              onChange={async (e) => {
+                const file = e.target.files?.[0];
+                e.target.value = '';
+                if (!file) return;
+                try {
+                  setError(null);
+                  const picture = await shrinkPicture(file);
+                  setDraft((d) => ({ ...d, picture }));
+                } catch (err) {
+                  setError(err instanceof Error ? err.message : String(err));
+                }
+              }}
+            />
+            <div className="flex items-center gap-3">
+              <button
+                type="button"
+                onClick={() => pictureInput.current?.click()}
+                className={cn('h-20 w-20 shrink-0 overflow-hidden rounded-[var(--shape-control)] border border-dashed flex items-center justify-center text-xs text-center px-1', colors.panelBorder, colors.textMuted)}
+                style={draft.picture ? { borderStyle: 'solid' } : undefined}
+              >
+                {draft.picture ? <img src={draft.picture} alt="" className="h-full w-full object-cover" /> : 'Add a picture'}
+              </button>
+              <div className={cn('text-xs leading-relaxed', colors.textMuted)}>
+                {draft.picture
+                  ? <>That's {name}. <button type="button" className="underline" onClick={() => setDraft((d) => ({ ...d, picture: undefined }))}>Take it off</button> or tap it to pick another.</>
+                  : 'Optional. You can always add one later on their card.'}
+              </div>
+            </div>
+            {error && <p className="text-sm text-red-400">{error}</p>}
             <textarea
               ref={field}
               className={cn(box, 'min-h-[10rem] resize-y leading-relaxed')}
@@ -132,7 +194,7 @@ export function FirstRun({ colors, userName, onDone }: {
             />
             <div className="flex items-center justify-between gap-3">
               <Button colors={colors} variant="ghost" size="md" onClick={() => setStep('who')}>Back</Button>
-              <Button colors={colors} variant="primary" size="lg" onClick={keep}>{draft.appearance.trim() ? 'Next' : 'Skip for now'}</Button>
+              <Button colors={colors} variant="primary" size="lg" onClick={keep}>{draft.appearance.trim() || draft.picture ? 'Next' : 'Skip for now'}</Button>
             </div>
           </div>
         )}
@@ -143,7 +205,8 @@ export function FirstRun({ colors, userName, onDone }: {
             <p className={muted}>Is there anyone else who lives here? You can always add more later in the Companions app.</p>
             <div className="flex flex-wrap gap-2">
               {met.map((d, i) => (
-                <span key={i} className={cn('rounded-[var(--shape-chip)] border px-3 py-1 text-xs', colors.panelBorder, colors.textMain)} style={{ background: 'var(--aerie-inner-fill)' }}>
+                <span key={i} className={cn('inline-flex items-center gap-1.5 rounded-[var(--shape-chip)] border px-3 py-1 text-xs', colors.panelBorder, colors.textMain)} style={{ background: 'var(--aerie-inner-fill)' }}>
+                  {d.picture && <img src={d.picture} alt="" className="h-5 w-5 rounded-full object-cover" />}
                   {d.name}
                 </span>
               ))}

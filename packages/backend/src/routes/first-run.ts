@@ -15,13 +15,13 @@ router.get('/first-run', (_req, res) => {
   res.json({ needed: firstRunNeeded(), userName: getAerieConfig().identity.user_name || '' });
 });
 
-router.post('/first-run', (req, res) => {
+router.post('/first-run', async (req, res) => {
   if (!firstRunNeeded()) { res.status(409).json({ error: 'Your house already has companions; add more in the Companions app.' }); return; }
   const list = req.body?.companions;
   const problem = meetingProblem(list);
   if (problem) { res.status(400).json({ error: problem }); return; }
   try {
-    const slugs = meetCompanions(list as MeetingCompanion[]);
+    const slugs = await meetCompanions(list as MeetingCompanion[]);
     const companions = listCompanions().map((c) => ({ slug: c.slug, display_name: c.display_name }));
     try {
       seedDefaultBlocks(getAerieConfig().identity.user_name, companions);

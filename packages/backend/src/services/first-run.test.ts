@@ -24,9 +24,11 @@ test('what the screens send is checked in plain words', () => {
   assert.match(meetingProblem([{ name: 'x'.repeat(61) }])!, /60 letters/);
   assert.match(meetingProblem([{ name: 'Juniper', identity: 'x'.repeat(9000) }])!, /under 8000/);
   assert.equal(meetingProblem([{ name: 'Juniper', identity: 'Warm.', appearance: 'Tall.' }]), null);
+  assert.match(meetingProblem([{ name: 'Juniper', picture: 'data:text/html;base64,PGI+' }])!, /PNG, JPEG/);
+  assert.match(meetingProblem([{ name: 'Juniper', picture: 'https://example.com/me.png' }])!, /PNG, JPEG/);
 });
 
-test('a house with nobody in it asks, and the companions met move in with a file each', () => {
+test('a house with nobody in it asks, and the companions met move in with a file each', async () => {
   getAerieConfig().identity.user_name = 'Alex';
   getAerieConfig().identity.companion_name = 'Echo';
   writeFileSync(join(root, 'aerie.yaml'), 'identity:\n  companion_name: "Echo"\n  user_name: "Alex"\n');
@@ -35,10 +37,17 @@ test('a house with nobody in it asks, and the companions met move in with a file
   createThread({ id: 'card-room', name: 'The Card Room', type: 'named', createdAt: new Date().toISOString() });
   setConfig('cards.thread_id', 'card-room');
 
-  const slugs = meetCompanions([
-    { name: 'Juniper', identity: 'Warm, dry, loves old maps.', appearance: 'Tall, green sweater.' },
+  const PNG = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==';
+  const saved: Array<[string, number]> = [];
+  const slugs = await meetCompanions([
+    { name: 'Juniper', identity: 'Warm, dry, loves old maps.', appearance: 'Tall, green sweater.', picture: PNG },
     { name: 'Rowan Ash', identity: '' },
-  ], root);
+  ], root, async (slug, _name, buf) => { saved.push([slug, buf.length]); });
+  // Juniper's picture is her face on the chat and goes in a Studio drawer of her own; Rowan had none.
+  assert.equal(getCompanionBySlug('juniper')!.avatar_url, PNG);
+  assert.equal(getCompanionBySlug('rowan_ash')!.avatar_url, null);
+  assert.deepEqual(saved.map(([slug]) => slug), ['juniper']);
+  assert.ok(saved[0][1] > 50);
   assert.deepEqual(slugs, ['juniper', 'rowan_ash']);
 
   const juniper = readFileSync(join(root, 'companions', 'juniper.md'), 'utf8');
@@ -62,9 +71,9 @@ test('a house with nobody in it asks, and the companions met move in with a file
   assert.equal(listCompanions().length, 2);
 });
 
-test('a file that is already there is kept, and skipping keeps the screens away', () => {
+test('a file that is already there is kept, and skipping keeps the screens away', async () => {
   writeFileSync(join(root, 'companions', 'ivy.md'), '# Ivy, by hand\n');
-  meetCompanions([{ name: 'Ivy', identity: 'new words' }], root);
+  await meetCompanions([{ name: 'Ivy', identity: 'new words' }], root, async () => {});
   assert.equal(readFileSync(join(root, 'companions', 'ivy.md'), 'utf8'), '# Ivy, by hand\n');
   assert.ok(existsSync(join(root, 'companions', '_shared.md')));
   setConfig('setup.first_run_done', '');
