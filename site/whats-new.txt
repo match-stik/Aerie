@@ -1,0 +1,21 @@
+# Copyright 2026 Aerie Systems. Licensed under the Apache License 2.0. Porting code from here? Keep this line, and credit Aerie in your NOTICE file for this and anything ported before.
+#
+# What's new, as shown on the Aerie page. One update per line:
+#
+#   YYYY-MM-DD | One or two plain sentences, written for people.
+#
+# Add a line at the bottom each time something goes out to the kit. The page
+# sorts by date, newest first, so the order here doesn't matter. Lines that
+# start with # are notes and never shown. Keep house names, companion names and
+# anything private out of it: this file is public.
+2026-11-29 | Making pictures with Codex now works on Windows too.
+2026-11-30 | A live meter for your Claude usage, a model you can pick for just one thread, and a jump-to-latest arrow that fades away while the chat sits still.
+2026-12-05 | A map of your companion's memory, a nightly tidy-up with a switch to keep the originals, and a new house now starts with an egg that everyone looks after until it hatches.
+2026-12-09 | A calmer, more even house: every room shares one header, one card style and one tab row, and every icon button has a name for screen readers.
+2026-12-14 | A big one. Your companions can now hear recordings, not just read them: voice notes sit in the chat as small play buttons, and a model that can't hear audio can get written listening notes instead. There's a new Mood Ring for saying how you feel as a color: pick a stone or make your own and keep it, and see your companions' moods round their faces and on their cards (tap a face beside a bubble to open that card). Letters now wait on the home screen on their day, the Studio has edit filters, and every picture or link that comes from elsewhere goes through one safety check. And the manual caught up: Room by Room describes every room as it really is, and a new switches guide explains every setting and why. Every guide is now its own page on this site, with a contents list on the long ones, and there's a new Picture prompts guide for painting your companions.
+2026-12-14 | The Spotify worker was rewritten from scratch as version 2.0.0: the same tools and the same setup, now entirely Aerie's own code. The slash commands, the cross-site guard, the Usage app's routes and the Identity app's file routes were rewritten the same way, in Aerie's own words.
+2026-12-15 | Spotify is now yours alone. Spotify's new developer rules, starting 7 January 2027, forbid AI assistants controlling Spotify, so your Spotify app keeps working for you but your companions no longer get the Spotify tools, and the worker's guide says why.
+2026-12-15 | The MCP client, the time helpers, all of Command Center (its rooms, routes and tools) and the sticker and emoji system were rewritten from scratch in Aerie's own words, each checked against the old code so everything answers the same.
+2026-12-16 | A bell can now say what it needs, like painting a picture or playing music, and when a run quietly skips it you get a notice in the thread instead of a friendly message pretending it happened. And when the house's sign-in lapses and comes back, your message now waits for the retry instead of timing out seconds before it.
+2026-12-17 | A bell can repeat every few minutes through a stretch of time on the days you pick, taking turns leading; calls can be heard by the same ear as voice notes; dreams get their own way back into conversation, and the dreaming bells hand each companion a fading dream to keep or let go. The guides now say which road to your house you actually need.
+2026-12-17 | No more writing companion files by hand before the house can start: the first time the app opens with nobody living in it, it asks each companion's name, who they are, how they look and for a picture, moves them in, and offers to bring old chats and a Letta memory along. Old chats now call the companion's side Companion, or the name you give, and you can rename it later.

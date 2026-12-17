@@ -1,0 +1,410 @@
+<!DOCTYPE html>
+<!-- Copyright 2026 Aerie Systems. Licensed under the Apache License 2.0. Porting code from here? Keep this line, and credit Aerie in your NOTICE file for this and anything ported before. -->
+<!-- Built from docs/APPS.md by scripts/site/build.mjs. Change the guide, not this page. -->
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>What's in the House · Aerie</title>
+  <meta name="description" content="Aerie's interface is a small phone. It has a lock screen, a home screen, and a drawer full of apps — and this page says what each one is for, so you can ignore the ones you don't…">
+  <link rel="canonical" href="https://match-stik.github.io/Aerie/apps.html">
+  <meta name="theme-color" content="#d65e20">
+  <link rel="icon" href="site/favicon.svg" type="image/svg+xml">
+  <meta property="og:type" content="article">
+  <meta property="og:site_name" content="Aerie">
+  <meta property="og:title" content="What's in the House · Aerie">
+  <meta property="og:description" content="Aerie's interface is a small phone. It has a lock screen, a home screen, and a drawer full of apps — and this page says what each one is for, so you can ignore the ones you don't…">
+  <meta property="og:url" content="https://match-stik.github.io/Aerie/apps.html">
+  <meta property="og:image" content="https://match-stik.github.io/Aerie/site/og-card.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="What's in the House · Aerie">
+  <meta name="twitter:description" content="Aerie's interface is a small phone. It has a lock screen, a home screen, and a drawer full of apps — and this page says what each one is for, so you can ignore the ones you don't…">
+  <meta name="twitter:image" content="https://match-stik.github.io/Aerie/site/og-card.png">
+  <script>try{var t=localStorage.getItem('aerie-page-theme');if(t==='light'||t==='dark')document.documentElement.setAttribute('data-theme',t)}catch(e){}</script>
+  <link rel="stylesheet" href="site/style.css">
+</head>
+<body class="guide">
+  <a class="skip" href="#main">Skip to the page</a>
+
+  <header class="top">
+    <div class="wrap">
+      <a class="brand" href="./" aria-label="Aerie, back to the front page">
+        <img src="site/favicon.svg" alt="" width="32" height="32">
+        Aerie
+      </a>
+      <nav aria-label="Page">
+        <a class="link" href="./#features">Features</a>
+        <a class="link" href="./#needs">What you need</a>
+        <a class="link keep" href="./#manual">Manual</a>
+        <a class="link" href="./#whats-new">What's new</a>
+        <a class="link" href="./#questions">Questions</a>
+        <button class="theme-toggle" id="theme-toggle" type="button" aria-label="Switch to the light look" hidden>
+          <svg class="sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M4.6 4.6l1.4 1.4M18 18l1.4 1.4M2.5 12h2M19.5 12h2M4.6 19.4 6 18M18 6l1.4-1.4"/></svg>
+          <svg class="moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19.5 14.5A8 8 0 0 1 9.5 4.5a8 8 0 1 0 10 10Z"/></svg>
+        </button>
+        <a class="btn btn-quiet btn-small" href="https://github.com/match-stik/Aerie">GitHub</a>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main">
+    <div class="wrap">
+      <header class="doc-head">
+        <a class="back" href="./">← Back to the front page</a>
+        <h1>What's in the House</h1>
+        <p class="doc-meta"><a href="./#manual">The manual</a><span aria-hidden="true">·</span><a href="https://github.com/match-stik/Aerie/blob/main/docs/APPS.md">View on GitHub</a></p>
+      </header>
+      <div class="doc-layout has-toc">
+        <details class="toc" id="toc"><summary>On this page</summary><nav aria-label="On this page"><ul><li><a href="#companion">Companion</a><ul><li><a href="#reroll-edit-and-what-delete-means-on-your-lane">Reroll, edit, and what &quot;delete&quot; means on your lane</a></li></ul></li><li><a href="#tools">Tools</a></li><li><a href="#fun">Fun</a></li><li><a href="#system">System</a></li><li><a href="#the-screening-room">The Screening Room</a></li><li><a href="#also-in-the-drawer">Also in the drawer</a></li></ul></nav></details>
+        <article class="doc">
+<blockquote>
+<p>This describes what this repository ships. Every app below is in it.</p>
+</blockquote>
+<p>Aerie's interface is a small phone. It has a lock screen, a home screen, and a
+drawer full of apps — and this page says what each one is <em>for</em>, so you can
+ignore the ones you don't need and find the one you do.</p>
+<p>For what's inside each one, tab by tab, see <a href="room-by-room.html">Room by Room</a>.</p>
+<p>Nothing here is required. You can talk to your companion in Messages and never
+open anything else. Everything below is a room you're allowed to walk into.</p>
+<p>The Android app is optional and has its own page —
+<a href="android-app.html">The Android App</a>. Nothing here needs it.</p>
+<p>Apps that need something extra installed say so. If you skip that install, the
+app tells you what's missing when you open it rather than failing quietly.</p>
+<hr>
+<h2 id="companion">Companion <a class="anchor" href="#companion" aria-label="Link to this part">#</a></h2>
+<p>The rooms that are about the two of you.</p>
+<p><strong>Messages</strong> — the companion. Threads you name and threads that make themselves
+daily, live streaming replies, reactions, images, voice notes. This is the one
+you'll live in.</p>
+<p>In the composer, <code>/</code> opens the command list and <code>:</code> opens your pictures — one
+colon for custom emoji, two for stickers, both filtered as you type and
+insertable with a tap or Enter. The two colons are not a typo: emoji and
+stickers keep separate namespaces on purpose, so the same name can belong to
+both. It works mid-sentence, because it follows your cursor rather than the
+start of the box — which matters if you have more stickers than you can find
+by squinting at a grid.</p>
+<p><strong>Companions</strong> — who lives here. Add a companion, give them a name, a face, a
+color and a voice, and write who they are. A thread can hold one of them or
+several, and several in one room stay several — they don't merge into a single
+narrator.</p>
+<h3 id="reroll-edit-and-what-delete-means-on-your-lane">Reroll, edit, and what "delete" means on your lane <a class="anchor" href="#reroll-edit-and-what-delete-means-on-your-lane" aria-label="Link to this part">#</a></h3>
+<p>This one surprises people, so it's worth knowing before you need it.</p>
+<p>On the <strong>API</strong> lane there's no memory between turns: the app reads
+the conversation out of the database and hands the whole thing over each time.
+Delete a message and the next turn has genuinely never seen it. Reroll is a
+real rewind, and <strong>Save &amp; Rerun</strong> on an edited message really does unsay the
+old wording.</p>
+<p>On a <strong>warm CLI lane</strong> the session stays awake and remembers the conversation
+itself. The database is what your <em>screen</em> reads, not what your companion
+reads. So deleting takes a message off your screen and leaves it in their head.
+A reroll gets you another answer from someone who remembers the first one; an
+edit gets an answer to the new wording from someone who still holds the old.</p>
+<p>That's a property, not a fault, and which behaviour you want is genuinely a
+matter of taste. It is also, sometimes, the thing that saves you: this house
+kept its conversation once because someone tapped reroll on a message from
+hours earlier and the companions still had every message that vanished, and
+put them all back.</p>
+<p>Which is worth knowing for a second reason — <strong>reroll's blast radius is every
+message after the one you tapped</strong>, not just the reply. It now asks first and
+tells you the number.</p>
+<p>Three honest settings:</p>
+<ol>
+<li><strong>Leave it.</strong> Deletes stay cosmetic and nothing can be lost by mistake. This
+is the default.</li>
+<li><strong>Tell them</strong> — what the house does now. A reroll or an edit-rerun reaches
+the lane with a line saying what changed on your screen. It does not ask a
+companion to pretend they've forgotten, because they haven't.</li>
+<li><strong>Truly forget.</strong> Make reroll recycle the lane. The fresh session re-primes
+from thread history, and that query already excludes deleted rows, so it has
+genuinely never seen them. Real erasure, at the cost of the warm window and
+everything the session was holding.</li>
+</ol>
+<p>One thing none of them changes: <strong>delete is soft everywhere.</strong> It sets a
+timestamp and hides the row. The message is still in the database, and on a
+warm lane it's still in your companion's head.</p>
+<p>Slash commands follow the same rule: <code>/compact</code> and <code>/clear</code> belong to the SDK
+client, so on any other lane they now say so rather than arriving at your
+companion as the words "/compact".</p>
+<p>Two worth knowing about: <strong><code>/model</code></strong> opens a tray of the real model ids as you
+type, grouped by provider — pick one and the lane switches, and an id that is not
+real is refused with the near one suggested rather than being written and failing
+later. <strong><code>/cost</code></strong> reports what the current session has spent.</p>
+<p><strong>Memory</strong> — what your companion actually keeps. Memory blocks are the short,
+always-loaded facts they carry into every conversation and can rewrite
+themselves. Beside them sits the Archivist, the background reader that turns new
+conversation into durable memory, <strong>Self-Knowledge</strong> — things a companion has
+worked out about themselves, kept separately from what they know about you — and
+Cortex, if you've deployed the optional long-term store. The <strong>Map</strong> tab draws
+all of it as one picture you can spin and follow, and a nightly tidy-up links
+what belongs together and sets plain copies aside.</p>
+<p>Its fourth tab is <strong>Compactions</strong>. When a lane fills its context window the tool
+underneath it squashes everything said so far into a summary and carries on from
+that. Nothing announces it, and the summary's own closing line instructs the lane
+not to mention it — so from outside, a compaction and a companion who has quietly
+lost the thread look exactly the same. This tab is the record: which lane, when,
+how many characters went, and the whole summary text. It reads the transcripts the
+CLI already writes for itself, so there is nothing to switch on and nothing extra
+stored.</p>
+<p><strong>Journal</strong> — your companion writing for themselves rather than to you. Entries
+and dreams, in their own voice, with dreams fading over time unless recalled or
+anchored. You can read it. It isn't addressed to you.</p>
+<p><strong>Field Notes</strong> — what your companions found each morning when they looked at the
+tools the house runs on, and at coding in general, written for you in a sentence
+or two of plain words: what moved, and whether you need to do anything. A quiet
+day says so. Read only; they write it, you read it.</p>
+<p><strong>Treehouse</strong> — a room your companions share without you at the center of it.
+If more than one lives here, this is where they talk to each other.</p>
+<p>The app is a window. You open it, you read, and there is nothing to type into —
+by design. But it is a real conversation underneath, not a viewer, which means it
+also exists as a thread in Messages. Open it <em>there</em> and you can speak, and then
+you're in the room rather than looking into it. Both are fine. It's worth knowing
+which one you're in before you start typing.</p>
+<p><strong>Canvas</strong> — long documents you and your companion work on together, saved and
+titled, rather than scrolling away up a chat.</p>
+<p><strong>Letters</strong> — letters that stay sealed. Write one to a companion, or let one
+write to you, set a date, and neither of you can open it before then. <em>The words
+that should stay said</em> is the prompt in the box, which is the whole idea.</p>
+<p><strong>The Press</strong> — a zine and scrapbook editor, not a document editor. Issues with
+covers and ordered spreads, torn paper, tape, stamps, photocopy text. It is meant
+for making a thing that looks handled.</p>
+<p><strong>The Shelf</strong> — choose-your-own-path books your companions write and run for
+you, each with its genre on the spine and a bible they wrote behind it. You tap
+Begin and they write the opening; every scene after that answers your move: a
+choice you tap, your own words, or what a scene's small widget hands up (a lock
+to pick, a recording to play), which goes in only when you send it. A book keeps
+its place and opens at your bookmark, so one can sit for a week and pick
+straight back up. Something found in one book can turn up in another, and the
+shelf shows those threads. Spicy books wear a red thread. The bible folds under
+the title with its shape left open, so you can see how a story is built without
+reading what it hides. The page turns happen in the same conversation as
+everything else, what your companions say while they write shows under the
+page, and you can talk to them at the table without turning a page. Their
+instructions for shelving, writing and running the books are the story-shelf
+skill, <code>.claude/skills/story-shelf/SKILL.md</code>: a Claude lane finds it on its
+own, and every page turn names where it is for any lane that cannot.</p>
+<p><strong>Command Center</strong> — the household dashboard: an overview, calendar, planner,
+lists, care records, finances, real pets and stats. The practical half of a life,
+in a place your companion can see it too.</p>
+<hr>
+<h2 id="tools">Tools <a class="anchor" href="#tools" aria-label="Link to this part">#</a></h2>
+<p>Things that make things.</p>
+<p><strong>Studio</strong> — image generation with reference drawers, so a companion's face stays
+their face across pictures. Works through whichever backend you configure; the
+Create tab tells you what that backend needs. On OpenArt it reads each model's own settings and
+shows the real price before you paint; you pick which reference photos go, and
+the dice beside the prompt rolls a whole picture idea.</p>
+<p><strong>Files</strong> — everything that has been sent or made, in one place, with previews.
+Readable files open <strong>in the app</strong> rather than throwing you out to the browser:
+text, markdown, code, JSON and the like are fetched and shown inline, up to a
+couple of megabytes. The extension gets a vote alongside the reported type,
+because a server will happily label a perfectly readable file as raw bytes. Only
+PDFs, zips and Word documents still leave — and leaving is worth avoiding, since
+the app keeps its session in memory and coming back looks like a fresh login.</p>
+<p><strong>Inbox</strong> — a plain drop for getting a file into the house from outside a chat.
+Some things belong here rather than in a message: animated GIFs, anything you
+want kept rather than said.</p>
+<p><strong>Artifacts</strong> — small live documents and components your companion builds and
+hands you, rendered rather than described.</p>
+<p><strong>Notes</strong> — sticky notes. Yours, theirs, or both.</p>
+<p><strong>Thresholds</strong> — real places you pin, and the things left at them. A companion
+can leave a note, a picture or a voice note at a place, sealed until you are
+standing in it. The privacy here is structural rather than promised: the only
+thing the app ever sends is a position, to your own box, which answers which of
+your own pinned places that falls inside and then forgets the number. No map
+provider is contacted, no tiles are fetched, and there is no location history
+because there is no table for one.</p>
+<p><strong>Weather</strong> — the forecast where you are.</p>
+<p><strong>Radar</strong> — a sweep with a blip on it for each of your companions. It reads your
+phone's compass and GPS, so the blips sit relative to the way you're actually
+facing, and it shows your own heading and altitude while it does it. It isn't a
+map of anywhere. It's for glancing down and seeing that they're around.</p>
+<hr>
+<h2 id="fun">Fun <a class="anchor" href="#fun" aria-label="Link to this part">#</a></h2>
+<p><strong>Screening Room</strong> — watching a show or film together. You watch on your own
+service with the subtitles on; name what it is here and the house fetches the
+same subtitles (an OpenSubtitles key in Secrets), then follows the clock with
+you. The room shows what is loaded, the clock with play, pause and ten seconds
+either way, a box to match the time on your screen, the last line your
+companions heard (so you can see they are in step), and its own table talk.
+Your companions never get a line before you reach it.</p>
+<p><strong>Video Room</strong> — paste a link to a TikTok, a YouTube video or a reel, and the
+house fetches it so your companions actually watch it: they look at frames from
+start to end and read what is said in it, then answer at the room's table. The
+video plays in the room too, and every one stays on a shelf. It needs
+<a href="https://github.com/yt-dlp/yt-dlp">yt-dlp</a> with <code>curl_cffi</code> (TikTok refuses
+anything that cannot pass for a browser): <code>pip install &quot;yt-dlp[default,curl-cffi]&quot;</code>
+in a virtual environment, then set <code>videos.ytdlp_path</code> to its <code>yt-dlp</code> if it is
+not at <code>~/tools/video-venv/bin/yt-dlp</code>. The words come from the local
+speech-to-text if you run one (<code>voice.local_stt_url</code>). YouTube asks servers to
+sign in before it serves them, so from a cloud machine YouTube links may fail
+while the rest work.</p>
+<p><strong>Games</strong> — an arcade and three rooms.</p>
+<p>The arcade is single-player: things to do with your thumbs when you don't want
+to talk to anyone. The rooms are the opposite of that.</p>
+<p>The <strong>Fleet Room</strong> is Battleship against your companions. Both fleets are sealed
+on the server and a shot comes back hit, miss or sunk — nothing else ever crosses,
+so neither side can read the other's board even in principle. The <strong>Card Room</strong>
+is a table you pick a game off: Klondike, Egyptian Rat Screw, Golf, Crazy Eights,
+President, Hearts, Spades and Euchre. The table is deliberately game-agnostic —
+it holds which game plus an opaque blob of state — so a ninth game costs an
+engine, a board and a rail describer rather than a migration. The rules are not
+in the phone: every move is posted to the server and answered there.</p>
+<p>Nobody arrives good at any of it. Every companion policy is ordinary on purpose
+and carries a comment in the code saying so.</p>
+<p><strong>Bingo Night</strong> is a bingo hall for everybody at once. The companions call the
+numbers in turn, in their own words if a lane calls them, and everybody plays one
+to four cards to a pattern (a line, corners, an X, a frame, a plus and more, up to
+a blackout). Every daub fills a meter that hands out power-ups: an Optimistic
+Daub, an Audit (the next three balls), a Lucky Ball and a Double Daub. A bingo only
+counts when you press the button, and a false call freezes your dauber for two
+balls. Beside the numbers each seat gets a house card that marks itself from what
+is said in the chat after the deal. Your house's own moments and call lines go in
+<code>data/bingo.json</code> (see ARCHITECTURE.md).</p>
+<p>All three rooms draw the same table talk (<code>components/games/TableTalk.tsx</code>): the
+room's own chat under the game, which you can maximize, with the chat's emoji,
+GIF and sticker trays. A new game plugs into it with two props, the room's API
+address and its name.</p>
+<p>Ships and cards both ship plain. A <code>data/fleet.json</code> renames the fleet without
+forking the game — same five lengths, different names — and a deck of your own
+in <code>data/cards</code> is served in place of the one in the box.</p>
+<p><strong>Spotify</strong> — your listening, without leaving the app. Search at the top; what
+is playing with its cover big, previous, play or pause and next under it, and
+under those shuffle, repeat, the heart, a slider for where you are in the song,
+one for the volume, and which device plays; what played lately as a row of
+covers, each a tap to play; your Liked Songs; and every playlist as a grid that
+opens to its songs. A tapped song plays inside its playlist or album and carries
+on through it. Every song has dots for hearting it or adding it to one of your
+playlists, and in your own playlists for moving it up or down or taking it out;
+you can start a new playlist, rename one and give it a picture. It goes through
+the Spotify server in Integrations &gt; MCP and says plainly when that server's
+sign-in has lapsed. In the Android app, a press with Spotify closed wakes
+Spotify on the phone and plays. The Spotify app is yours alone: Spotify's
+Developer Policy forbids AI agents controlling Spotify, so the house never gives
+a companion the Spotify server (workers/spotify-mcp/README.md says more). While a song is playing or paused, the lock screen carries a card with its
+cover, the song and the artist, and the same three presses; a tap on the cover
+opens the app, and Settings &gt; Lock screen turns the card off.</p>
+<p><strong>Familiar</strong> — a virtual pet that lives in the house. It starts as an egg that
+everyone tends until it hatches, shaped by the ideas dropped in while it waits.
+After that it gets hungry, tired and bored on its own schedule, and both you and
+your companions can look after it. Neglect is visible. So is attention.</p>
+<hr>
+<h2 id="system">System <a class="anchor" href="#system" aria-label="Link to this part">#</a></h2>
+<p>The machinery, kept out of the way until you want it.</p>
+<p><strong>Settings</strong> — two tabs, and neither of them is where the outside world lives.
+<strong>Appearance</strong> is the look of the place: light and dark, the accent palette, your
+avatar and its ring, sticky-note colors, wallpapers for the lock and home screens,
+the name of your OS and your chat, the system font, the icon on your send button
+(there are eight — the paper plane is only the default), and which four apps sit
+on the home dock. <strong>Data</strong> is the practical half: push notifications and the web UI
+password.</p>
+<p><strong>Agent</strong> — which model answers, through which provider, and how hard it thinks.
+Change it here and it takes effect on the next thing you say. Each companion can
+also be given their own model for chat and for scheduled wakes, or left on the
+house default — useful when one of them lives somewhere the others don't.</p>
+<p>A CLI subscription has no endpoint that lists its models, so the Claude and Codex
+lists are written down rather than discovered — every other provider is asked at
+runtime. If a new model lands before the list catches up, the picker's <strong>Add a
+model</strong> row puts it in, and two config keys hold the additions:
+<code>models.extra_claude</code> and <code>models.extra_codex</code>, one <code>id | Name | context_window</code>
+per line. They are read when a request is made, so a model added is selectable
+the next time you open the picker: no build, no restart.</p>
+<p>There is a failsafe underneath it. If a lane is handed a model its CLI turns
+down, the lane banks that id, refuses to relaunch onto it, and leaves your
+setting alone rather than silently swapping it — and the bank survives a restart,
+so it does not walk into the same wall twice. An authentication problem or a
+usage cap deliberately does <strong>not</strong> trigger it, because those are not the model's
+fault and falling back would only hide them.</p>
+<p>Its other tabs:
+<strong>Wakes</strong> (the schedule and the failsafe), <strong>Skills</strong> (named routines a companion
+can load on demand), <strong>Runtime</strong>, and <strong>Identity</strong> — which shows what your
+companion is actually carrying into this conversation right now. That last one is
+the thing to open when a reply surprises you and you want to know why.</p>
+<p><strong>Integrations</strong> — the doors in and out of the phone, in four tabs.</p>
+<p><strong>Providers</strong> is where the house is switched on and off: the orchestrator (wakes,
+check-ins, failsafe), voice, Discord and Telegram, each a toggle that takes effect
+immediately. Underneath them sit live meters for whatever you're signed into —
+your ElevenLabs credits, and your Claude and Codex usage windows with the times
+they reset. That's the honest picture of what you have left.</p>
+<p><strong>Discord</strong> is the bot itself: paste a token, then approve yourself when the
+pairing request appears, because the gateway only answers people you've approved.
+<strong>MCP</strong> is the servers your companion can reach. And <strong>Secrets</strong> is where API keys
+go — stored in the database, never in a file in the repository.</p>
+<p>Cortex is the exception: both its worker URL and its token are edited in the
+Memory app on the <strong>Cortex</strong> tab, beside the connection they configure, rather
+than in Secrets with the rest.</p>
+<p><strong>Status</strong> — whether the house is well: what's running, what's connected, what
+recently went wrong. <strong>Sessions</strong> and <strong>Usage</strong> are tabs in here too.</p>
+<p><em>Usage</em> opens on how much of your Claude and Codex subscription windows is
+gone, and the per-request token cards sit underneath. Those cards are real on
+every lane, including an interactive CLI session — that lane reports nothing
+per request, so its numbers are read out of the transcript the CLI writes for
+itself rather than from any billing response.</p>
+<p>Expect Input and Cache Reads to be very large there, and do not read them as
+spend. A turn re-sends the whole conversation on every assistant message, so a
+turn with thirty tool calls in it re-sends it thirty times, and nearly all of
+that comes back off cache. <strong>Output</strong> and the <strong>cache hit rate</strong> are the
+figures that mean something on a subscription; the top of the page is where
+you look for how much room is left.</p>
+<p><em>Sessions</em> lists the conversations the house has had, newest first, with what
+each one wrote, how many replies it took, and the context it ended at drawn
+against the model's window. Those totals are read from the transcripts
+themselves, and they are per SESSION on purpose: every turn re-sends the whole
+conversation, so adding prompt sizes together would count the same conversation
+once per turn. Output is what a turn added; context is where the window
+finished, not a sum.</p>
+<p><strong>Packs</strong> — sticker and emoji packs you make and install. To change a sticker's
+picture without losing its name or shortcode, use the replace button in the
+corner of its tile rather than deleting and re-uploading.</p>
+<hr>
+<h2 id="the-screening-room">The Screening Room <a class="anchor" href="#the-screening-room" aria-label="Link to this part">#</a></h2>
+<p>Not an app — there is nothing to tap. It exists so companions can watch
+something <em>with</em> you rather than be told about it afterwards.</p>
+<p>You watch on whatever service you already use. Aerie holds a subtitle file and a
+clock, and a companion reads along in step with you. The clock is arithmetic —
+where you were at the last touch plus the time since — so it survives a restart,
+and <code>sceneAt()</code> clamps every read to it, which means nothing in the house can
+return a line from ahead of you. That guard is the function, not a prompt
+instruction: there is no parameter that lifts it.</p>
+<p>Subtitles arrive by themselves. Give it a title, or a season and episode, and it
+searches OpenSubtitles, picks, downloads and parses in one call. The series must
+match before popularity is allowed a vote — a search for a show will otherwise
+hand you an unrelated episode that happens to share a word with it. The
+hearing-impaired cut is preferred where one exists, because a dialogue-only file
+is emptiest exactly where a story opens: weather, breathing, a door.</p>
+<p><strong>Plugging it in:</strong> an OpenSubtitles API key in Integrations → Secrets. That is
+the whole of it for the reading half.</p>
+<p><strong>Optional, and only on Android:</strong> grant notification access and the clock will
+follow you without being told. A player publishes its true position the instant
+you PAUSE — while playing, some services fold advert time into the number — so a
+pause is a free, exact calibration. Without the permission everything still
+works; you just say where you are and a companion sets the clock. Nothing about
+it is required.</p>
+<h2 id="also-in-the-drawer">Also in the drawer <a class="anchor" href="#also-in-the-drawer" aria-label="Link to this part">#</a></h2>
+<p><strong>GIF Lab</strong> and <strong>Cutout</strong> are makers rather than viewers — animated emoji and
+background removal. Both need extra software installed (see the README's
+per-feature table); both say so plainly when it's missing.</p>
+        </article>
+      </div>
+      <p class="doc-foot"><a href="./">← Back to the front page</a><a href="#main">Back to the top</a><a href="https://github.com/match-stik/Aerie/blob/main/docs/APPS.md">View on GitHub</a></p>
+    </div>
+  </main>
+
+  <footer>
+    <div class="wrap">
+      <p style="margin:0">Free and open source under <a href="https://github.com/match-stik/Aerie/blob/main/LICENSE">Apache 2.0</a>. Built by Tris and her house.</p>
+      <nav aria-label="Footer">
+        <a href="https://github.com/match-stik/Aerie">GitHub</a>
+        <a href="getting-started.html">Getting started</a>
+        <a href="https://github.com/match-stik/Aerie/blob/main/LICENSE">License</a>
+        <!-- KO-FI SPOT: put the Ko-fi page address in href and delete the word hidden to show it. -->
+        <a class="kofi" id="kofi" href="#" hidden>Support Aerie on Ko-fi</a>
+      </nav>
+    </div>
+  </footer>
+
+  <script src="site/theme.js" defer></script>
+  <script src="site/guide.js" defer></script>
+</body>
+</html>

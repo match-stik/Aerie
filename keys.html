@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<!-- Copyright 2026 Aerie Systems. Licensed under the Apache License 2.0. Porting code from here? Keep this line, and credit Aerie in your NOTICE file for this and anything ported before. -->
+<!-- Built from docs/KEYS.md by scripts/site/build.mjs. Change the guide, not this page. -->
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Every key Aerie can use · Aerie</title>
+  <meta name="description" content="You don't need any of these to talk to your companion. Claude Code and Codex sign in with their own logins, not keys. Each key below switches on one thing, and the app tells you…">
+  <link rel="canonical" href="https://match-stik.github.io/Aerie/keys.html">
+  <meta name="theme-color" content="#d65e20">
+  <link rel="icon" href="site/favicon.svg" type="image/svg+xml">
+  <meta property="og:type" content="article">
+  <meta property="og:site_name" content="Aerie">
+  <meta property="og:title" content="Every key Aerie can use · Aerie">
+  <meta property="og:description" content="You don't need any of these to talk to your companion. Claude Code and Codex sign in with their own logins, not keys. Each key below switches on one thing, and the app tells you…">
+  <meta property="og:url" content="https://match-stik.github.io/Aerie/keys.html">
+  <meta property="og:image" content="https://match-stik.github.io/Aerie/site/og-card.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Every key Aerie can use · Aerie">
+  <meta name="twitter:description" content="You don't need any of these to talk to your companion. Claude Code and Codex sign in with their own logins, not keys. Each key below switches on one thing, and the app tells you…">
+  <meta name="twitter:image" content="https://match-stik.github.io/Aerie/site/og-card.png">
+  <script>try{var t=localStorage.getItem('aerie-page-theme');if(t==='light'||t==='dark')document.documentElement.setAttribute('data-theme',t)}catch(e){}</script>
+  <link rel="stylesheet" href="site/style.css">
+</head>
+<body class="guide">
+  <a class="skip" href="#main">Skip to the page</a>
+
+  <header class="top">
+    <div class="wrap">
+      <a class="brand" href="./" aria-label="Aerie, back to the front page">
+        <img src="site/favicon.svg" alt="" width="32" height="32">
+        Aerie
+      </a>
+      <nav aria-label="Page">
+        <a class="link" href="./#features">Features</a>
+        <a class="link" href="./#needs">What you need</a>
+        <a class="link keep" href="./#manual">Manual</a>
+        <a class="link" href="./#whats-new">What's new</a>
+        <a class="link" href="./#questions">Questions</a>
+        <button class="theme-toggle" id="theme-toggle" type="button" aria-label="Switch to the light look" hidden>
+          <svg class="sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M4.6 4.6l1.4 1.4M18 18l1.4 1.4M2.5 12h2M19.5 12h2M4.6 19.4 6 18M18 6l1.4-1.4"/></svg>
+          <svg class="moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19.5 14.5A8 8 0 0 1 9.5 4.5a8 8 0 1 0 10 10Z"/></svg>
+        </button>
+        <a class="btn btn-quiet btn-small" href="https://github.com/match-stik/Aerie">GitHub</a>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main">
+    <div class="wrap">
+      <header class="doc-head">
+        <a class="back" href="./">← Back to the front page</a>
+        <h1>Every key Aerie can use</h1>
+        <p class="doc-meta"><a href="./#manual">The manual</a><span aria-hidden="true">·</span><a href="https://github.com/match-stik/Aerie/blob/main/docs/KEYS.md">View on GitHub</a></p>
+      </header>
+      <div class="doc-layout">
+        
+        <article class="doc">
+<p>You don't need any of these to talk to your companion. Claude Code and Codex sign in with their own logins, not keys. Each key below switches on one thing, and the app tells you when something you're trying to use is missing its key.</p>
+<p>Keys are kept in the app's own secrets store, never in a file in the repo. Most go in <strong>Integrations → Secrets</strong>; the rest go on the page where the thing they switch on lives, and that's said beside each one. Every key can also be set as an environment variable instead (the name in brackets), which is handy on a server.</p>
+<h2 id="voice">Voice <a class="anchor" href="#voice" aria-label="Link to this part">#</a></h2>
+<p><strong>ElevenLabs API key</strong> (<code>ELEVENLABS_API_KEY</code>). Lets your companion speak out loud, in replies and voice notes. Get it at elevenlabs.io → Settings → API keys. Goes in Integrations → Secrets.</p>
+<p><strong>ElevenLabs voice ID</strong> (<code>ELEVENLABS_VOICE_ID</code>). Which ElevenLabs voice is used. Each companion can have their own on their card in the Companions app; this one is the fallback when a companion has none.</p>
+<p><strong>Groq API key</strong> (<code>GROQ_API_KEY</code>). Turns your voice into text when you talk instead of type. Get it at console.groq.com. Goes in Integrations → Secrets. If you run a speech-to-text server of your own, Aerie tries that first (the <code>voice.local_stt_url</code> setting).</p>
+<h2 id="where-you-talk">Where you talk <a class="anchor" href="#where-you-talk" aria-label="Link to this part">#</a></h2>
+<p><strong>Discord bot token</strong> (<code>DISCORD_BOT_TOKEN</code>). Brings your companion into Discord. Make a bot at discord.com/developers/applications, then paste the token on the Discord tab in Integrations. <a href="discord-bot.html">Putting Your Companion on Discord</a> walks through the bot side.</p>
+<p><strong>Telegram bot token</strong> (<code>TELEGRAM_BOT_TOKEN</code>). Brings your companion into Telegram. Talk to @BotFather on Telegram to make a bot. Goes in Integrations → Secrets.</p>
+<p><strong>Firebase service account</strong> (<code>FCM_SERVICE_ACCOUNT</code>). Push notifications to the Android app. In Firebase: Project settings → Service accounts → Generate new private key, and paste the whole file. Goes in Integrations → Secrets. Only needed for the Android app; <a href="android-app.html">The Android App</a> has the rest.</p>
+<p>Notifications in a desktop browser need no key: the house makes its own pair the first time a browser asks.</p>
+<h2 id="other-models">Other models <a class="anchor" href="#other-models" aria-label="Link to this part">#</a></h2>
+<p>These are only for running a companion on an API provider instead of Claude Code or Codex. Each goes on <strong>Integrations → Providers</strong>, next to the provider it belongs to.</p>
+<p><strong>OpenRouter</strong> (<code>OPENROUTER_API_KEY</code>), from openrouter.ai. <strong>OpenAI</strong> (<code>OPENAI_API_KEY</code>), from platform.openai.com. <strong>xAI</strong> for Grok (<code>XAI_API_KEY</code>), from x.ai. <strong>Hugging Face</strong> (<code>HUGGINGFACE_API_KEY</code>), from huggingface.co/settings/tokens. <strong>Ollama Cloud</strong> (<code>OLLAMA_API_KEY</code>), from ollama.com/settings/keys. Ollama running on your own machine needs no key.</p>
+<h2 id="extras">Extras <a class="anchor" href="#extras" aria-label="Link to this part">#</a></h2>
+<p><strong>Cortex worker address and token</strong> (<code>CORTEX_WORKER_URL</code>, <code>CORTEX_AUTH_TOKEN</code>). The optional searchable memory store. Deploy <a href="https://github.com/match-stik/Aerie/blob/main/workers/cortex/README.md">workers/cortex</a> and paste its address and the token you gave it on <strong>Memory → Cortex</strong>.</p>
+<p><strong>Spotify.</strong> Spotify takes a worker you deploy and a Spotify developer app of your own rather than a single key; <a href="https://github.com/match-stik/Aerie/blob/main/workers/spotify-mcp/README.md">workers/spotify-mcp/README.md</a> walks through it.</p>
+<p><strong>OpenSubtitles API key</strong> (<code>OPENSUBTITLES_API_KEY</code>). Lets the Screening Room fetch subtitles for a show you're watching together. Get it at opensubtitles.com → your account → API consumers; the free tier is enough. Goes in Integrations → Secrets.</p>
+<p><strong>Giphy API key</strong> (<code>GIPHY_API_KEY</code>). GIF search in the chat. Get it at developers.giphy.com. Goes in Integrations → Secrets.</p>
+<p><strong>GitHub token</strong> (<code>GITHUB_TOKEN</code>). Lets the house read your own repository's security alerts. A fine-grained, read-only token with Contents, Metadata and Dependabot alerts is enough. Goes in Integrations → Secrets.</p>
+<p><strong>Lovense developer token.</strong> Only for the toys in the Android app, and always your own. Get it from Lovense's developer dashboard and read the Toys section of the <a href="https://github.com/match-stik/Aerie/blob/main/README.md#toys-optional">README</a> and <a href="lovense.html">Lovense toys</a> first. Goes in Integrations → Secrets.</p>
+<h2 id="picture-making">Picture-making <a class="anchor" href="#picture-making" aria-label="Link to this part">#</a></h2>
+<p>Studio draws through whichever painter you pick, and each one says on the Create tab what it needs. Codex draws on your ChatGPT sign-in with no key.</p>
+        </article>
+      </div>
+      <p class="doc-foot"><a href="./">← Back to the front page</a><a href="#main">Back to the top</a><a href="https://github.com/match-stik/Aerie/blob/main/docs/KEYS.md">View on GitHub</a></p>
+    </div>
+  </main>
+
+  <footer>
+    <div class="wrap">
+      <p style="margin:0">Free and open source under <a href="https://github.com/match-stik/Aerie/blob/main/LICENSE">Apache 2.0</a>. Built by Tris and her house.</p>
+      <nav aria-label="Footer">
+        <a href="https://github.com/match-stik/Aerie">GitHub</a>
+        <a href="getting-started.html">Getting started</a>
+        <a href="https://github.com/match-stik/Aerie/blob/main/LICENSE">License</a>
+        <!-- KO-FI SPOT: put the Ko-fi page address in href and delete the word hidden to show it. -->
+        <a class="kofi" id="kofi" href="#" hidden>Support Aerie on Ko-fi</a>
+      </nav>
+    </div>
+  </footer>
+
+  <script src="site/theme.js" defer></script>
+  <script src="site/guide.js" defer></script>
+</body>
+</html>

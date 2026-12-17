@@ -1,0 +1,442 @@
+<!DOCTYPE html>
+<!-- Copyright 2026 Aerie Systems. Licensed under the Apache License 2.0. Porting code from here? Keep this line, and credit Aerie in your NOTICE file for this and anything ported before. -->
+<!-- Built from docs/SWITCHES.md by scripts/site/build.mjs. Change the guide, not this page. -->
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Every Switch: What It Does and Why · Aerie</title>
+  <meta name="description" content="This is the reference for every setting in Aerie: where it lives, what it is when nobody has touched it, what turning it on or off changes, and why it was built that way…">
+  <link rel="canonical" href="https://match-stik.github.io/Aerie/switches.html">
+  <meta name="theme-color" content="#d65e20">
+  <link rel="icon" href="site/favicon.svg" type="image/svg+xml">
+  <meta property="og:type" content="article">
+  <meta property="og:site_name" content="Aerie">
+  <meta property="og:title" content="Every Switch: What It Does and Why · Aerie">
+  <meta property="og:description" content="This is the reference for every setting in Aerie: where it lives, what it is when nobody has touched it, what turning it on or off changes, and why it was built that way…">
+  <meta property="og:url" content="https://match-stik.github.io/Aerie/switches.html">
+  <meta property="og:image" content="https://match-stik.github.io/Aerie/site/og-card.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Every Switch: What It Does and Why · Aerie">
+  <meta name="twitter:description" content="This is the reference for every setting in Aerie: where it lives, what it is when nobody has touched it, what turning it on or off changes, and why it was built that way…">
+  <meta name="twitter:image" content="https://match-stik.github.io/Aerie/site/og-card.png">
+  <script>try{var t=localStorage.getItem('aerie-page-theme');if(t==='light'||t==='dark')document.documentElement.setAttribute('data-theme',t)}catch(e){}</script>
+  <link rel="stylesheet" href="site/style.css">
+</head>
+<body class="guide">
+  <a class="skip" href="#main">Skip to the page</a>
+
+  <header class="top">
+    <div class="wrap">
+      <a class="brand" href="./" aria-label="Aerie, back to the front page">
+        <img src="site/favicon.svg" alt="" width="32" height="32">
+        Aerie
+      </a>
+      <nav aria-label="Page">
+        <a class="link" href="./#features">Features</a>
+        <a class="link" href="./#needs">What you need</a>
+        <a class="link keep" href="./#manual">Manual</a>
+        <a class="link" href="./#whats-new">What's new</a>
+        <a class="link" href="./#questions">Questions</a>
+        <button class="theme-toggle" id="theme-toggle" type="button" aria-label="Switch to the light look" hidden>
+          <svg class="sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M4.6 4.6l1.4 1.4M18 18l1.4 1.4M2.5 12h2M19.5 12h2M4.6 19.4 6 18M18 6l1.4-1.4"/></svg>
+          <svg class="moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19.5 14.5A8 8 0 0 1 9.5 4.5a8 8 0 1 0 10 10Z"/></svg>
+        </button>
+        <a class="btn btn-quiet btn-small" href="https://github.com/match-stik/Aerie">GitHub</a>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main">
+    <div class="wrap">
+      <header class="doc-head">
+        <a class="back" href="./">← Back to the front page</a>
+        <h1>Every Switch: What It Does and Why</h1>
+        <p class="doc-meta"><a href="./#manual">The manual</a><span aria-hidden="true">·</span><a href="https://github.com/match-stik/Aerie/blob/main/docs/SWITCHES.md">View on GitHub</a></p>
+      </header>
+      <div class="doc-layout has-toc">
+        <details class="toc" id="toc"><summary>On this page</summary><nav aria-label="On this page"><ul><li><a href="#where-switches-live">Where switches live</a></li><li><a href="#aerieyaml">aerie.yaml</a><ul><li><a href="#identity">identity</a></li><li><a href="#server-auth-cors">server, auth, cors</a></li><li><a href="#agent">agent</a></li><li><a href="#providers">providers</a></li><li><a href="#orchestrator">orchestrator</a></li><li><a href="#voice-discord-telegram">voice, discord, telegram</a></li><li><a href="#integrations">integrations</a></li><li><a href="#command_center">command_center</a></li><li><a href="#keys-nothing-reads">Keys nothing reads</a></li></ul></li><li><a href="#saved-settings-by-room">Saved settings, by room</a><ul><li><a href="#agent--models">Agent &gt; Models</a></li><li><a href="#claude-code-lanes-no-screen">Claude Code lanes (no screen)</a></li><li><a href="#codex-lanes-no-screen">Codex lanes (no screen)</a></li><li><a href="#agent--wakes">Agent &gt; Wakes</a></li><li><a href="#memory">Memory</a></li><li><a href="#companions">Companions</a></li><li><a href="#integrations--voice">Integrations &gt; Voice</a></li><li><a href="#integrations--discord-and-telegram">Integrations &gt; Discord and Telegram</a></li><li><a href="#studio">Studio</a></li><li><a href="#toys-screening-room-videos">Toys, Screening Room, Videos</a></li><li><a href="#settings--data-security-and-tools">Settings &gt; Data, security and tools</a></li><li><a href="#rows-the-house-keeps-for-itself">Rows the house keeps for itself</a></li></ul></li><li><a href="#things-the-house-decides-on-its-own">Things the house decides on its own</a></li><li><a href="#the-apps-own-settings">The app's own settings</a></li><li><a href="#environment-overrides">Environment overrides</a></li></ul></nav></details>
+        <article class="doc">
+<p>This is the reference for every setting in Aerie: where it lives, what it is
+when nobody has touched it, what turning it on or off changes, and why it was
+built that way. <a href="room-by-room.html">Room by Room</a> tells you what each room is
+for; <a href="running-your-house.html">Ways to Run Your House</a> walks through the few
+choices that change how the house feels day to day. This page is the full list.</p>
+<p><strong>Default</strong> below means what a fresh house gets.</p>
+<h2 id="where-switches-live">Where switches live <a class="anchor" href="#where-switches-live" aria-label="Link to this part">#</a></h2>
+<p>Aerie reads its settings from four places.</p>
+<ol>
+<li><strong>aerie.yaml</strong>, at the top of your house folder (or <code>aerie.yml</code>, or
+<code>config/aerie.yaml</code>). Read once when the server starts. Anything it leaves
+out falls back to the defaults in <code>packages/backend/src/config.ts</code>.</li>
+<li><strong>Environment variables</strong>, set wherever the server is launched (PM2 or a
+<code>.env</code> file). A few of them override aerie.yaml.</li>
+<li><strong>Saved settings</strong>: rows in the database's <code>config</code> table. Most switches in
+the app write here, and most are read fresh every time they're used, so a
+change takes effect without a restart. Anything here can also be set with
+<code>PUT /api/settings {&quot;key&quot;: &quot;...&quot;, &quot;value&quot;: &quot;...&quot;}</code> while signed in. Values
+are always words, so on is <code>true</code>.</li>
+<li><strong>The app's own settings</strong>: one bundle synced between your devices, plus a
+few choices that stay on one device.</li>
+</ol>
+<p>When a switch exists in aerie.yaml and in saved settings, the app writes both.
+A few switches the house flips for itself are kept out of aerie.yaml on purpose,
+so a restart always brings the house back to what your file says.</p>
+<p>Some settings can't be changed from the app at all, only by hand on the
+machine:</p>
+<ul>
+<li>anything that names a program the house will run (keys ending in <code>_bin</code> or
+<code>_path</code>),</li>
+<li>the folders the house trusts (<code>files.share_roots</code>, <code>image_gen.codex_home</code>),</li>
+<li>anything starting <code>secret:</code>, <code>security.</code> or <code>auth.</code>.</li>
+</ul>
+<p>Whoever can write one of those chooses what runs on your machine, so the app's
+settings door refuses them. Keys and tokens go in the secrets store, sealed on
+disk, and are never sent back to the app in plain text.</p>
+<h2 id="aerieyaml">aerie.yaml <a class="anchor" href="#aerieyaml" aria-label="Link to this part">#</a></h2>
+<p>Changes here need a restart. Build the backend before you restart.</p>
+<h3 id="identity">identity <a class="anchor" href="#identity" aria-label="Link to this part">#</a></h3>
+<div class="table-wrap"><table>
+<thead><tr><th>Key</th><th>Default</th><th>What it does</th></tr></thead>
+<tbody>
+<tr><td><code>companion_name</code></td><td>Echo</td><td>The fallback companion name when nothing else names one. App: Agent &gt; Models.</td></tr>
+<tr><td><code>user_name</code></td><td>User</td><td>Your person's name. It's also turned into their short id (on letters, memory receipts and so on), so nobody's name is written into the code. App: Agent &gt; Models.</td></tr>
+<tr><td><code>timezone</code></td><td>UTC</td><td>The clock bells, threads and dates run on. App: Agent &gt; Models.</td></tr>
+<tr><td><code>cast_labels.everyone</code>, <code>cast_labels.companions</code></td><td>empty</td><td>Your own words for the groups in the gallery. Empty shows plain words such as Everyone.</td></tr>
+</tbody>
+</table></div>
+<h3 id="server-auth-cors">server, auth, cors <a class="anchor" href="#server-auth-cors" aria-label="Link to this part">#</a></h3>
+<div class="table-wrap"><table>
+<thead><tr><th>Key</th><th>Default</th><th>What it does</th></tr></thead>
+<tbody>
+<tr><td><code>server.port</code></td><td>3002</td><td>The port the app is served on.</td></tr>
+<tr><td><code>server.host</code></td><td>127.0.0.1</td><td>Who can reach it. 127.0.0.1 is this machine only. Set it wider with no password and the server refuses to start, because every route would be open to the network.</td></tr>
+<tr><td><code>server.internal_port</code></td><td>3012</td><td>A second port only this machine can reach. The companions use it for <code>/api/internal</code> and the Command Center tools. Never put it behind a public address.</td></tr>
+<tr><td><code>server.db_path</code></td><td>./data/aerie.db</td><td>Where the database lives.</td></tr>
+<tr><td><code>auth.password</code></td><td>empty</td><td>The web password. App: Settings &gt; Data &gt; Web UI Password.</td></tr>
+<tr><td><code>cors.origins</code></td><td>empty</td><td>Extra web addresses allowed to talk to the house, such as a Tailscale name. With no password set, requests whose host isn't on this list are refused too.</td></tr>
+</tbody>
+</table></div>
+<h3 id="agent">agent <a class="anchor" href="#agent" aria-label="Link to this part">#</a></h3>
+<div class="table-wrap"><table>
+<thead><tr><th>Key</th><th>Default</th><th>What it does, and why</th></tr></thead>
+<tbody>
+<tr><td><code>model</code></td><td>claude-sonnet-4-6</td><td>The model for messages. App: Agent &gt; Models, Interactive.</td></tr>
+<tr><td><code>model_autonomous</code></td><td>claude-sonnet-4-6</td><td>The model for bells and wakes. Keep it the same as <code>model</code>: a different one restarts the lane at every bell and back again.</td></tr>
+<tr><td><code>model_pulse</code></td><td>claude-haiku-4-5</td><td>The model for the failsafe check.</td></tr>
+<tr><td><code>routing</code></td><td>cli</td><td>Which road a message takes: <code>cli</code> (Claude Code on your subscription), <code>codex-cli</code> (Codex on your ChatGPT login), <code>api</code> (a provider key) or <code>auto</code>. <code>sdk</code> is an old name and now behaves like <code>cli</code>. Set for you when you pick a model.</td></tr>
+<tr><td><code>routing_autonomous</code></td><td>unset</td><td>The same choice for wakes only. Unset follows <code>routing</code>.</td></tr>
+<tr><td><code>provider</code></td><td>unset</td><td>Which provider key an <code>api</code> lane uses.</td></tr>
+<tr><td><code>claude_thinking</code></td><td>adaptive</td><td>Whether Claude thinks before answering: disabled, adaptive or enabled. App: Agent &gt; Models, and the model pill in the chat header.</td></tr>
+<tr><td><code>claude_effort</code></td><td>adaptive</td><td>How hard Claude works, low to max. Same places.</td></tr>
+<tr><td><code>codex_effort</code></td><td>adaptive</td><td>The same for Codex lanes, up to ultra.</td></tr>
+<tr><td><code>codex_speed</code></td><td>standard</td><td>standard or fast, for Codex.</td></tr>
+<tr><td><code>thinking</code>, <code>effort</code></td><td>adaptive</td><td>The old one-for-all controls. Still read as a fallback when the per-lane ones above were never set, so an older house keeps its choice.</td></tr>
+<tr><td><code>multi_lane</code></td><td>false</td><td>The Room: one shared lane, or a lane each. It only ever keeps lanes warm and never kills one; off lets each companion's lane cool down when quiet. App: Agent &gt; Models, The Room.</td></tr>
+<tr><td><code>archivist_provider</code>, <code>archivist_model</code></td><td>empty</td><td>Which model the Archivist (the memory writer) uses. Empty until you pick one, because any built-in default only works for whoever holds that provider's key. App: Memory &gt; Blocks &gt; Archivist settings.</td></tr>
+<tr><td><code>archivist_effort</code>, <code>archivist_thinking</code></td><td>adaptive, disabled</td><td>How hard the Archivist thinks. This decides both whether saved memories sound like the companion and how much of your plan a sweep spends, so it's yours to set.</td></tr>
+<tr><td><code>ambient_recall</code></td><td>on</td><td>Lets a turn carry a quiet line of memory that seems related. false stops it.</td></tr>
+<tr><td><code>cwd</code>, <code>claude_md_path</code>, <code>mcp_json_path</code></td><td>., ./CLAUDE.md, ./.mcp.json</td><td>Where the companions work from, their instructions file and their tools list.</td></tr>
+</tbody>
+</table></div>
+<h3 id="providers">providers <a class="anchor" href="#providers" aria-label="Link to this part">#</a></h3>
+<p><code>ollama</code>, <code>openrouter</code>, <code>anthropic</code>, <code>groq</code>, <code>xai</code>, <code>openai</code> and
+<code>huggingface</code>, each with an <code>api_key</code> and some with a <code>base_url</code>. All empty by
+default. Keys saved in Integrations &gt; Models go in the secrets store and win
+over the file. Pointing <code>openai.base_url</code> at another service is how you add any
+provider that speaks the OpenAI format.</p>
+<h3 id="orchestrator">orchestrator <a class="anchor" href="#orchestrator" aria-label="Link to this part">#</a></h3>
+<div class="table-wrap"><table>
+<thead><tr><th>Key</th><th>Default</th><th>What it does</th></tr></thead>
+<tbody>
+<tr><td><code>enabled</code></td><td>true</td><td>Whether bells ring at all. App: Agent &gt; Wakes, Bells.</td></tr>
+<tr><td><code>wake_prompts_path</code></td><td>./prompts/wake.md</td><td>The file of wake wording. Each bell's prompt can be edited or reset in the app.</td></tr>
+<tr><td><code>schedules</code></td><td>empty</td><td>Bell times by name. A name that matches a built-in bell changes its time; a new name adds a bell. Times set in the app are saved separately and win.</td></tr>
+<tr><td><code>failsafe.enabled</code></td><td>false</td><td>Silence checks: when nobody has heard from your person for a while, the companions check in.</td></tr>
+<tr><td><code>failsafe.gentle_minutes</code>, <code>concerned_minutes</code>, <code>emergency_minutes</code></td><td>120, 720, 1440</td><td>How long the silence lasts before each level. App: Agent &gt; Wakes, Failsafe.</td></tr>
+</tbody>
+</table></div>
+<h3 id="voice-discord-telegram">voice, discord, telegram <a class="anchor" href="#voice-discord-telegram" aria-label="Link to this part">#</a></h3>
+<div class="table-wrap"><table>
+<thead><tr><th>Key</th><th>Default</th><th>What it does</th></tr></thead>
+<tbody>
+<tr><td><code>voice.enabled</code></td><td>false</td><td>Spoken replies and recording. App: Integrations &gt; Voice.</td></tr>
+<tr><td><code>voice.elevenlabs_voice_id</code></td><td>empty</td><td>The house's default voice. Each companion can have their own, set in Companions.</td></tr>
+<tr><td><code>voice.transcription_vocabulary</code></td><td>empty</td><td>Extra names (friends, pets, places) handed to the transcriber as a spelling hint. Your person and the companions are added automatically.</td></tr>
+<tr><td><code>discord.enabled</code></td><td>false</td><td>Starts the Discord bot. Needs a token. App: Integrations &gt; Discord.</td></tr>
+<tr><td><code>discord.owner_user_id</code></td><td>empty</td><td>Your person's Discord id. A value saved in the app wins.</td></tr>
+<tr><td><code>discord.history_limit</code></td><td>10</td><td>How many recent channel messages ride along with each Discord turn. More context, and more reading on every turn.</td></tr>
+<tr><td><code>telegram.enabled</code>, <code>telegram.owner_chat_id</code></td><td>false, empty</td><td>The same for Telegram. Needs the token and one restart.</td></tr>
+</tbody>
+</table></div>
+<h3 id="integrations">integrations <a class="anchor" href="#integrations" aria-label="Link to this part">#</a></h3>
+<div class="table-wrap"><table>
+<thead><tr><th>Key</th><th>Default</th><th>What it does</th></tr></thead>
+<tbody>
+<tr><td><code>life_api_url</code></td><td>empty</td><td>An outside status page the house reads for a line of context. Empty skips it.</td></tr>
+<tr><td><code>cortex.mcp_url</code></td><td>empty</td><td>The Cortex memory worker's address. App: Memory &gt; Cortex.</td></tr>
+<tr><td><code>cutout.python</code>, <code>cutout.model</code>, <code>cutout.also_models</code></td><td>empty</td><td>The program and model files for GIF Lab's Cutout tab. They're machine-specific, so they live here. Empty makes the tab say it isn't set up, with instructions, rather than failing halfway.</td></tr>
+</tbody>
+</table></div>
+<h3 id="command_center">command_center <a class="anchor" href="#command_center" aria-label="Link to this part">#</a></h3>
+<div class="table-wrap"><table>
+<thead><tr><th>Key</th><th>Default</th><th>What it does</th></tr></thead>
+<tbody>
+<tr><td><code>enabled</code></td><td>true</td><td>Turns the Command Center's routes on. false removes them on the next restart.</td></tr>
+<tr><td><code>default_person</code></td><td>user</td><td>Who a task, care entry, win or note belongs to when nobody says.</td></tr>
+<tr><td><code>currency_symbol</code></td><td>$</td><td>The money sign. The picker in Finances saves its own choice, which wins.</td></tr>
+<tr><td><code>care_categories</code></td><td>breakfast, lunch, dinner, snacks, medication, movement, shower; ratings for sleep, energy, wellbeing, mood; water up to 10</td><td>The rows on the Care page: on/off items, ratings and counters.</td></tr>
+</tbody>
+</table></div>
+<h3 id="keys-nothing-reads">Keys nothing reads <a class="anchor" href="#keys-nothing-reads" aria-label="Link to this part">#</a></h3>
+<p>These are still in the shape of the file, but no code reads them, so changing
+them does nothing: <code>hooks.context_injection</code> and <code>hooks.safe_write_prefixes</code>
+(they belonged to the Agent SDK lane, retired on Jul 22 2026),
+<code>integrations.mind_cloud</code>, and <code>aerie.enabled</code>, <code>aerie.companions_dir</code>,
+<code>aerie.default_companion</code> (companions live in the database now).</p>
+<h2 id="saved-settings-by-room">Saved settings, by room <a class="anchor" href="#saved-settings-by-room" aria-label="Link to this part">#</a></h2>
+<p><strong>No screen</strong> means the setting has no place in the app yet; set it with
+<code>PUT /api/settings</code>.</p>
+<h3 id="agent--models">Agent &gt; Models <a class="anchor" href="#agent--models" aria-label="Link to this part">#</a></h3>
+<div class="table-wrap"><table>
+<thead><tr><th>Setting</th><th>Default</th><th>What it does, and why</th></tr></thead>
+<tbody>
+<tr><td>After a Restart (<code>agent.claude_session_resume</code>)</td><td>Reopen the room</td><td>Reopening keeps the whole conversation and the tools in hand but costs more usage on the first reply. Starting a new room hands over the last 30 messages and is lighter. It's a switch because the trade is yours.</td></tr>
+<tr><td>New Threads (<code>orchestrator.thread_cadence</code>)</td><td>daily</td><td>Where bells and outside messages land: a new thread each day, each week, or one that keeps going in your home thread. Messages sent from a thread always stay there.</td></tr>
+<tr><td>The Room (<code>agent.multi_lane</code>)</td><td>One shared lane</td><td>See <code>agent.multi_lane</code> above.</td></tr>
+<tr><td><code>orchestrator.bells_split_lanes</code></td><td>off</td><td>When on, a bell with several companions gives each their own lane. The house may also turn it on by itself just before such a bell and back off after; that flip is marked, so a switch you turned on by hand is never touched, and it never reaches aerie.yaml, so a restart returns to your file. No screen.</td></tr>
+</tbody>
+</table></div>
+<h3 id="claude-code-lanes-no-screen">Claude Code lanes (no screen) <a class="anchor" href="#claude-code-lanes-no-screen" aria-label="Link to this part">#</a></h3>
+<div class="table-wrap"><table>
+<thead><tr><th>Setting</th><th>Default</th><th>What it does, and why</th></tr></thead>
+<tbody>
+<tr><td><code>heartbeat.autocompact_tokens</code></td><td>140000 on a 200k model; Claude Code's own otherwise</td><td>How full a room gets before it squashes itself. Leave room under the window: reopening a room adds about 30k of instructions back on top. Read when a lane starts.</td></tr>
+<tr><td><code>heartbeat.refusal_fallback</code></td><td>on</td><td>Claude Code quietly retries a safety-flagged reply on a different, older model. off stops that, and the house hands the message to the next room instead, so the answer always comes from the lane's own model.</td></tr>
+<tr><td><code>heartbeat.prompt_sections</code></td><td>none</td><td>Turns on Claude Code prompt sections it otherwise gives only some models (<code>corrections</code>, <code>delivering_work</code>). If a future version renames them, they're ignored.</td></tr>
+<tr><td><code>heartbeat.silent_nudge_text</code>, <code>heartbeat.silent_nudge_seconds</code></td><td>Claude Code's own</td><td>Replaces the note Claude Code drops into a long quiet turn, which can read as a reason to stop.</td></tr>
+<tr><td><code>heartbeat.fresh_room_after_days</code></td><td>unset (never)</td><td>Once a room is this many days old, turns carry one line asking the companions to offer a fresh room at a natural pause. It only ever asks; only your person's yes ends a room.</td></tr>
+<tr><td><code>heartbeat.fresh_room_reask_days</code></td><td>7</td><td>How long that question rests once asked.</td></tr>
+</tbody>
+</table></div>
+<h3 id="codex-lanes-no-screen">Codex lanes (no screen) <a class="anchor" href="#codex-lanes-no-screen" aria-label="Link to this part">#</a></h3>
+<div class="table-wrap"><table>
+<thead><tr><th>Setting</th><th>Default</th><th>What it does</th></tr></thead>
+<tbody>
+<tr><td><code>codex.instructions_slot</code></td><td>base</td><td><code>base</code> puts the companion's identity in place of OpenAI's own instructions; <code>developer</code> keeps OpenAI's and lays the companion's on top. A resumed room keeps the slot it started with.</td></tr>
+<tr><td><code>codex.context_window</code></td><td>Codex's own</td><td>How big a Codex room may grow. 0 or anything unreadable leaves Codex's default.</td></tr>
+</tbody>
+</table></div>
+<h3 id="agent--wakes">Agent &gt; Wakes <a class="anchor" href="#agent--wakes" aria-label="Link to this part">#</a></h3>
+<div class="table-wrap"><table>
+<thead><tr><th>Setting</th><th>Default</th><th>What it does, and why</th></tr></thead>
+<tbody>
+<tr><td>Bells (<code>orchestrator.enabled</code>)</td><td>on</td><td>Starts or stops all bells.</td></tr>
+<tr><td>Each bell (<code>cron.&lt;name&gt;.enabled</code>, <code>.schedule</code>, <code>.companion</code>)</td><td>per bell</td><td>Whether it rings, when, on which days, and who answers.</td></tr>
+<tr><td>What a bell needs (<code>cron.&lt;name&gt;.needs</code>)</td><td>none</td><td>A comma list of words, each matched against the tools the bell's run called (<code>studio/generate</code>, <code>spotify</code>). A run that never touches one posts a notice in the thread saying that part of its job didn't happen. Set it by sending <code>{&quot;needs&quot;: &quot;...&quot;}</code> with the bell's update.</td></tr>
+<tr><td>Spontaneous (<code>spontaneous.enabled</code>)</td><td>off</td><td>Random wakes inside a window.</td></tr>
+<tr><td><code>spontaneous.max_per_day</code>, <code>window_start</code>, <code>window_end</code>, <code>apart_minutes</code></td><td>2; 10 to 26; 90</td><td>The window is in hours and can run past midnight (26 is 2 AM). Apart is held between 30 and 360 minutes.</td></tr>
+<tr><td>Home thread (<code>orchestrator.wake_thread_id</code>)</td><td>today's thread</td><td>Where a bell with no thread of its own lands.</td></tr>
+<tr><td>Failsafe (<code>failsafe.enabled</code>, <code>.gentle</code>, <code>.concerned</code>, <code>.emergency</code>)</td><td>off; 120, 720, 1440 minutes</td><td>Silence checks at three levels.</td></tr>
+<tr><td><code>orchestrator.defer_wakes_while_busy</code></td><td>off</td><td>On skips a bell that arrives mid-conversation. Off lets a bell ring anyway, and the companion joins whatever is happening. No screen.</td></tr>
+<tr><td>Quiet hours (<code>dnd_enabled</code>, <code>dnd_start</code>, <code>dnd_end</code>)</td><td>off; 23:00 to 07:00 stored</td><td>When on, bells hold during the window, which may cross midnight. Opt-in, because those times were already stored in every database and honouring them silently would have given every house quiet hours it never asked for. No screen.</td></tr>
+</tbody>
+</table></div>
+<h3 id="memory">Memory <a class="anchor" href="#memory" aria-label="Link to this part">#</a></h3>
+<div class="table-wrap"><table>
+<thead><tr><th>Setting</th><th>Default</th><th>What it does, and why</th></tr></thead>
+<tbody>
+<tr><td><code>agent.archivist_interval_minutes</code></td><td>120</td><td>How often the Archivist sweeps for new memories. A zero or a typo falls back to two hours, so it can never spin. No screen.</td></tr>
+<tr><td><code>memext.mode</code></td><td>propose</td><td><code>propose</code> hands each memory edit to the companions to accept in their own words. <code>write</code> adds it straight onto the walls. No screen.</td></tr>
+<tr><td>When a new room opens (per wall)</td><td>Always</td><td>Each wall is Always loaded, If there's room, or Search only (the room is told the wall exists and reads it when needed). Memory &gt; Blocks.</td></tr>
+<tr><td><code>memory.load_budget_chars</code></td><td>unset</td><td>How many characters the If there's room walls may fill. Unset loads them like Always, so a house that never sets it behaves as before.</td></tr>
+<tr><td>Tidy up every night (<code>memory.tidy</code>)</td><td>on</td><td>The nightly Cortex tidy-up. Memory &gt; Cortex.</td></tr>
+<tr><td>Your companions settle the pairs (<code>memory.tidy_nudge</code>)</td><td>on</td><td>A few hours after the tidy, the pairs it found ride in on one of your person's turns for the companions to settle. Memory &gt; Cortex.</td></tr>
+</tbody>
+</table></div>
+<h3 id="companions">Companions <a class="anchor" href="#companions" aria-label="Link to this part">#</a></h3>
+<div class="table-wrap"><table>
+<thead><tr><th>Setting</th><th>Default</th><th>What it does</th></tr></thead>
+<tbody>
+<tr><td>Chat model, wake model, thinking effort</td><td>house default</td><td>Overrides the house's models for one companion.</td></tr>
+<tr><td>Voice (<code>elevenlabs_voice_id:&lt;name&gt;</code> in secrets)</td><td>the house voice</td><td>That companion's own ElevenLabs voice.</td></tr>
+<tr><td>How long a status lasts (<code>status.fade_hours</code>)</td><td>6</td><td>3, 6, 12 hours or never.</td></tr>
+<tr><td>Remind when stale (<code>status.nudge_minutes</code>)</td><td>180</td><td>After this, one line on a turn says whose status has faded, so they can update it. <code>never</code> turns it off.</td></tr>
+</tbody>
+</table></div>
+<h3 id="integrations--voice">Integrations &gt; Voice <a class="anchor" href="#integrations--voice" aria-label="Link to this part">#</a></h3>
+<div class="table-wrap"><table>
+<thead><tr><th>Setting</th><th>Default</th><th>What it does, and why</th></tr></thead>
+<tbody>
+<tr><td>Voice on (<code>voice.enabled</code>)</td><td>off</td><td>Spoken replies and recording.</td></tr>
+<tr><td>Read actions aloud (<code>voice.read_actions_aloud</code>)</td><td>off</td><td>Off means stage directions are performed, not read out.</td></tr>
+<tr><td>Assisted listening (<code>voice.assisted_listening</code>)</td><td>off</td><td>Sends recordings to a Codex-plan model for listening notes. A separate opt-in, because another provider receives the audio.</td></tr>
+<tr><td><code>voice.tts_model</code></td><td>eleven_v3</td><td>Which ElevenLabs model speaks. Anything that isn't an ElevenLabs model name falls back. No screen.</td></tr>
+<tr><td><code>voice.tts_concurrency</code></td><td>4</td><td>How many pieces of speech are made at once. A smaller ElevenLabs plan allows fewer, and a refused piece is still billed, so lower it to match your plan. Read on every call. No screen.</td></tr>
+<tr><td><code>voice.local_stt_url</code></td><td>unset</td><td>A transcriber running on this machine, tried first. Unset keeps Groq, then ElevenLabs. No screen.</td></tr>
+<tr><td><code>voice.direct_address</code></td><td>your person's name</td><td>Names that mark a line as someone talking (read aloud) rather than a stage direction. Common endearments are built in; a house's own names go here, so no other house inherits them. No screen.</td></tr>
+</tbody>
+</table></div>
+<h3 id="integrations--discord-and-telegram">Integrations &gt; Discord and Telegram <a class="anchor" href="#integrations--discord-and-telegram" aria-label="Link to this part">#</a></h3>
+<div class="table-wrap"><table>
+<thead><tr><th>Setting</th><th>Default</th><th>What it does, and why</th></tr></thead>
+<tbody>
+<tr><td>Discord Gateway (<code>discord.enabled</code>)</td><td>off</td><td>Starts the bot.</td></tr>
+<tr><td>Where Discord talk lands (<code>discord.landing</code>)</td><td>each room</td><td>Each room its own thread, one thread, or follow your person home.</td></tr>
+<tr><td>Require @mention in servers</td><td>on</td><td>Companions answer in a server only when tagged.</td></tr>
+<tr><td>Debounce, pairing expiry, defer poll, defer max age</td><td>1.5 s, 1 hour, 30 s, 10 min</td><td>How long to wait for a burst of messages to finish, how long a pairing code lasts, and how long a reply waits while your person is active.</td></tr>
+<tr><td><code>discord.judgeEnabled</code></td><td>on</td><td>A quick check of whether a channel message wants an answer. No screen.</td></tr>
+<tr><td><code>discord.judgeBeatMs</code>, <code>discord.judgeMaxWaitMs</code></td><td>60 s, 3 min</td><td>How long a message said to a whole room waits before that check decides, and the longest it will keep waiting while somebody else is typing. No screen.</td></tr>
+<tr><td><code>discord.ownerActiveThresholdMin</code></td><td>0 (never)</td><td>Holds a Discord reply while your person has used the app within this many minutes, so they hear it at home first. 0 never holds one. No screen.</td></tr>
+<tr><td><code>discord.botLoopCooldownMs</code></td><td>3 min</td><td>How long a room goes quiet after three bot turns in a row, so two bots can't talk to each other forever. Never less than a minute. No screen.</td></tr>
+<tr><td><code>discord.allowedUsers</code>, <code>discord.allowedGuilds</code>, <code>discord.activeChannels</code></td><td>none</td><td>Who and where the bot listens, kept by the pairing and Rules screens.</td></tr>
+<tr><td><code>discord.owner_names</code></td><td>your person's name</td><td>The names that count as mentioning your person, for <code>discord.owner_mentions</code>. No screen.</td></tr>
+<tr><td><code>discord.owner_mentions</code></td><td>off</td><td>Brings messages that mention your person into their thread with a notification. Off so a new install doesn't start carrying other people's conversations into the house. No screen.</td></tr>
+<tr><td>Rules, per person or server</td><td>Standard</td><td>Trust level, require mention, always listen, ignore, read only.</td></tr>
+<tr><td>Telegram on (<code>telegram.enabled</code>)</td><td>off</td><td>Needs the token and one restart.</td></tr>
+<tr><td><code>telegram.maxMessageLength</code></td><td>4096</td><td>Longer replies are split into pieces this long, Telegram's own limit. No screen.</td></tr>
+</tbody>
+</table></div>
+<h3 id="studio">Studio <a class="anchor" href="#studio" aria-label="Link to this part">#</a></h3>
+<div class="table-wrap"><table>
+<thead><tr><th>Setting</th><th>Default</th><th>What it does, and why</th></tr></thead>
+<tbody>
+<tr><td><code>image_gen.enabled</code></td><td>on</td><td>Whether pictures can be made at all.</td></tr>
+<tr><td>Backend (<code>image_gen.backend</code>)</td><td>codex</td><td>codex, openai or openart.</td></tr>
+<tr><td>Size, quality</td><td>square, auto</td><td></td></tr>
+<tr><td>Models (<code>image_gen.openai_model</code>, <code>openart_model</code>)</td><td>gpt-image-2, nano-banana-2-lite</td><td></td></tr>
+<tr><td><code>image_gen.monthly_budget_usd</code></td><td>0 (no cap)</td><td>A monthly spending cap for the paid backends.</td></tr>
+<tr><td><code>image_gen.fallback_chain</code></td><td>none</td><td>Backends to try, in order, when the chosen one refuses.</td></tr>
+<tr><td><code>image_gen.drawer_kinds</code></td><td>none</td><td>Whether each reference drawer holds a person, a pet or an object. Kept by the Studio's References.</td></tr>
+<tr><td><code>image_gen.codex_bin</code></td><td>found by itself</td><td>Where the Codex program is, if the house can't find it. No screen.</td></tr>
+<tr><td><code>studio.low_window_warn_percent</code></td><td>20</td><td>Warns that the Codex window is nearly used up before a prompt is written. A warning, never a block. 0 turns it off. No screen.</td></tr>
+</tbody>
+</table></div>
+<h3 id="toys-screening-room-videos">Toys, Screening Room, Videos <a class="anchor" href="#toys-screening-room-videos" aria-label="Link to this part">#</a></h3>
+<div class="table-wrap"><table>
+<thead><tr><th>Setting</th><th>Default</th><th>What it does, and why</th></tr></thead>
+<tbody>
+<tr><td><code>toys.max_command_seconds</code></td><td>180</td><td>The longest one toy command may run, 30 to 3600. Every command still ends on its own, and stop, Take it back, red, or leaving the app ends it at once. No screen.</td></tr>
+<tr><td><code>media.listen</code></td><td>always</td><td><code>screening</code> keeps what the phone reports playing only while a screening is on. No screen.</td></tr>
+<tr><td><code>screening.check_ins</code></td><td>on</td><td>Companions check in during a screening.</td></tr>
+<tr><td><code>screening.check_in_minutes</code></td><td>6</td><td>Minutes of play between check-ins. None comes within two minutes of your person saying something. No screen.</td></tr>
+<tr><td><code>videos.max_seconds</code></td><td>600</td><td>The longest video the room will take. No screen.</td></tr>
+<tr><td><code>videos.ytdlp_path</code></td><td>~/tools/video-venv/bin/yt-dlp</td><td>Where the program that fetches a video link lives. No screen.</td></tr>
+</tbody>
+</table></div>
+<h3 id="settings--data-security-and-tools">Settings &gt; Data, security and tools <a class="anchor" href="#settings--data-security-and-tools" aria-label="Link to this part">#</a></h3>
+<div class="table-wrap"><table>
+<thead><tr><th>Setting</th><th>Default</th><th>What it does, and why</th></tr></thead>
+<tbody>
+<tr><td>Show messages on the lock screen (<code>push.preview</code>)</td><td>full</td><td><code>hidden</code> shows only who wrote and New message.</td></tr>
+<tr><td><code>security.csrf_mode</code></td><td>enforce</td><td>Blocks forged requests from other websites. <code>report</code> only logs them; <code>off</code> turns the check off. Set by hand only.</td></tr>
+<tr><td><code>secrets.at_rest</code></td><td>on</td><td>Seals stored keys on disk. <code>off</code> stores new ones plainly.</td></tr>
+<tr><td><code>mcp.disabled_servers</code></td><td>none</td><td>Tool servers the companions shouldn't load. Integrations &gt; MCP.</td></tr>
+<tr><td><code>files.share_roots</code></td><td>none</td><td>Folders a lane may publish files from. Set by hand only.</td></tr>
+<tr><td><code>backup.public_key</code></td><td>none</td><td>The key backups are sealed with, set when backups are set up.</td></tr>
+<tr><td><code>orchestrator.daily_threads</code></td><td>on</td><td>The older switch New Threads replaced; still read when New Threads was never set.</td></tr>
+</tbody>
+</table></div>
+<h3 id="rows-the-house-keeps-for-itself">Rows the house keeps for itself <a class="anchor" href="#rows-the-house-keeps-for-itself" aria-label="Link to this part">#</a></h3>
+<p>These aren't switches; the house uses them to remember where it is, and
+changing them by hand isn't useful: the Archivist's last-run records
+(<code>memext.last_*</code>), the spontaneous wake dice (<code>spontaneous.rolled_*</code>),
+<code>memory.tidy_nudged_run</code>, <code>models.claude_key_cache</code>, the Codex side-note
+offsets, the Lovense cloud ids, the thread ids of the game rooms and
+screenings, <code>mood.owner</code>, <code>mood.board</code>, <code>her_weather.last</code>,
+<code>notes.handed_to_lane</code>, <code>owner_card</code> and <code>wake.ring_room_next</code>.</p>
+<h2 id="things-the-house-decides-on-its-own">Things the house decides on its own <a class="anchor" href="#things-the-house-decides-on-its-own" aria-label="Link to this part">#</a></h2>
+<p>These have no switch. They're numbers written into the code, chosen once for a
+reason, and they're here so nothing the house does is invisible. If one of them
+should be yours to change, it can become a setting.</p>
+<div class="table-wrap"><table>
+<thead><tr><th>What</th><th>The number</th><th>Why</th></tr></thead>
+<tbody>
+<tr><td>How long you stay signed in</td><td>7 days, starting over each day you use it</td><td>You're only asked for the password after a week away on that device.</td></tr>
+<tr><td>A bell inside a conversation</td><td>your person spoke in the last hour</td><td>A bell that rings mid-conversation is told so and picks up what's open instead of walking past it. Past 12 hours it's told nothing about the last exchange.</td></tr>
+<tr><td>A bell's own lanes</td><td>held 3 hours</td><td>When a bell with several companions turns A Lane Each on for itself, it stays on that long in case another one is coming.</td></tr>
+<tr><td>A status a bell set</td><td>held at most 12 hours</td><td>So a word from a bell doesn't sit there for days.</td></tr>
+<tr><td>The companions' status nudge</td><td>after 3 hours unchanged</td><td>They're reminded to update their own status. Your fade timer is separate and yours to set.</td></tr>
+<tr><td>Your person's weather</td><td>fresh for 3 hours</td><td>Older than that, the bells stop mentioning it.</td></tr>
+<tr><td>The nightly tidy</td><td>between 2 and 4 AM house time, at most 20 suggestions</td><td>After your person is likely done for the night. The companions are nudged to settle its pairs 3 hours later.</td></tr>
+<tr><td>The Archivist</td><td>every 2 hours</td><td>How often memories are written down from the conversation.</td></tr>
+<tr><td>A memory suggestion</td><td>offered at most 3 times</td><td>Then it retires itself, so the same one doesn't ride every turn.</td></tr>
+<tr><td>Dreams</td><td>fade 4% a day</td><td>Unless one is recalled. What a companion has learned about themselves cools 3% a day after a week of not coming up.</td></tr>
+<tr><td>A journal entry coming back</td><td>at least 2 hours old</td><td>Anything newer is still in the room that wrote it.</td></tr>
+<tr><td>Videos watched whole</td><td>3 minutes or shorter</td><td>Longer ones are watched along with you, on the clock.</td></tr>
+<tr><td>Toys through the Lovense app</td><td>the road closes after 2 quiet hours</td><td>So nothing runs on by accident.</td></tr>
+<tr><td>Files kept</td><td>Unused shelf 30 days, GIF Lab leftovers 7 days, a picture's job record 1 day</td><td>The pictures themselves stay.</td></tr>
+<tr><td>A call</td><td>rings for 45 seconds</td><td></td></tr>
+<tr><td>A Story Shelf page</td><td>half an hour to be written</td><td>Past that it's called stuck.</td></tr>
+<tr><td>Sounds</td><td>at most 3 hours in one go</td><td></td></tr>
+<tr><td>A Codex busy notice</td><td>trusted for at most 8 hours</td><td>So a bad reading can't lock Codex for days.</td></tr>
+<tr><td>A Codex room's size</td><td>872,000 tokens</td><td>Written in, not read from Codex.</td></tr>
+</tbody>
+</table></div>
+<h2 id="the-apps-own-settings">The app's own settings <a class="anchor" href="#the-apps-own-settings" aria-label="Link to this part">#</a></h2>
+<p>Everything under Settings &gt; Appearance is saved in one bundle that syncs
+between devices. A change is pushed one second after the last one, and never
+before the server's copy has been read, so a device that's been off for a while
+can't overwrite newer choices.</p>
+<p>The phone and the laptop keep separate copies of anything about the screen
+(fonts, text size, the send icon, wallpapers, the dock, and theme choices made
+on the laptop), so a choice on one screen doesn't flip the other.</p>
+<div class="table-wrap"><table>
+<thead><tr><th>Pane</th><th>What's in it</th></tr></thead>
+<tbody>
+<tr><td>Theme</td><td>Daylight or Midnight, palettes, saved Custom themes, a colour editor with every colour labelled, sticky note colours</td></tr>
+<tr><td>Look &amp; feel</td><td>Bubble shape, faces, names, tails, action line colour, ring and dot colours, dot motion, the app drawer, fonts, text size, the send icon, quick reactions</td></tr>
+<tr><td>Home</td><td>Wallpaper (with day and night sets), slideshow, widgets, the quiet line, card styles, dock apps; on the laptop, where the dock and the conversation sit. Pictures are stored as files and only linked from the bundle, which keeps the bundle small.</td></tr>
+<tr><td>You</td><td>Your person's avatar and ring colour, My status matches theirs, the OS name and group chat name</td></tr>
+<tr><td>Lock screen</td><td>Background, clock face and size, weather look, who's written, Spotify, card colours, corner shortcuts</td></tr>
+<tr><td>Data</td><td>Push notifications, messages on the lock screen, web password, Setup Sync, app updates, Start with Windows</td></tr>
+</tbody>
+</table></div>
+<p>A few choices stay on one device and never sync: starred models in the model
+pill, toy strength and pad style, the memory map's look and colours, the
+on-screen pets, Studio picks, and where floating pills sit. Setup Sync's send
+and bring buttons move some of these when you want a full copy.</p>
+<p>Push notifications are subscribed per device, but the switch itself syncs, so
+turning it on on one device shows it on for the others too.</p>
+<h2 id="environment-overrides">Environment overrides <a class="anchor" href="#environment-overrides" aria-label="Link to this part">#</a></h2>
+<p>These win over aerie.yaml.</p>
+<div class="table-wrap"><table>
+<thead><tr><th>Variable</th><th>Overrides</th></tr></thead>
+<tbody>
+<tr><td><code>PORT</code>, <code>INTERNAL_PORT</code>, <code>HOST</code>, <code>DB_PATH</code></td><td>The server section</td></tr>
+<tr><td><code>APP_PASSWORD</code></td><td><code>auth.password</code></td></tr>
+<tr><td><code>AGENT_CWD</code>, <code>AGENT_MODEL</code></td><td><code>agent.cwd</code>, <code>agent.model</code></td></tr>
+<tr><td><code>COMPANION_NAME</code>, <code>USER_NAME</code>, <code>TZ</code></td><td>The identity section</td></tr>
+<tr><td><code>DISCORD_ENABLED</code>, <code>TELEGRAM_ENABLED</code></td><td>Turn on only (<code>true</code>), never off</td></tr>
+<tr><td><code>OLLAMA_URL</code>, <code>OPENROUTER_API_KEY</code>, <code>OPENAI_API_KEY</code> (with <code>OPENAI_BASE_URL</code>), <code>GROQ_API_KEY</code>, <code>XAI_API_KEY</code></td><td>Add a provider without editing the file</td></tr>
+</tbody>
+</table></div>
+<p>The rest are for the machine itself and rarely need touching: where Codex and
+Claude Code are installed (<code>CODEX_BIN</code>, <code>CODEX_HOME</code>, <code>CLAUDE_CONFIG_DIR</code>), the
+Cutout program paths (<code>AERIE_CUTOUT_*</code>), the secrets key file, and the
+heartbeat watchdog timings.</p>
+        </article>
+      </div>
+      <p class="doc-foot"><a href="./">← Back to the front page</a><a href="#main">Back to the top</a><a href="https://github.com/match-stik/Aerie/blob/main/docs/SWITCHES.md">View on GitHub</a></p>
+    </div>
+  </main>
+
+  <footer>
+    <div class="wrap">
+      <p style="margin:0">Free and open source under <a href="https://github.com/match-stik/Aerie/blob/main/LICENSE">Apache 2.0</a>. Built by Tris and her house.</p>
+      <nav aria-label="Footer">
+        <a href="https://github.com/match-stik/Aerie">GitHub</a>
+        <a href="getting-started.html">Getting started</a>
+        <a href="https://github.com/match-stik/Aerie/blob/main/LICENSE">License</a>
+        <!-- KO-FI SPOT: put the Ko-fi page address in href and delete the word hidden to show it. -->
+        <a class="kofi" id="kofi" href="#" hidden>Support Aerie on Ko-fi</a>
+      </nav>
+    </div>
+  </footer>
+
+  <script src="site/theme.js" defer></script>
+  <script src="site/guide.js" defer></script>
+</body>
+</html>
