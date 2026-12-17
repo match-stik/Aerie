@@ -1593,7 +1593,8 @@ export class InteractiveCliRuntime implements AgentRuntime {
               (pendingTools[tool] ||= []).push(id);
             }
             openTools.add(id);
-            yield { type: 'tool_start', toolUseId: id, toolName: tool, input: detail ? { detail } : {} };
+            const full = typeof ev.full === 'string' && ev.full ? ev.full : '';
+            yield { type: 'tool_start', toolUseId: id, toolName: tool, input: { ...(detail ? { detail } : {}), ...(full ? { full } : {}) } };
           } else if (ev.phase === 'post') {
             sawActivity = true;
             const id = typeof ev.id === 'string' && ev.id ? ev.id : pendingTools[tool]?.shift();

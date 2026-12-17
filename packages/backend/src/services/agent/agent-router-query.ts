@@ -536,7 +536,9 @@ export async function processViaRouter(
             textOffset: fullResponse.length,
             toolId: event.toolUseId,
             toolName: event.toolName,
-            input: JSON.stringify(event.input),
+            // The chip's own fields only; a lane's whole-call text (`full`) is
+            // for the bell check below, not for the message's saved tool list.
+            input: JSON.stringify((({ full: _full, ...rest }) => rest)((event.input ?? {}) as Record<string, unknown>)),
           });
           // Live tool chip in the UI while the turn is still streaming —
           // mirrors the SDK lane's hook broadcasts.
@@ -547,7 +549,8 @@ export async function processViaRouter(
             : typeof inp?.file_path === 'string' ? inp.file_path
             : JSON.stringify(inp ?? {}).slice(0, 160);
           // A bell that named its needs reads these back (bell-needs.ts).
-          recordTurnTool(threadId, event.toolName, typeof inp?.detail === 'string' || typeof inp?.command === 'string' ? summary : JSON.stringify(inp ?? {}));
+          // A heartbeat lane hands the whole call as `full`; the chip keeps the short line.
+          recordTurnTool(threadId, event.toolName, typeof inp?.full === 'string' ? inp.full : typeof inp?.detail === 'string' || typeof inp?.command === 'string' ? summary : JSON.stringify(inp ?? {}));
           registry.broadcast({
             type: 'tool_use',
             toolId: event.toolUseId,

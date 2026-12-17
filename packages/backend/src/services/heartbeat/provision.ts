@@ -405,6 +405,14 @@ try {
       };
   if (PHASE === 'pre') {
     line.detail = COMPACT ? "squashing this room's memory to make space" : summarize(line.tool, hook.tool_input);
+    // The whole call, for a bell that named what it needs (bell-needs.ts):
+    // the chip's short line is a description or the first 160 characters, and
+    // a call to the Studio that came after a cd and an outbox line was cut off
+    // before its address, so every spontaneous bell read as not having painted
+    // (hers, Dec 17 2026, a screenshot of the warning under the picture).
+    if (!COMPACT && hook.tool_input && typeof hook.tool_input === 'object') {
+      try { line.full = JSON.stringify(hook.tool_input).slice(0, 4000); } catch {}
+    }
   }
   fs.appendFileSync(OUT, JSON.stringify(line) + '\\n', 'utf8');
 } catch {}
