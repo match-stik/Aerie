@@ -739,7 +739,9 @@ function PackItemCard({
         <img
           src={item.url}
           alt={item.name}
-          className="h-full w-full object-contain"
+          // Absolute, so a tall picture fits inside the square instead of
+          // stretching it taller and spilling over its name.
+          className="absolute inset-0 h-full w-full object-contain"
           onLoad={(e) => {
             const im = e.currentTarget;
             if (Math.max(im.naturalWidth, im.naturalHeight) <= 64) im.style.imageRendering = 'pixelated';
