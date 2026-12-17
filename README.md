@@ -49,11 +49,13 @@ Neither needs an API key. The setup wizard asks which one you're using. That's a
 git clone https://github.com/match-stik/Aerie.git aerie
 cd aerie
 npm install
-node scripts/setup.mjs    # asks a few questions and writes your settings
-npm run vendor            # fetches three small viewer files the Artifacts and Story Shelf need
+node scripts/setup.mjs
+npm run vendor
 npm run build
 npm start
 ```
+
+The setup line asks a few questions and writes your settings, and `npm run vendor` fetches three small files the Artifacts viewer and the Story Shelf need.
 
 Open `http://localhost:3002` and start talking.
 
