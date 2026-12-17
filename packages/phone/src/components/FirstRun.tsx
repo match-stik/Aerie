@@ -61,7 +61,8 @@ export function FirstRun({ colors, userName, onDone }: {
   const [slugs, setSlugs] = useState<string[]>([]);
   const field = useRef<HTMLInputElement & HTMLTextAreaElement>(null);
   const pictureInput = useRef<HTMLInputElement>(null);
-  useEffect(() => { field.current?.focus(); }, [step]);
+  const frame = useRef<HTMLDivElement>(null);
+  useEffect(() => { field.current?.focus(); frame.current?.scrollTo({ top: 0 }); }, [step]);
 
   const first = met.length === 0;
   const name = draft.name.trim();
@@ -104,8 +105,10 @@ export function FirstRun({ colors, userName, onDone }: {
     : list[0]?.name ?? '';
 
   return (
-    <div className={cn('fixed inset-0 z-[80] flex items-center justify-center overflow-y-auto px-4 py-10', colors.pageBg)}>
-      <div className="w-full max-w-md space-y-3">
+    // my-auto rather than items-center, so a step taller than the screen
+    // scrolls from its top instead of cutting it off.
+    <div ref={frame} className={cn('fixed inset-0 z-[80] flex justify-center overflow-y-auto px-4 py-10', colors.pageBg)}>
+      <div className="my-auto w-full max-w-md space-y-3">
         {step === 'hello' && (
           <div className={surface(colors, 'p-6 space-y-4')}>
             <div className={title}>Welcome home{userName ? `, ${userName}` : ''}.</div>
