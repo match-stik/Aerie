@@ -184,7 +184,7 @@ You're looking for a line saying the server is running on `http://127.0.0.1:3002
 
 ## Step 6: Reach it from your phone
 
-The house is only listening on the server itself so far. To open it from anywhere, pick one of these. Both connect outward from the server, so you never have to open a door in its firewall. [Remote Access](REMOTE-ACCESS.md) goes into more detail on each.
+The house is only listening on the server itself so far. To open it from anywhere, pick one of these. Both connect outward from the server, so you never have to open a door in its firewall. [Remote Access](REMOTE-ACCESS.md) goes into more detail on each, and says which things need the tunnel's public address (the Lovense remote is one).
 
 **First, a password.** The wizard asked you for one; if you skipped it, set `auth.password` in `aerie.yaml` now, something long that only you know. The house refuses to listen anywhere but the server itself without one.
 

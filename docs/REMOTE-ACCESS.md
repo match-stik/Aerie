@@ -134,6 +134,22 @@ sudo cloudflared service install
 
 Your companion is now at `https://companion.yourdomain.com`.
 
+## Which one do you need?
+
+Tailscale alone is enough for most houses. It needs no domain, so there is nothing to buy or renew. A few things do need an address the open internet can see, and only a tunnel (or something like it) gives you that:
+
+- **The Lovense remote.** The Lovense app reports back to the house through the Callback URL in your Lovense developer dashboard ([LOVENSE.md](LOVENSE.md)), and Lovense's servers can't reach inside your Tailscale.
+- **Any outside service that has to call the house**, rather than the house calling it. A privacy page some developer sign-ups ask for is the same: it has to be a public page, though it can live anywhere, GitHub Pages included.
+- **Devices that aren't on your Tailscale**, like a friend's phone or a work computer you can't install it on.
+
+Everything else works the same on either road.
+
+**If Tailscale drops on your phone,** the app can't reach the house until it's back on. On Android you can stop that happening: in your phone's VPN settings, set Tailscale as the always-on VPN and it reconnects by itself.
+
+**Your bells don't need either road.** They run on the house's own computer and ring whether your phone is connected or not, and the notification reaches your phone through Google's or the browser's push service, not through Tailscale or the tunnel. You only need a road to open the app and read what they said.
+
+**The Android app** is built around one address ([ANDROID-APP.md](ANDROID-APP.md)). Build it with your tunnel address, or with your Tailscale `.ts.net` address if that's the only road you have. Switching later means building it again with the new address.
+
 ## On your phone's home screen
 
 Once the house has an HTTPS address (Tailscale's serve address or a tunnel), you can put it on your phone's home screen like an app. In Safari on an iPhone, tap Share, then Add to Home Screen. In Chrome on Android, open the menu and tap Install app.
