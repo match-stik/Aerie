@@ -8,6 +8,7 @@ import { getAerieConfig } from '../../config.js';
 import { getDb } from './state.js';
 import { getConfig, getConfigBool, setConfig } from './config.js';
 import { todayLocal, offsetMinutes as getOffsetMinutes } from '../time.js';
+import { assignCompanionToThread, listCompanions } from './companions.js';
 
 export function createThread(params: {
   id: string;
@@ -30,7 +31,16 @@ export function createThread(params: {
     params.createdAt
   );
 
+  // A day's thread holds everyone who lives in the house, the way the first
+  // room does (below). Without them it answered as the bare CLAUDE.md, so the
+  // companions the setup wizard made never spoke in a daily thread (Dec 17 2026).
+  if (params.type === 'daily') joinHouseCompanions(params.id);
   return getThread(params.id)!;
+}
+
+/** Everyone registered in the house joins a thread as a participant. */
+export function joinHouseCompanions(threadId: string): void {
+  for (const companion of listCompanions()) assignCompanionToThread(threadId, companion.id, 'participant', true);
 }
 
 export function getThread(id: string): Thread | null {
@@ -149,6 +159,7 @@ export function getOpeningThread(now = new Date()): Thread | null {
     createdAt,
     sessionType: 'v2',
   });
+  joinHouseCompanions(home.id);
   if (!getConfig('orchestrator.wake_thread_id')) setConfig('orchestrator.wake_thread_id', home.id);
   return home;
 }

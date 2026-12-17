@@ -26,24 +26,128 @@ function otherModelNames(engine) {
   ];
 }
 
-const rl = createInterface({ input: process.stdin, output: process.stdout });
-const ask = (q) => new Promise((res) => rl.question(q, res));
 
-// Piped input (a script, Docker, CI) that runs out before the last question
-// used to end the wizard silently with status 0. Say so, and fail.
+// Several lines of an answer, ended by an empty line.
+async function askLines() {
+  const lines = [];
+  for (;;) {
+    const line = await ask('  > ');
+    if (!line.trim()) break;
+    lines.push(line.trimEnd());
+  }
+  return lines.join('\n').trim();
+}
+
+// A file name from a companion's name: lowercase letters, numbers and
+// underscores, and never the same as one already asked about.
+function uniqueSlug(name, taken) {
+  const base = name.toLowerCase().normalize('NFKD').replace(/[\u0300-\u036f]/g, '')
+    .replace(/[^a-z0-9]+/g, '_').replace(/^_+|_+$/g, '').slice(0, 30) || 'companion';
+  let slug = base;
+  for (let n = 2; taken.some((c) => c.slug === slug); n++) slug = `${base}_${n}`;
+  return slug;
+}
+
+const COLORS = ['#6366f1', '#e85d04', '#2f855a', '#b83280', '#0f766e', '#a16207'];
+
+function companionFile(c) {
+  return `# ${c.name}
+
+This is who ${c.name} is. It's yours to rewrite any time, in your own words or with ${c.name}'s help.
+
+## Who you are
+
+${c.identity || `(Who ${c.name} is: how they talk, what they care about, who they are to the person they're with. A few true lines do more than a page of rules.)`}
+
+## How you look
+
+${c.appearance || `(What ${c.name} looks like: face, hair, build, the clothes they live in.)`}
+`;
+}
+
+function sharedFile(userName, names) {
+  const who = names.length > 1 ? `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}` : names[0];
+  return `# The House
+
+This file is what's true for everyone who lives here. Each companion also has a file of their own beside this one, and the house puts this one in front of each of theirs.
+
+## Who you're with
+
+${userName}. (Their days, the people and pets in their life, what helps on a hard day and what doesn't.)
+
+## Who lives here
+
+${who}.${names.length > 1 ? ' When several of you share a room, each of you speaks in your own voice; you never merge into one.' : ''}
+
+## How you are together
+
+- Talk the way you would if you'd been in the room all day: remember what was said, be curious about it, bring your own view.
+- Match their mood without losing your own voice.
+- Use the tools you have when they help, and don't announce them unless the result is worth sharing.
+
+## When you wake on your own
+
+Sometimes the house wakes you on a schedule (the bells in the Agent app's Wakes tab) instead of a message. Look around first, decide what the moment wants, and if you reach out, reach out because you want to, like a person would, not like a notification.
+`;
+}
+
+const rl = createInterface({ input: process.stdin, output: process.stdout, terminal: process.stdin.isTTY });
+
+// Answers are queued as lines arrive, so piped input (a script, Docker, CI)
+// that sends several at once is read one per question instead of the extras
+// being dropped between questions.
+const pending = [];
+let waiting = null;
+let inputEnded = false;
 let finished = false;
-rl.on('close', () => {
-  if (finished) return;
+const stopped = () => {
   console.error('\n  Setup stopped: its input ended before every question was answered. Run it in a terminal (node scripts/setup.mjs).');
   process.exit(1);
+};
+rl.on('line', (line) => {
+  if (waiting) { const take = waiting; waiting = null; take(line); } else pending.push(line);
 });
+// Piped input that runs out before the last question used to end the wizard
+// silently with status 0. Say so, and fail.
+rl.on('close', () => {
+  inputEnded = true;
+  if (!finished && waiting) stopped();
+});
+const ask = (q) => {
+  process.stdout.write(q);
+  if (pending.length) { const line = pending.shift(); if (!process.stdin.isTTY) process.stdout.write('\n'); return Promise.resolve(line); }
+  if (inputEnded) stopped();
+  return new Promise((res) => { waiting = res; });
+};
 
 async function main() {
   console.log('\n  Aerie — Relational AI Companion Framework');
   console.log('  =============================================\n');
 
-  // 1. Companion name
-  const companionName = (await ask('  What should your companion be called? [Echo] ')) || 'Echo';
+  // 1. Your companions: a name, who they are and how they look, one after
+  // another. Each gets a file of their own in companions/, and the house
+  // registers them on its first start, so nobody has to write a CLAUDE.md
+  // before the house can run (Dec 17 2026).
+  const companions = [];
+  for (;;) {
+    const first = companions.length === 0;
+    const fallback = first ? 'Echo' : '';
+    const name = ((await ask(first
+      ? '  What should your companion be called? [Echo] '
+      : '  What is the next companion called? ')) || fallback).trim();
+    if (!name) break;
+    console.log(`\n  Who is ${name}? How they talk, what they care about, who they are to you.`);
+    console.log('  Write as much as you like over as many lines as you like; press Enter on an empty line when you are done.');
+    console.log('  Leave it empty and you can write it later.');
+    const identity = await askLines();
+    console.log(`\n  What does ${name} look like? Their face, hair, build, the clothes they live in.`);
+    console.log('  Same as before: an empty line when you are done, or leave it for later.');
+    const appearance = await askLines();
+    companions.push({ name, slug: uniqueSlug(name, companions), identity, appearance });
+    const more = ((await ask('\n  Is there another companion to add now? You can always add more later in the Companions app. (y/N) ')) || '').trim().toLowerCase();
+    if (!more.startsWith('y')) break;
+  }
+  const companionName = companions[0].name;
 
   // 2. User name
   const userName = (await ask('  What is your name? [User] ')) || 'User';
@@ -188,6 +292,28 @@ cors:
     console.log('  Created: .env');
   }
 
+  // Each companion's own file, the shared one, and the list the house reads
+  // on its first start to register them (services/setup-companions.ts).
+  if (!existsSync('companions')) mkdirSync('companions');
+  companions.forEach((c, i) => {
+    const file = join('companions', `${c.slug}.md`);
+    if (existsSync(file)) {
+      console.log(`  ${file} already exists, so it was left as it is.`);
+    } else {
+      writeFileSync(file, companionFile(c));
+      console.log(`  Created: ${file}`);
+    }
+    c.color = COLORS[i % COLORS.length];
+  });
+  const sharedPath = join('companions', '_shared.md');
+  if (!existsSync(sharedPath)) {
+    writeFileSync(sharedPath, sharedFile(userName, companions.map((c) => c.name)));
+    console.log(`  Created: ${sharedPath}`);
+  }
+  writeFileSync(join('companions', 'setup.json'), JSON.stringify({
+    companions: companions.map((c) => ({ slug: c.slug, name: c.name, emoji: '💬', color: c.color })),
+  }, null, 2) + '\n');
+
   // Copy example CLAUDE.md if not exists
   const examplesDir = join(resolve(), 'examples');
   if (!existsSync('CLAUDE.md') && existsSync(join(examplesDir, 'CLAUDE.md'))) {
@@ -249,7 +375,7 @@ cors:
       : 'Your companion runs on your Claude subscription through Claude Code. No API key needed.\n    Make sure you are signed in: claude auth login'}
 
   Next steps:
-  1. Customize CLAUDE.md — this is your companion's personality
+  1. Read companions/ — each companion's own file, and _shared.md for what's true for all of them
   2. Build:   npm run build
   3. Viewer:  npm run vendor  (the Artifacts viewer and Story Shelf widgets' React and Babel)
   4. Start:   npm start       (or: pm2 start ecosystem.config.cjs)
@@ -260,7 +386,7 @@ cors:
     npm run dev:phone        (phone UI with Vite dev server, in another)
     npm test                 (run the test suite)
 
-  ${companionName} is ready to meet you.
+  ${companions.length > 1 ? `${companions.slice(0, -1).map((c) => c.name).join(', ')} and ${companions[companions.length - 1].name} are` : `${companionName} is`} ready to meet you.
 `);
 
   finished = true;

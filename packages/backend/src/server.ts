@@ -8,7 +8,7 @@ import { createServer } from 'http';
 import { join, dirname } from 'path';
 import { fileURLToPath } from 'url';
 import { chmodSync, existsSync, mkdirSync } from 'fs';
-import { loadConfig, updateConfigValue, getAerieConfig } from './config.js';
+import { loadConfig, updateConfigValue, getAerieConfig, PROJECT_ROOT } from './config.js';
 import { initDb, deleteExpiredSessions, getAllConfig } from './services/db.js';
 import { loadVectorCache } from './services/vector-cache.js';
 import { startCortexMemoryIndex } from './services/cortex-memory-index.js';
@@ -406,6 +406,8 @@ import handoffRoutes from './routes/handoff.js';
 import { initMemoryBlocks, seedDefaultBlocks, ensureCompanionBlocks } from './services/memory-blocks.js';
 import { startMemoryExtraction, stopMemoryExtraction } from './services/memory-extraction.js';
 import { listCompanions } from './services/db/companions.js';
+import { seedSetupCompanions } from './services/setup-companions.js';
+import { resolve as resolvePath } from 'node:path';
 import { initHandoff } from './services/handoff.js';
 import { initMemoryProposals } from './services/memory-proposals.js';
 import { shutdownAllHeartbeats, onLeftoverSideNotes } from './services/heartbeat/supervisor.js';
@@ -419,6 +421,14 @@ app.use('/api/mood', moodRoutes);
 initMemoryBlocks();
 initMemoryProposals();
 initHandoff();
+// The companions the setup wizard asked about, registered on the first start
+// (services/setup-companions.ts), before their memory blocks are made.
+try {
+  const added = seedSetupCompanions(resolvePath(PROJECT_ROOT, 'companions'), config.agent.mcp_json_path);
+  if (added.length) console.log(`[Setup] Registered the wizard's companions: ${added.join(', ')}`);
+} catch (err) {
+  console.warn('[Setup] Registering the wizard\'s companions failed:', err instanceof Error ? err.message : err);
+}
 try {
   const memoryCompanions = listCompanions().map(c => ({ slug: c.slug, display_name: c.display_name }));
   seedDefaultBlocks(config.identity.user_name, memoryCompanions);

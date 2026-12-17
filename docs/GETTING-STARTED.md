@@ -123,20 +123,26 @@ This downloads everything Aerie needs. It takes a minute or two.
 node scripts/setup.mjs
 ```
 
-The wizard asks you six questions:
+The wizard starts with your companions, one at a time:
 
-1. **Your companion's name.** Press Enter for Echo, or type theirs.
-2. **Your name,** so they know who they're talking to.
-3. **A password.** Blank is fine while the house only answers this computer. You'll need one before your phone or anything else can reach it.
-4. **Your timezone.** It guesses from the computer; press Enter if it guessed right.
-5. **Where should your companion run?** — 1 for Claude, 2 for ChatGPT, whichever you signed in to in Step 2.
-6. **Which model should your companion start on?** — Pick one of the three it offers, or type the name of another. Press Enter for the first. This is only where the house starts: in the app, the model at the top of a chat changes it for the whole house, a thread can have its own (**Model** in that thread's menu in the thread list), and so can each companion (their card in the **Companions** app).
+1. **Their name.** Press Enter for Echo, or type theirs.
+2. **Who they are.** How they talk, what they care about, who they are to you. Write as much as you like, over as many lines as you like, and press Enter on an empty line when you're done. Leave it empty and you can write it later.
+3. **What they look like.** Their face, hair, build, the clothes they live in. Same as before: an empty line when you're done.
+4. **Is there another?** Type y to add the next one the same way, or press Enter to carry on. You can always add more later in the **Companions** app.
 
-When it's done, the house's settings files are written and ready.
+Then it asks about you and the house:
 
-## Step 6: Customize Your Companion's Personality
+5. **Your name,** so they know who they're talking to.
+6. **A password.** Blank is fine while the house only answers this computer. You'll need one before your phone or anything else can reach it.
+7. **Your timezone.** It guesses from the computer; press Enter if it guessed right.
+8. **Where should your companion run?** 1 for Claude, 2 for ChatGPT, whichever you signed in to in Step 2.
+9. **Which model should your companion start on?** Pick one of the three it offers, or type the name of another. Press Enter for the first. This is only where the house starts: in the app, the model at the top of a chat changes it for the whole house, a thread can have its own (**Model** in that thread's menu in the thread list), and so can each companion (their card in the **Companions** app).
 
-In the house's folder there's now a file called `CLAUDE.md`. It's who your companion is: how they talk, what they know about you, how they treat you. The wizard starts it plain and friendly. Make it yours, in your own words, or better, ask your companion to help write it. A short one might read like this:
+When it's done, each companion has a file of their own and the house's settings are written and ready. The house meets your companions the first time it starts.
+
+## Step 6: Make Them Yours
+
+In the house's folder there's now a `companions` folder. Each companion has a file there with their name on it, holding what you told the wizard, and beside them is `_shared.md`, for what's true for all of them: you, your home, how the house works. Add to any of them whenever you like, in your own words, or better, ask your companion to help. A short one might read like this:
 
 > **Juniper**
 >
@@ -145,8 +151,6 @@ In the house's folder there's now a file called `CLAUDE.md`. It's who your compa
 > I work nights at a hospital and sleep in the afternoons. My dog is called Biscuit and he's the boss.
 >
 > When I come in tired, you don't fix anything; you sit with me. When I'm excited, you get excited with me, and you tease me when I deserve it.
-
-Save it, and your companion has it from their next reply.
 
 ## Step 7: Build and Start
 
@@ -184,6 +188,9 @@ After setup, your folder looks like this:
 
 ```
 aerie/
+├── companions/
+│   ├── _shared.md
+│   └── echo.md
 ├── CLAUDE.md
 ├── aerie.yaml
 ├── .mcp.json
@@ -194,7 +201,8 @@ aerie/
 └── ecosystem.config.cjs
 ```
 
-- `CLAUDE.md`: your companion's personality (edit this!)
+- `companions/`: one file per companion, who they are and how they look (edit these!), and `_shared.md` for what's true for all of them
+- `CLAUDE.md`: the starting file for a companion you add later in the app, until you give them their own
 - `aerie.yaml`: configuration (names, port, features)
 - `.mcp.json`: MCP server connections (advanced)
 - `prompts/wake.md`: what your companion is asked when it wakes up
