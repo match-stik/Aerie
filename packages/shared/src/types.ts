@@ -111,6 +111,10 @@ export interface OrchestratorTaskStatus {
   custom?: boolean;
   /** Words the bell's tool calls must match for its run to count (bell-needs.ts). */
   needs?: string[];
+  /** A bell that repeats through a stretch of time (bell-series.ts); absent for one that rings once. */
+  series?: { start: string; end: string; every: number; days: number[]; rotate: boolean };
+  /** The series in words: 'every 20 min, 5:45 PM to 10:05 PM, 14 rings'. */
+  seriesText?: string;
 }
 
 export interface SystemStatus {

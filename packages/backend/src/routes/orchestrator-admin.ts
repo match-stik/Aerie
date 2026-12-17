@@ -2,6 +2,7 @@
 // Orchestrator admin routes — toggle, status, tasks, failsafe, triggers
 // Also includes telegram/voice toggle since they're service toggles in the same UI section.
 
+import type { BellSeries } from '../services/bell-series.js';
 import { Router } from 'express';
 import { randomUUID } from 'node:crypto';
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
@@ -139,7 +140,16 @@ router.patch('/orchestrator/tasks/:wakeType', async (req, res) => {
     }
 
     const { wakeType } = req.params;
-    const { enabled, cronExpr, companion, label, statusWord, statusHoldMinutes, needs } = req.body;
+    const { enabled, cronExpr, companion, label, statusWord, statusHoldMinutes, needs, series } = req.body;
+
+    // A repeating bell's stretch, spacing, days and turn-taking (bell-series.ts).
+    if (series !== undefined) {
+      const result = orchestrator.setTaskSeries(wakeType, series as BellSeries);
+      if (!result.ok) {
+        res.status(400).json({ error: result.error });
+        return;
+      }
+    }
 
     // null (or '') hands the bell back to the house — shared, thread default
     // decides. A slug hands it to one companion, who then rings in their own lane.
@@ -263,9 +273,12 @@ router.post('/orchestrator/tasks', async (req, res) => {
       label?: string;
       companion?: string | null;
       prompt?: string;
+      series?: BellSeries | null;
     };
     const wakeType = (body.wakeType || '').trim();
-    const cronExpr = (body.cronExpr || '').trim();
+    const series = body.series ?? null;
+    // A repeating bell carries its own times; the cron is the house's minute check.
+    const cronExpr = series ? '* * * * *' : (body.cronExpr || '').trim();
     const prompt = (body.prompt || '').trim();
 
     if (!wakeType || !cronExpr) {
@@ -284,6 +297,7 @@ router.post('/orchestrator/tasks', async (req, res) => {
       cronExpr,
       label: body.label,
       companion: body.companion ?? null,
+      series,
     });
     if (!result.ok) {
       // The prompt section is left in place deliberately: the user wrote it, and it

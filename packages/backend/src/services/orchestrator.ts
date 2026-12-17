@@ -58,6 +58,8 @@ import type { WakePromptEntry, WakePromptReport } from './orchestrator-wakes.js'
 import { clampDiceGap, fittedDiceGap, spreadDiceMinutes, DICE_GAP_DEFAULT_MIN, DICE_GAP_CONFIG_KEY } from './dice-spacing.js';
 import { parseBellNeeds, unmetBellNeeds, bellNeedsNotice } from './bell-needs.js';
 import { beginTurnTools, takeTurnTools } from './turn-tools.js';
+import { parseBellSeries, seriesProblem, seriesRingAt, fillSeriesPrompt, rotateOwners, describeSeries, seriesTimes } from './bell-series.js';
+import type { BellSeries, SeriesRing } from './bell-series.js';
 
 /** A weather line with the spacing a wake prompt wants, or nothing. */
 function weatherLine(line: string): string {
@@ -142,6 +144,8 @@ export class Orchestrator {
   private failsafeEmergency = DEFAULT_FAILSAFE_EMERGENCY;
   private lastUserPresenceState: 'active' | 'idle' | 'offline' = 'offline';
   private customWakeTypes = new Set<string>();
+  /** The ring a repeating bell is on, handed from its minute check to handleWake (bell-series.ts). */
+  private seriesRings = new Map<string, SeriesRing>();
   private wakePrompts: Record<string, string> = {};
   private wakeFileSections: Record<string, string> = {};
   private wakePromptsPath = '';
@@ -230,10 +234,13 @@ export class Orchestrator {
       const enabled = getConfigBool(`cron.${def.wakeType}.enabled`, true);
       if (savedCron) olog(`  ${def.wakeType}: using saved schedule ${cronExpr}`);
 
-      const handler = () => {
-        if (this.deferWake(def.wakeType, def.conditional === true)) return;
-        this.handleWake(def.wakeType);
-      };
+      // A repeating bell checks every minute whether one of its rings falls now.
+      const handler = parseBellSeries(getConfig(`cron.${def.wakeType}.series`))
+        ? this.seriesHandler(def.wakeType)
+        : () => {
+          if (this.deferWake(def.wakeType, def.conditional === true)) return;
+          this.handleWake(def.wakeType);
+        };
 
       const task = cron.schedule(cronExpr, handler, {
         timezone,
@@ -350,6 +357,7 @@ export class Orchestrator {
         companion: (getConfig(`cron.${managed.wakeType}.companion`) || '').trim() || null,
         needs: parseBellNeeds(getConfig(`cron.${managed.wakeType}.needs`)),
         custom: managed.custom,
+        ...seriesStatus(managed.wakeType),
       });
     }
 
@@ -439,8 +447,17 @@ export class Orchestrator {
     cronExpr: string;
     label?: string;
     companion?: string | null;
+    /** A bell that repeats through a stretch of time instead of ringing once (bell-series.ts). */
+    series?: BellSeries | null;
   }): { ok: true } | { ok: false; error: string } {
-    const { wakeType, cronExpr } = opts;
+    const { wakeType } = opts;
+    const series = opts.series ?? null;
+    if (series) {
+      const problem = seriesProblem(series);
+      if (problem) return { ok: false, error: problem };
+    }
+    // A repeating bell looks at the clock every minute and rings on its own minutes.
+    const cronExpr = series ? '* * * * *' : opts.cronExpr;
     if (!CUSTOM_WAKE_TYPE_RE.test(wakeType)) {
       return { ok: false, error: 'A bell needs a plain lowercase name — letters, numbers and underscores.' };
     }
@@ -463,7 +480,8 @@ export class Orchestrator {
     }
 
     const label = (opts.label || '').trim() || `${wakeType} (${cronExpr})`;
-    const handler = () => {
+    if (series) setConfig(`cron.${wakeType}.series`, JSON.stringify(series));
+    const handler = series ? this.seriesHandler(wakeType) : () => {
       if (this.deferWake(wakeType, true)) return;
       this.handleWake(wakeType);
     };
@@ -510,12 +528,42 @@ export class Orchestrator {
       this.tasks.delete(wakeType);
     }
     this.customWakeTypes.delete(wakeType);
-    for (const suffix of ['schedule', 'enabled', 'label', 'companion']) {
+    for (const suffix of ['schedule', 'enabled', 'label', 'companion', 'series', 'needs']) {
       deleteConfig(`cron.${wakeType}.${suffix}`);
     }
     saveCustomWakeTypes(persisted.filter(t => t !== wakeType));
     olog(`BELL REMOVED: ${wakeType}`);
     return { ok: true };
+  }
+
+  /**
+   * Change a repeating bell's stretch, spacing, days or turn-taking. Its minute check
+   * reads the saved series every time, so the change holds from the next minute.
+   */
+  setTaskSeries(wakeType: string, series: BellSeries): { ok: true } | { ok: false; error: string } {
+    const managed = this.tasks.get(wakeType);
+    if (!managed) return { ok: false, error: 'No bell by that name.' };
+    if (!parseBellSeries(getConfig(`cron.${wakeType}.series`))) {
+      return { ok: false, error: 'That bell rings once; make a new repeating bell instead.' };
+    }
+    const problem = seriesProblem(series);
+    if (problem) return { ok: false, error: problem };
+    setConfig(`cron.${wakeType}.series`, JSON.stringify(series));
+    olog(`${wakeType}: now repeats ${describeSeries(series)}`);
+    return { ok: true };
+  }
+
+  private seriesHandler(wakeType: string): () => void {
+    return () => {
+      const series = parseBellSeries(getConfig(`cron.${wakeType}.series`));
+      if (!series) return;
+      const { dow, minute } = localDowMinute(getAerieConfig().identity.timezone);
+      const ring = seriesRingAt(series, dow, minute);
+      if (!ring) return;
+      if (this.deferWake(wakeType, true)) return;
+      this.seriesRings.set(wakeType, ring);
+      this.handleWake(wakeType);
+    };
   }
 
   enableTask(wakeType: string): boolean {
@@ -840,7 +888,13 @@ export class Orchestrator {
   // --- Core wake handler ---
 
   private async handleWake(wakeType: string): Promise<void> {
-    const stored = this.wakePrompts[wakeType];
+    // A repeating bell rings as one of its rings; rung by hand it reads as its first.
+    const series = parseBellSeries(getConfig(`cron.${wakeType}.series`));
+    const ring: SeriesRing | null = this.seriesRings.get(wakeType)
+      ?? (series ? { n: 1, total: seriesTimes(series).length, time: seriesTimes(series)[0] } : null);
+    this.seriesRings.delete(wakeType);
+    const stored0 = this.wakePrompts[wakeType];
+    const stored = stored0 && ring ? fillSeriesPrompt(stored0, ring) : stored0;
     if (!stored) {
       olog(`ERROR: Unknown wake type: ${wakeType}`);
       return;
@@ -981,7 +1035,8 @@ export class Orchestrator {
 
       // A bell rings in its own companion's lane when one is attached, so the
       // session that answers it is the one that has been in the room.
-      const owners = wakeCompanionsFor(wakeType);
+      // With turn-taking on, the lead moves along one place every ring.
+      const owners = ring && series?.rotate ? rotateOwners(wakeCompanionsFor(wakeType), ring.n) : wakeCompanionsFor(wakeType);
       endStatusWord = bellStatus().begin(wakeType, owners.map((o) => o.slug));
       {
         const needs = parseBellNeeds(getConfig(`cron.${wakeType}.needs`));
@@ -1457,4 +1512,18 @@ export class Orchestrator {
     }
     return defer;
   }
+}
+
+/** The house's own weekday (0 = Sunday) and minute of the day, in its timezone. */
+export function localDowMinute(timeZone: string, now = new Date()): { dow: number; minute: number } {
+  const parts = new Intl.DateTimeFormat('en-US', { timeZone, weekday: 'short', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).formatToParts(now);
+  const get = (type: string) => parts.find((p) => p.type === type)?.value ?? '';
+  const dow = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].indexOf(get('weekday'));
+  return { dow, minute: (Number(get('hour')) % 24) * 60 + Number(get('minute')) };
+}
+
+/** What the phone shows for a repeating bell; nothing for one that rings once. */
+function seriesStatus(wakeType: string): { series?: BellSeries; seriesText?: string } {
+  const series = parseBellSeries(getConfig(`cron.${wakeType}.series`));
+  return series ? { series, seriesText: describeSeries(series) } : {};
 }

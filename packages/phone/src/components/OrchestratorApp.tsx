@@ -34,6 +34,20 @@ interface TaskStatus {
   companion?: string | null;
   /** A bell the user made themselves — those are the ones that can be removed. */
   custom?: boolean;
+  /** A bell that repeats through a stretch of time (bell-series.ts on the house). */
+  series?: BellSeries;
+  seriesText?: string;
+}
+
+/** The new-bell picker's choice for every companion at once. */
+const ALL_OF_US = '__all__';
+
+interface BellSeries {
+  start: string;
+  end: string;
+  every: number;
+  days: number[];
+  rotate: boolean;
 }
 
 interface FailsafeConfig {
@@ -178,6 +192,14 @@ export function OrchestratorApp({ onClose, themeConfig, themeMode, embedded }: O
   const [newBellPrompt, setNewBellPrompt] = useState('');
   const [newBellError, setNewBellError] = useState<string | null>(null);
   const [newBellSaving, setNewBellSaving] = useState(false);
+  // A bell that repeats through a stretch (hers, Dec 16 2026: change frequency
+  // through a time frame, and whether the turns rotate through them).
+  const [newBellRepeat, setNewBellRepeat] = useState(false);
+  const [newBellUntil, setNewBellUntil] = useState('22:00');
+  const [newBellEvery, setNewBellEvery] = useState(20);
+  const [newBellRotate, setNewBellRotate] = useState(true);
+  const [seriesDraft, setSeriesDraft] = useState<BellSeries | null>(null);
+  const [seriesError, setSeriesError] = useState<string | null>(null);
 
   async function load() {
     setLoading(true);
@@ -292,6 +314,28 @@ export function OrchestratorApp({ onClose, themeConfig, themeMode, embedded }: O
     }
   }
 
+  /** Save a repeating bell's stretch; the house says plainly when it can't ring that way. */
+  async function saveSeries(wakeType: string, series: BellSeries) {
+    setSeriesError(null);
+    try {
+      const res = await apiFetch(`/api/orchestrator/tasks/${wakeType}`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ series }),
+      });
+      const data = await res.json().catch(() => null);
+      if (!res.ok || !data) {
+        setSeriesError(data?.error || 'Could not change that bell.');
+        return;
+      }
+      if (data.tasks) setTasks(data.tasks);
+      setEditing(null);
+      setSeriesDraft(null);
+    } catch {
+      setSeriesError('Could not reach the house.');
+    }
+  }
+
   async function createBell() {
     const wakeType = newBellName.trim().toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_+|_+$/g, '');
     if (!wakeType) {
@@ -316,8 +360,11 @@ export function OrchestratorApp({ onClose, themeConfig, themeMode, embedded }: O
           wakeType,
           cronExpr: timeDaysToCron(newBellTime, newBellDays),
           label: newBellName.trim(),
-          companion: newBellCompanion || null,
+          companion: newBellCompanion === ALL_OF_US ? companions.map((c) => c.slug).join(',') : newBellCompanion || null,
           prompt: newBellPrompt.trim(),
+          ...(newBellRepeat ? {
+            series: { start: newBellTime, end: newBellUntil, every: newBellEvery, days: [...newBellDays].sort(), rotate: newBellRotate },
+          } : {}),
         }),
       });
       const data = await res.json().catch(() => null);
@@ -335,6 +382,7 @@ export function OrchestratorApp({ onClose, themeConfig, themeMode, embedded }: O
       setNewBellName('');
       setNewBellPrompt('');
       setNewBellCompanion('');
+      setNewBellRepeat(false);
       void load();
     } catch (err) {
       console.error('Failed to create wake:', err);
@@ -654,6 +702,36 @@ export function OrchestratorApp({ onClose, themeConfig, themeMode, embedded }: O
     );
   }
 
+  /** Start, until, how often, which days and turn-taking, for a new or a hung repeating bell. */
+  function seriesFields(series: BellSeries, set: (next: BellSeries) => void) {
+    const field = cn('rounded-md border px-1.5 py-0.5 text-xs bg-transparent', colors.panelBorder, colors.textMain);
+    return (
+      <div>
+        <div className="flex flex-wrap items-center gap-1.5 text-xs">
+          <input type="time" value={series.start} onChange={(e) => set({ ...series, start: e.target.value })} className={field} aria-label="First ring" />
+          <span className={colors.textMuted}>until</span>
+          <input type="time" value={series.end} onChange={(e) => set({ ...series, end: e.target.value })} className={field} aria-label="Last ring" />
+          <span className={colors.textMuted}>every</span>
+          <input
+            type="number"
+            min={5}
+            step={5}
+            value={series.every}
+            onChange={(e) => set({ ...series, every: Number(e.target.value) || 0 })}
+            className={cn(field, 'w-14')}
+            aria-label="Minutes between rings"
+          />
+          <span className={colors.textMuted}>min</span>
+        </div>
+        {dayPicker(new Set(series.days), (next) => set({ ...series, days: [...next].sort() }))}
+        <label className={cn('flex items-center gap-1.5 mt-1.5 text-[11px]', colors.textMuted)}>
+          <input type="checkbox" checked={series.rotate} onChange={(e) => set({ ...series, rotate: e.target.checked })} />
+          Take turns leading
+        </label>
+      </div>
+    );
+  }
+
   function taskRow(task: TaskStatus) {
     return (
       <div
@@ -664,7 +742,35 @@ export function OrchestratorApp({ onClose, themeConfig, themeMode, embedded }: O
         <div className="flex items-center justify-between">
           <div className="min-w-0 flex-1">
             <div className={cn('text-sm', colors.textMain)}>{task.label}</div>
-            {editing === task.wakeType ? (
+            {task.series ? (
+              editing === task.wakeType && seriesDraft ? (
+                <div className="mt-1">
+                  {seriesFields(seriesDraft, setSeriesDraft)}
+                  {seriesError && <div className="text-[11px] mt-1" style={{ color: '#e85d04' }}>{seriesError}</div>}
+                  <div className="flex items-center gap-1.5 mt-1.5">
+                    <button
+                      onClick={() => saveSeries(task.wakeType, seriesDraft)}
+                      className="rounded-md px-2 py-0.5 text-[11px] font-semibold aerie-on-accent"
+                      style={{ background: colors.accent }}
+                    >
+                      Save
+                    </button>
+                    <button onClick={() => { setEditing(null); setSeriesDraft(null); setSeriesError(null); }} className={cn('px-1.5 py-0.5 text-[11px]', colors.textMuted)}>
+                      Cancel
+                    </button>
+                  </div>
+                </div>
+              ) : (
+                <button
+                  onClick={() => { setEditing(task.wakeType); setSeriesDraft({ ...task.series!, days: [...task.series!.days] }); setSeriesError(null); }}
+                  className="text-xs mt-0.5 text-left"
+                  style={{ color: colors.accentInk }}
+                >
+                  <span>{task.seriesText}</span>
+                  <span className={cn('ml-1.5', colors.textMuted)}>{daysLabel(`* * * * ${task.series.days.join(',')}`)}{task.series.rotate ? ' · taking turns' : ''}</span>
+                </button>
+              )
+            ) : editing === task.wakeType ? (
               <div className="mt-1">
                 <div className="flex items-center gap-1.5">
                   <input
@@ -764,12 +870,35 @@ export function OrchestratorApp({ onClose, themeConfig, themeMode, embedded }: O
                       className={cn('rounded-md border px-1.5 py-1 text-xs bg-transparent', colors.panelBorder, colors.textMain)}
                     >
                       <option value="">Shared</option>
+                      {companions.length > 1 && <option value={ALL_OF_US}>All of us</option>}
                       {companions.map((c) => (
                         <option key={c.slug} value={c.slug}>{c.name}</option>
                       ))}
                     </HouseSelect>
                   </div>
-                  {dayPicker(newBellDays, setNewBellDays)}
+                  <label className={cn('flex items-center gap-1.5 mt-2 text-[11px]', colors.textMuted)}>
+                    <input type="checkbox" checked={newBellRepeat} onChange={(e) => setNewBellRepeat(e.target.checked)} />
+                    Repeat through a stretch of time
+                  </label>
+                  {newBellRepeat ? (
+                    <>
+                      {seriesFields(
+                        { start: newBellTime, end: newBellUntil, every: newBellEvery, days: [...newBellDays].sort(), rotate: newBellRotate },
+                        (next) => {
+                          setNewBellTime(next.start);
+                          setNewBellUntil(next.end);
+                          setNewBellEvery(next.every);
+                          setNewBellDays(new Set(next.days));
+                          setNewBellRotate(next.rotate);
+                        },
+                      )}
+                      <div className={cn('text-[10px] mt-1 leading-snug', colors.textMuted)}>
+                        The days are the ones it starts on, so a stretch past midnight belongs to the night it began. In the words below, {'{{n}}'}, {'{{total}}'}, {'{{left}}'} and {'{{time}}'} fill themselves in, and a line that starts with first:, middle: or last: only shows on that ring.
+                      </div>
+                    </>
+                  ) : (
+                    dayPicker(newBellDays, setNewBellDays)
+                  )}
                   <textarea
                     value={newBellPrompt}
                     onChange={(e) => setNewBellPrompt(e.target.value)}
