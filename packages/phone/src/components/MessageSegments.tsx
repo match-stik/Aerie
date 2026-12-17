@@ -297,7 +297,7 @@ export function MessageSegments({ segments, themeConfig, themeMode, customEmojis
                   ? cn('inline-block w-auto align-text-bottom', mediaOnly ? 'h-12' : 'h-[1.75em]')
                   // A sticker draws at one height whatever its file size: with
                   // only a cap, a 128 px file sat smaller than its 512 px
-                  // neighbours (hers, Dec 17 2026: 'some are bigger than others').
+                  // neighbours (Dec 17 2026).
                   : 'my-1 h-40 w-auto max-w-full rounded-lg object-contain'
               }
             />

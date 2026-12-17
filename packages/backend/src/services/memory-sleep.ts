@@ -325,7 +325,7 @@ const REREAD_OFFERED_KEY = (companion: string) => `dreams.reread_offered.${compa
  * reread and decide about: recall it, anchor it, or let it go. Until this, a
  * dream came back only when a conversation happened to sound like it, and
  * dreams rarely sound like anyone's sentences, so most faded unread (hers,
- * Dec 17 2026: 'Let's do the ask on the bell'). The longest-untouched dream
+ * Dec 17 2026). The longest-untouched dream
  * under REREAD_BELOW goes first, faded-to-nothing ones included, and an
  * offered dream rests REREAD_REST_DAYS before it can come round again, so a
  * dream let go is not asked about every morning. Offering is not recalling:
