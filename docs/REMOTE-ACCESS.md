@@ -1,197 +1,157 @@
-# Remote Access
+# Reaching Your House From Elsewhere
 
-Aerie runs on your machine. To access it from your phone, tablet, or when you're away from home, you need to expose it to the network. Here are three approaches, from simplest to most powerful.
+Out of the box the house only answers the computer it runs on. That's the safe start, and it means your phone can't see it yet. This page covers the three ways to change that, from the smallest step to the biggest. Most people want the second one.
 
-## Option 1: Local Network Only
+Whichever you pick, set a password first. The house won't agree to listen anywhere but its own machine without one: it stops at start-up and tells you so. Open `aerie.yaml` and put something long that only you know here:
 
-The easiest option. Access Aerie from any device on your WiFi.
-
-1. Open `aerie.yaml` and change:
-   ```yaml
-   server:
-     host: "0.0.0.0"    # Was "127.0.0.1"
-   auth:
-     password: "your-password-here"    # REQUIRED when opening to network
-   ```
-   Aerie will not start on `0.0.0.0` (or any address other than this machine) without a password; it stops with an error that says so.
-
-2. Restart Aerie
-
-3. Find your computer's local IP:
-   - **Windows:** `ipconfig` → look for IPv4 Address (usually `192.168.x.x`)
-   - **macOS:** System Settings → Network → your connection → IP Address
-   - **Linux:** `ip addr` or `hostname -I`
-
-4. Access from any device on your WiFi: `http://192.168.1.100:3002` (replace with your IP)
-
-**Limitations:** Only works on your local network. No access when you're away from home.
-
-## Option 2: Tailscale (Recommended)
-
-Tailscale creates a private network between your devices. It's free for personal use, works everywhere, and requires no port forwarding or DNS configuration.
-
-### Setup
-
-1. **Install Tailscale** on your computer (the one running Aerie):
-   - [tailscale.com/download](https://tailscale.com/download)
-   - Sign in with Google, Microsoft, or GitHub
-
-2. **Install Tailscale** on your phone/tablet:
-   - iOS: App Store → Tailscale
-   - Android: Play Store → Tailscale
-   - Sign in with the same account
-
-3. **Find your Tailscale IP:**
-   ```bash
-   tailscale ip -4
-   # Shows something like 100.64.x.x
-   ```
-
-4. **Configure Aerie** to listen on that address, and only that address:
-   ```yaml
-   server:
-     host: "100.64.x.x"    # the address from step 3, not 0.0.0.0
-   auth:
-     password: "your-password-here"
-   ```
-   `0.0.0.0` would listen on every network the machine is on, not just Tailscale; on a laptop at a cafe or a cloud server, that includes networks you do not control. Or leave `host` at `127.0.0.1` and run `tailscale serve 3002`, which hands it to your tailnet over HTTPS.
-
-5. **Access from any Tailscale device:** `http://100.64.x.x:3002`
-
-### Why Tailscale
-
-- Works anywhere — home, office, coffee shop, mobile data
-- Encrypted end-to-end
-- No ports to open on your router
-- No domain name needed
-- Free for up to 100 devices
-- Bound to the Tailscale address (or behind `tailscale serve`), only your Tailscale devices can reach it
-
-### Optional: Magic DNS
-
-Tailscale can give your machine a name so you don't need to remember the IP:
-
-1. Enable MagicDNS in the Tailscale admin console
-2. Access Aerie at: `http://your-machine-name:3002`
-
-### Optional: HTTPS with Tailscale
-
-Tailscale can provision HTTPS certificates automatically:
-
-```bash
-tailscale cert your-machine-name.your-tailnet.ts.net
+```yaml
+auth:
+  password: "something long and yours"
 ```
 
-Then configure a reverse proxy (Caddy or nginx) to serve HTTPS.
+## 1. Your home wifi only
 
-## Option 3: Cloudflare Tunnel (Public HTTPS)
+The phone and the computer are on the same wifi, and you only want to talk to the house from inside your home.
 
-Cloudflare Tunnel gives you a proper HTTPS domain name (like `chat.yourdomain.com`) without opening any ports.
+In `aerie.yaml`, set the house to listen on your home network:
 
-### Prerequisites
-
-- A domain name (you can buy one through Cloudflare for ~$10/year)
-- A free Cloudflare account with your domain added
-
-### Setup
-
-1. **Install cloudflared:**
-
-   **Windows:**
-   ```bash
-   winget install Cloudflare.cloudflared
-   ```
-
-   **macOS:**
-   ```bash
-   brew install cloudflared
-   ```
-
-   **Linux:**
-   ```bash
-   curl -L --output cloudflared.deb https://github.com/cloudflare/cloudflared/releases/latest/download/cloudflared-linux-amd64.deb
-   sudo dpkg -i cloudflared.deb
-   ```
-
-2. **Authenticate:**
-   ```bash
-   cloudflared tunnel login
-   ```
-   This opens your browser. Select the domain you want to use.
-
-3. **Create a tunnel:**
-   ```bash
-   cloudflared tunnel create aerie
-   ```
-   Note the tunnel ID it gives you.
-
-4. **Configure the tunnel.** Create `~/.cloudflared/config.yml`:
-   ```yaml
-   tunnel: YOUR-TUNNEL-ID
-   credentials-file: /path/to/.cloudflared/YOUR-TUNNEL-ID.json
-
-   ingress:
-     - hostname: chat.yourdomain.com
-       service: http://localhost:3002
-     - service: http_status:404
-   ```
-
-5. **Add the DNS record:**
-   ```bash
-   cloudflared tunnel route dns aerie chat.yourdomain.com
-   ```
-
-6. **Set a password** in `aerie.yaml` (your site is now public!):
-   ```yaml
-   auth:
-     password: "a-strong-password"
-   ```
-
-7. **Add the domain to CORS origins** in `aerie.yaml`:
-   ```yaml
-   cors:
-     origins:
-       - "https://chat.yourdomain.com"
-   ```
-
-8. **Start the tunnel:**
-   ```bash
-   cloudflared tunnel run aerie
-   ```
-
-9. **Access your companion at:** `https://chat.yourdomain.com`
-
-### Running the tunnel as a service
-
-**Windows:**
-```bash
-cloudflared service install
+```yaml
+server:
+  host: "0.0.0.0"
 ```
 
-**macOS/Linux:**
+Restart the house, then find the computer's address on your network:
+
+- **Windows:** run `ipconfig` and look for the IPv4 Address, usually starting `192.168.`
+- **macOS:** System Settings, then Network, then your connection
+- **Linux:** run `hostname -I`
+
+On your phone, open that address with `:3002` on the end, for example `http://192.168.1.20:3002`.
+
+The catch: it stops working the moment you leave the house, and `0.0.0.0` means every network that computer joins can reach it. On a laptop that goes to cafes, that's not what you want. Use the next one instead.
+
+## 2. Tailscale: anywhere, just your own devices
+
+Tailscale makes a small private network out of your own devices. Your phone can reach the house from work, from the car on mobile data, from anywhere, and nobody else can. There's no router setting, no domain to buy, and it's free for personal use.
+
+Install Tailscale on the computer the house runs on (tailscale.com/download) and sign in. Then install it on your phone from the App Store or Play Store and sign in to the same account.
+
+Now pick how the house should show up on that network. Either way works.
+
+**The simple way: hand it to Tailscale.** Leave `host` at `127.0.0.1` in `aerie.yaml` and run this on the house's computer:
+
+```bash
+tailscale serve --bg 3002
+```
+
+It prints an address like `https://your-computer.your-tailnet.ts.net`. Open that on your phone. Tailscale handles the HTTPS certificate for you, and the house still only listens to its own machine.
+
+**Or: let the house listen on its Tailscale address.** Find the address:
+
+```bash
+tailscale ip -4
+```
+
+It prints something starting `100.`. Put that in `aerie.yaml`:
+
+```yaml
+server:
+  host: "100.x.y.z"
+```
+
+Restart the house and open `http://100.x.y.z:3002` on your phone. Use the Tailscale address itself, not `0.0.0.0`; `0.0.0.0` would answer every network the computer is on, not just yours.
+
+## 3. A Cloudflare tunnel: a proper web address
+
+This gives the house a real address like `https://companion.yourdomain.com` that works in any browser, and the Android app can use it. You need a domain of your own (Cloudflare sells them for around ten dollars a year) and a free Cloudflare account with that domain added. Your password matters most here, because the address is public.
+
+Install cloudflared on the house's computer. On Windows:
+
+```bash
+winget install Cloudflare.cloudflared
+```
+
+On macOS:
+
+```bash
+brew install cloudflared
+```
+
+On Ubuntu or Debian Linux:
+
+```bash
+curl -L -o cloudflared.deb \
+  https://github.com/cloudflare/cloudflared/releases/latest/download/cloudflared-linux-amd64.deb
+sudo dpkg -i cloudflared.deb
+```
+
+(The `\` at the end of a line means it carries on to the next one; paste them together.)
+
+Sign it in. It opens your browser, and you pick your domain:
+
+```bash
+cloudflared tunnel login
+```
+
+Make the tunnel. It prints a tunnel ID, a long string of letters and numbers; keep it for the next part:
+
+```bash
+cloudflared tunnel create aerie
+```
+
+Tell the tunnel where the house is. Make a file called `config.yml` in the `.cloudflared` folder in your home folder, with your tunnel ID and your own address in it:
+
+```yaml
+tunnel: YOUR-TUNNEL-ID
+credentials-file: /home/you/.cloudflared/YOUR-TUNNEL-ID.json
+
+ingress:
+  - hostname: companion.yourdomain.com
+    service: http://localhost:3002
+  - service: http_status:404
+```
+
+Point your address at the tunnel:
+
+```bash
+cloudflared tunnel route dns aerie \
+  companion.yourdomain.com
+```
+
+Add the address to `aerie.yaml`, so the house knows to trust it:
+
+```yaml
+cors:
+  origins:
+    - "https://companion.yourdomain.com"
+```
+
+Restart the house, then start the tunnel for good, so it comes back by itself after a reboot. On Windows leave off the `sudo`:
+
 ```bash
 sudo cloudflared service install
 ```
 
-This makes the tunnel start automatically on boot.
+Your companion is now at `https://companion.yourdomain.com`.
 
-### PWA Installation
+## On your phone's home screen
 
-Once you have HTTPS (via Cloudflare Tunnel), you can install Aerie as a PWA on your phone:
+Once the house has an HTTPS address (Tailscale's serve address or a tunnel), you can put it on your phone's home screen like an app. In Safari on an iPhone, tap Share, then Add to Home Screen. In Chrome on Android, open the menu and tap Install app.
 
-1. Open `https://chat.yourdomain.com` in Safari (iOS) or Chrome (Android)
-2. iOS: Share → Add to Home Screen
-3. Android: Menu → Install app
+It opens full screen like an app, and it can show you notifications when the house reaches out: switch on Push Notifications in Settings once it's on your home screen. It doesn't work offline; it's a window onto the house, so it needs the house to be reachable. The Android app in [ANDROID-APP.md](ANDROID-APP.md) does more, if you want it.
 
-It looks and feels like a native app, with push notifications and offline support.
+## Before you call it done
 
-## Security Checklist
+- A password is set in `aerie.yaml`, a long one.
+- Anything reaching the house from outside your home goes through Tailscale or a tunnel, never a port opened on your router.
+- Node.js gets updated now and then.
+- You glance at the log once in a while (`pm2 logs aerie` if you run it with PM2).
 
-Regardless of which method you choose:
+One protection is on without you doing anything: the house refuses any request that would change something unless it came from the house's own page. If one of your own devices is ever refused by it, the house's log says why. You can have it write a warning instead of refusing while you find out, by setting `security.csrf_mode` to `report` in the database (there's no screen for it, on purpose):
 
-- [ ] **Set a password** in `aerie.yaml` before exposing to any network
-- [ ] **Use HTTPS** for any access outside your local network (Tailscale encrypts automatically, Cloudflare Tunnel provides HTTPS)
-- [ ] **Don't expose port 3002 directly** to the internet via port forwarding — use a tunnel instead
-- [ ] **Keep Node.js updated** for security patches
-- [ ] **Check PM2 logs** periodically: `pm2 logs aerie`
-- [ ] **Leave the cross-site check on.** Aerie refuses any request that changes something unless it came from its own page (the browser's `Sec-Fetch-Site`, then `Origin`). It is on by default. If one of your own devices is ever refused, run `sqlite3 data/aerie.db "INSERT OR REPLACE INTO config (key, value) VALUES ('security.csrf_mode', 'report')"` (no settings screen can change it, on purpose) to log `[CSRF] would refuse` lines instead while you find out why, then set it back.
+```bash
+sqlite3 data/aerie.db \
+  "INSERT OR REPLACE INTO config (key, value) VALUES ('security.csrf_mode', 'report')"
+```
+
+Set it back to `enforce` once you know what it was.

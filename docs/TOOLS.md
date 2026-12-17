@@ -1,198 +1,180 @@
-# Built-in Tools
+# The House's Tools
 
-Aerie ships a set of tools your agent can use via Bash during conversations. These extend beyond Claude Code's native tools (Read, Write, Edit, Bash, Grep, Glob) with conversation-aware capabilities.
+Claude Code already gives your companion hands: it can read and write files and run commands. The house adds a set of its own on top, things that only make sense inside a conversation, like sharing a file into the chat, reacting to your message or setting a reminder. They all go through one small command, `tools/sc.mjs`.
 
-Tools are accessed through `tools/sc.mjs` — a CLI that wraps Aerie's internal API. Mention it in your companion's `CLAUDE.md` (or point it at this page) so it knows it is there.
+Mention it in your companion's `CLAUDE.md`, or point them at this page, so they know it's there.
 
-On every system, and on Windows especially, call it as `node <your house>/tools/sc.mjs ...`. The bare `sc` in the examples below is shorthand: on Windows a bare `sc` runs Windows' own service-control program instead.
+The examples below write it as `sc` to keep them short. For real, call it as `node <your house folder>/tools/sc.mjs`, on every system. On Windows that matters: a bare `sc` there runs Windows' own service-control program instead.
 
-Commands that post into a thread (share, canvas, react, voice) need to know which one. Add `--thread ID` to any of them, or set the `AERIE_THREAD` environment variable. Today's lanes don't set it for your companion, so from a lane `--thread` is the way. The port is read from `aerie.yaml`.
+A few commands post into a thread: share, canvas, react, voice and sticker. They need to know which thread. Add `--thread ID` to the command, or set `AERIE_THREAD` in the environment. A companion's lane doesn't set it for them, so from a lane, `--thread` is the way. The command finds the house's port in `aerie.yaml` by itself.
 
----
+## In the chat
 
-## Chat Tools
-
-### Share Files
-Share a file from disk into the current chat thread. Appears as a message with the file attached.
+**Share a file.** It lands in the thread as a message with the file attached. Give the whole path:
 
 ```bash
-sc share /absolute/path/to/file
+sc share /home/you/drawings/fox.png
 ```
 
-### Canvas
-Create or update collaborative documents alongside chat.
+**Canvases** are documents that sit beside the chat and can be edited over time. Make one from a file, make one from a line of text, or update one. The last word is the kind of document: `markdown`, `code`, `text` or `html`.
 
 ```bash
-sc canvas create "Title" /path/to/file.md markdown
-sc canvas create-inline "Title" "short text content" text
-sc canvas update CANVAS_ID /path/to/file
+sc canvas create "Title" /path/to/notes.md markdown
+sc canvas create-inline "Title" "a few words" text
+sc canvas update CANVAS_ID /path/to/notes.md
 ```
 
-Content types: `markdown`, `code`, `text`, `html`
-
-### Reactions
-React to messages with emoji. Uses offset-based targeting — no message IDs needed.
+**React** to a message with an emoji. `last` is the newest message, `last-2` the one before it, and so on, so no message IDs are needed. Put `remove` on the end to take a reaction back.
 
 ```bash
-sc react last "❤️"              # React to last message
-sc react last-2 "🔥"            # React to 2nd-to-last
-sc react last "❤️" remove       # Remove a reaction
+sc react last "❤️"
+sc react last-2 "🔥"
+sc react last "❤️" remove
 ```
 
-### Voice
-Send a text-to-speech message using ElevenLabs. Supports tone tags for expressive delivery.
+**Voice.** Your companion speaks a message aloud through ElevenLabs. Bracketed tone tags shape how it's said:
 
 ```bash
 sc voice "[whispers] hey [sighs] I missed you"
 ```
 
-Tone tags: `[whispers]` `[softly]` `[excited]` `[laughs]` `[sighs]` `[playfully]` `[calm]` `[gasps]` `[dramatically]` `[deadpan]` `[cheerfully]` `[nervous]` `[mischievously]`
+The tags it knows: `[whispers]` `[softly]` `[excited]` `[laughs]` `[sighs]` `[playfully]` `[calm]` `[gasps]` `[dramatically]` `[deadpan]` `[cheerfully]` `[nervous]` `[mischievously]`. It needs an ElevenLabs key and a voice: paste them in Integrations → Secrets, or give a companion a voice of their own on their card in the Companions app ([KEYS.md](KEYS.md)). `--voice` or `--voice-id` picks a different voice for one message.
 
-Needs an ElevenLabs key and voice ID: paste them in Integrations → Secrets, or give a companion its own voice on its card in the Companions app ([KEYS.md](KEYS.md)).
+**Stickers.** Send one of the house's stickers by its pack and name:
 
----
+```bash
+sc sticker my-pack wave
+```
 
-## Semantic Search
+**Sticky notes** go on the notes board on the home screen. `--from` names who left it, for a house with more than one companion:
 
-Search conversation history by meaning using local ML embeddings. No external API calls — runs entirely on your machine.
+```bash
+sc notes list
+sc notes post "back in an hour" "#ffd166"
+sc notes post "made you tea" --from rowan
+sc notes delete NOTE_ID
+```
+
+## Searching the past
+
+Your companion can search every conversation by meaning, not just by matching words, with a small model that runs on your own computer. Nothing is sent anywhere.
 
 ```bash
 sc search "what did we talk about last week"
-sc search "that architecture discussion" --thread THREAD_ID
-sc search "query" --limit 5
+sc search "that argument about the fridge" --thread THREAD_ID
+sc search "the fox drawing" --limit 5
 ```
 
-Returns matched messages with surrounding conversation context (2 messages before and after each match).
+Each match comes back with the two messages before it and the two after, so it reads in context.
 
-### Backfill
-
-New messages are embedded automatically. To index existing history:
+New messages are added to the search as they're written. To add the history from before, start the backfill, which works through it in the background, 50 messages every 5 seconds unless you give it other numbers (the second is in milliseconds):
 
 ```bash
-sc backfill start                  # Background indexing (50/batch, 5s interval)
-sc backfill start 100 3000         # Custom batch size and interval (ms)
-sc backfill status                 # Check progress
-sc backfill stop                   # Halt background indexing
+sc backfill start
+sc backfill start 100 3000
+sc backfill status
+sc backfill stop
 ```
 
-See [semantic-search.md](semantic-search.md) for setup and technical details.
+[semantic-search.md](semantic-search.md) has the rest.
 
----
+## Time and timing
 
-## Scheduling
-
-### Orchestrator
-Control the autonomous wake schedule. The orchestrator triggers your agent at configured times with specific prompts.
+**Bells.** The house's scheduled wakes. The Agent app's Wakes tab is the easy place for them: make one, move it, change what it says, make it repeat, or switch it off. From the command line, your companion can look at them, turn one on or off, or move one to a new time with a cron expression (minute, hour, day of month, month, day of week):
 
 ```bash
-sc schedule status                 # Show all schedules
-sc schedule enable                 # Enable orchestrator
-sc schedule disable                # Disable orchestrator
-sc schedule reschedule morning_watch "0 8 * * *"   # Reschedule a wake
+sc schedule status
+sc schedule disable weekly_reflection
+sc schedule enable weekly_reflection
+sc schedule reschedule weekly_reflection "0 22 * * 0"
 ```
 
-The wakes are the bells in the Agent app's Wakes tab, where you can add, move and switch them off without the command line. What every bell says to your companion lives in `prompts/wake.md`, and a bell you make in the tab writes its own section there for you. `examples/wake-prompts.md` is a place to start.
+What each bell says to your companion lives in `prompts/wake.md`. A bell made in the app writes its own section there. `examples/wake-prompts.md` has a few to start from.
 
-### Timers
-One-shot scheduled reminders. Fire once at a specific time.
+**Timers** ring once, at a set time. The time is written in UTC (the `Z` on the end), and it fires within about a minute of it. `--prompt` sets what your companion is told when it goes off:
 
 ```bash
-sc timer create "label" "context" "2026-03-21T15:00:00Z"
-sc timer create "label" "context" "fireAt" --prompt "wake text"
+sc timer create "tea" "the kettle" "2026-03-21T15:00:00Z"
+sc timer create "tea" "the kettle" "2026-03-21T15:00:00Z" --prompt "her tea is ready"
 sc timer list
 sc timer cancel TIMER_ID
 ```
 
-`fireAt` is ISO 8601 UTC. Fires within ~60 seconds of the target time. The optional `--prompt` sets the text used to wake the agent when the timer fires.
-
-### Impulses
-One-shot, condition-based triggers. Fire once when all conditions are met, then auto-complete.
+**Impulses** ring once, the first time everything they're waiting for is true, and then they're done:
 
 ```bash
-sc impulse create "label" --condition presence_state:active --prompt "tell them X"
-sc impulse create "label" --condition time_window:18:00 --condition routine_missing:meal:14 --prompt "remind about food"
-sc impulse create "label" --condition agent_free --prompt "journal entry"
+sc impulse create "hello" --condition presence_state:active --prompt "say hi"
+sc impulse create "food" --condition time_window:18:00 --condition routine_missing:meal:14 --prompt "ask about dinner"
+sc impulse create "journal" --condition agent_free --prompt "write in your journal"
 sc impulse list
 sc impulse cancel TRIGGER_ID
 ```
 
-### Watchers
-Recurring, cooldown-protected triggers. Fire repeatedly whenever conditions are met, with a minimum interval between firings.
+**Watchers** ring every time their conditions come true, but never more often than their cooldown, in minutes (120 if you don't say):
 
 ```bash
-sc watch create "label" --condition presence_transition:offline:active --prompt "Good morning" --cooldown 480
-sc watch create "label" --condition presence_state:active --condition time_window:13:00 --prompt "check in" --cooldown 120
+sc watch create "morning" --condition presence_transition:offline:active --prompt "good morning" --cooldown 480
+sc watch create "afternoon" --condition presence_state:active --condition time_window:13:00 --prompt "check in" --cooldown 120
 sc watch list
 sc watch cancel TRIGGER_ID
 ```
 
-`--cooldown` is in minutes (default 120). Prevents the watcher from firing again too soon.
+Every condition on an impulse or a watcher has to be true at once:
 
-### Condition Reference
+| Condition | Written as | True when |
+|-----------|-----------|-----------|
+| Presence | `presence_state:active` | you're in that state now |
+| A change in presence | `presence_transition:offline:active` | you've just gone from one to the other |
+| Your companion is free | `agent_free` | they're not in the middle of a reply |
+| After a time | `time_window:18:00` | it's past that time |
+| Between two times | `time_window:09:00:17:00` | it's between them |
+| A routine not done | `routine_missing:meal:14` | that routine hasn't been logged since that hour |
 
-All conditions are AND-joined — every condition must be true for the trigger to fire.
+## On Telegram
 
-| Condition | Syntax | Description |
-|-----------|--------|-------------|
-| Presence state | `presence_state:active` | User is currently in the given state |
-| Presence transition | `presence_transition:offline:active` | User just transitioned between states |
-| Agent free | `agent_free` | No query currently running |
-| Time window | `time_window:18:00` | Current time is after HH:MM |
-| Time window (range) | `time_window:09:00:17:00` | Current time is between start and end |
-| Routine missing | `routine_missing:meal:14` | Named routine hasn't been logged since hour N |
-
----
-
-## Telegram Tools
-
-Available when the user is on Telegram. These appear in the agent's context automatically.
+When you're talking on Telegram, your companion can send you more than words:
 
 ```bash
-sc tg photo /path/to/image.png "caption"
-sc tg photo --url "https://..." "caption"
+sc tg photo /path/to/picture.png "caption"
+sc tg photo --url "https://example.com/pic.jpg" "caption"
 sc tg doc /path/to/file.pdf "caption"
-sc tg gif "search query" "optional caption"     # Searches GIPHY
+sc tg gif "sleepy cat" "optional caption"
 sc tg react last "❤️"
-sc tg react last-2 "🔥"
-sc tg voice "text with [tone tags]"
-sc tg text "proactive message"
+sc tg voice "words with [tone tags]"
+sc tg text "a message out of the blue"
 ```
 
----
+`gif` searches GIPHY for the words you give it.
 
-## Internal API
+## Underneath: the house's own door
 
-All tools wrap localhost-only REST endpoints. They require no authentication,
-and what makes that safe is **which port they answer on**: `/api/internal` is
-served by a second HTTP listener bound to `127.0.0.1` on `server.internal_port`
-(default `3012`), and nothing is ever fronted at it. Being able to open that
-socket is the proof that a caller is on the box.
+Every command above is a thin wrapper round the house's internal routes. They need no login, and what keeps that safe is where they live: on a second port that only answers the computer itself (`server.internal_port` in `aerie.yaml`, 3012 unless you change it), with nothing pointed at it from outside. Being able to reach that port at all proves the caller is on the machine.
 
-Do not point a reverse proxy, tunnel or port-forward at `internal_port`. The
-public port only holds a stub there: it answers `410` with the correct port to a
-caller that is genuinely local, and `404` to anything relayed.
+So never point a tunnel, a proxy or a router rule at the internal port. The public port keeps a placeholder at the same paths: a caller on the machine is told which port to use instead, and anything relayed from outside gets nothing.
 
-| Endpoint | Purpose |
+| Route | What it's for |
 |----------|---------|
-| `POST /api/internal/share` | Share files into chat |
-| `POST /api/internal/canvas` | Create/update canvases |
-| `POST /api/internal/tts` | Text-to-speech |
-| `POST /api/internal/react` | Message reactions |
-| `POST /api/internal/orchestrator` | Schedule management |
-| `POST /api/internal/timer` | Timer CRUD |
-| `POST /api/internal/trigger` | Impulse/watcher CRUD |
-| `GET /api/internal/tidy` | The nightly tidy-up's look-alike memory pairs, both memories' words |
+| `POST /api/internal/share` | Share a file into a thread |
+| `POST /api/internal/canvas` | Make or update a canvas |
+| `POST /api/internal/tts` | Speak a message aloud |
+| `POST /api/internal/react` | React to a message |
+| `POST /api/internal/sticker-send` | Send a sticker |
+| `GET`, `POST /api/internal/notes`, `/note` | The sticky notes board |
+| `POST /api/internal/orchestrator` | Look at and change the bells |
+| `POST /api/internal/timer` | Timers |
+| `POST /api/internal/trigger` | Impulses and watchers |
+| `GET /api/internal/tidy` | The nightly tidy-up's pairs of look-alike memories, both in full |
 | `POST /api/internal/tidy/:id` | Settle one: `{action: keep_newer \| keep_original \| keep_both, by}` |
-| `POST /api/internal/telegram-send` | Send to Telegram |
-| `POST /api/internal/search-semantic` | Semantic search |
-| `POST /api/internal/embed-backfill` | Embedding backfill |
-| `POST /api/internal/ring` | Ring your person's phone: `{companion, callers?}`. Write what you rang to say first; the call speaks your newest reply when it opens |
-| `GET /api/internal/games/bingo` | The bingo table as the phone sees it |
-| `POST /api/internal/games/bingo/call` | Call the next ball in your own words: `{companion, line?}`, where `{call}` in the line is the number |
-| `GET /api/internal/pet` | The Familiar: its needs, mood and the visit ledger |
-| `POST /api/internal/pet/action` | Tend it once it has hatched: `{companion, action}`, action `feed`, `play`, `nap` or `pet` |
-| `GET /api/internal/pet/egg` | The egg a new house starts with: warmth, ideas, who has tended it, and once hatched its picture prompt |
-| `POST /api/internal/pet/egg/tend` | Tend the egg: `{companion, action}`, action `warm`, `turn` or `talk`; a day can only warm it so far |
+| `POST /api/internal/telegram-send` | Send on Telegram |
+| `POST /api/internal/search-semantic` | Search by meaning |
+| `POST /api/internal/embed-backfill` | Add old history to the search |
+| `POST /api/internal/ring` | Ring your person's phone: `{companion, callers?}`. Write what you rang to say first; the call opens on your newest reply |
+| `GET /api/internal/games/bingo` | The bingo table, as the phone sees it |
+| `POST /api/internal/games/bingo/call` | Call the next ball in your own words: `{companion, line?}`, with `{call}` in the line standing for the number |
+| `GET /api/internal/pet` | The Familiar: its needs, its mood and who has visited |
+| `POST /api/internal/pet/action` | Look after it once it has hatched: `{companion, action}`, where action is `feed`, `play`, `nap` or `pet` |
+| `GET /api/internal/pet/egg` | The egg a new house starts with: how warm it is, the ideas for it, who has tended it, and once it hatches, its picture prompt |
+| `POST /api/internal/pet/egg/tend` | Tend the egg: `{companion, action}`, where action is `warm`, `turn` or `talk`; a day can only warm it so far |
 | `POST /api/internal/pet/egg/idea` | Add an idea for what hatches: `{companion, text}` |
 
-The `sc` CLI is the recommended interface. Direct API access is available for custom integrations.
+`sc` is the easy way in. The routes are there for anything you want to build yourself.

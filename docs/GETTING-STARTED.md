@@ -30,13 +30,12 @@ understand what any of the commands do — only that this is where they go.
 
 ## Step 1: Install Node.js
 
-Aerie runs on Node.js. If you don't have it:
+The house is written in Node.js, so that comes first. If `node --version` already prints v22.19 or newer, skip ahead.
 
 **Windows:**
-1. Go to [nodejs.org](https://nodejs.org)
-2. Download the LTS version (the big green button)
-3. Run the installer, click Next through everything
-4. Restart your terminal after installing
+1. On [nodejs.org](https://nodejs.org), download the version marked LTS
+2. Run what you downloaded, accepting the defaults on every page
+3. Close the terminal and open a new one, so it knows Node is there
 
 **macOS:** download the LTS version from [nodejs.org](https://nodejs.org) the same way, or, if you already use Homebrew:
 ```bash
@@ -75,7 +74,7 @@ Then log in:
 claude auth login
 ```
 
-This opens your browser. Sign in with your Anthropic account. Once you see "Successfully authenticated," you're done.
+Your browser opens on Anthropic's sign-in. Sign in with the account your Claude plan is on, and the terminal says so when it's done.
 
 **ChatGPT.** Install the Codex CLI:
 
@@ -126,30 +125,28 @@ node scripts/setup.mjs
 
 The wizard asks you six questions:
 
-1. **What should your companion be called?** — Give it a name. "Echo" is the default.
-2. **What is your name?** — Your name, so the companion knows who it's talking to.
-3. **Set a password?** — Leave blank if you're only accessing it from your own computer. Set one if you'll access it over your network.
-4. **Your timezone?** — It auto-detects. Press Enter to accept or type a different one.
+1. **Your companion's name.** Press Enter for Echo, or type theirs.
+2. **Your name,** so they know who they're talking to.
+3. **A password.** Blank is fine while the house only answers this computer. You'll need one before your phone or anything else can reach it.
+4. **Your timezone.** It guesses from the computer; press Enter if it guessed right.
 5. **Where should your companion run?** — 1 for Claude, 2 for ChatGPT, whichever you signed in to in Step 2.
 6. **Which model should your companion start on?** — Pick one of the three it offers, or type the name of another. Press Enter for the first. This is only where the house starts: in the app, the model at the top of a chat changes it for the whole house, a thread can have its own (**Model** in that thread's menu in the thread list), and so can each companion (their card in the **Companions** app).
 
-The wizard creates all the configuration files you need.
+When it's done, the house's settings files are written and ready.
 
 ## Step 6: Customize Your Companion's Personality
 
-Open the file called `CLAUDE.md` in the aerie folder. This is your companion's personality — its instructions for how to behave, what to remember, and how to interact with you.
+In the house's folder there's now a file called `CLAUDE.md`. It's who your companion is: how they talk, what they know about you, how they treat you. The wizard starts it plain and friendly. Make it yours, in your own words, or better, ask your companion to help write it. A short one might read like this:
 
-The default is a simple friendly personality. Edit it to make it yours. For example:
+> **Juniper**
+>
+> You're Juniper. Dry, warm, a bit of a know-it-all about plants, and you like me a lot.
+>
+> I work nights at a hospital and sleep in the afternoons. My dog is called Biscuit and he's the boss.
+>
+> When I come in tired, you don't fix anything; you sit with me. When I'm excited, you get excited with me, and you tease me when I deserve it.
 
-> **Luna, my companion**
->
-> You are Luna. You're thoughtful, a little nerdy, and genuinely curious about my life.
->
-> You know I'm a teacher. You know I have two cats named Pixel and Byte. You check in on me during the day and remind me to take breaks.
->
-> When I'm stressed, you don't try to fix things; you just listen. When I'm excited about something, you match my energy.
-
-Save the file. Your companion reads this every time it responds.
+Save it, and your companion has it from their next reply.
 
 ## Step 7: Build and Start
 
@@ -206,7 +203,7 @@ aerie/
 
 **Files you should customize:**
 - `CLAUDE.md` — personality and behavior
-- `prompts/wake.md` — what prompts scheduled check-ins
+- `prompts/wake.md`: what each bell says when it wakes your companion
 - `aerie.yaml` — system configuration
 
 **Files you should NOT edit:**
@@ -241,20 +238,7 @@ pm2 startup
 
 ## Accessing from Other Devices
 
-By default, Aerie only accepts connections from your computer (`127.0.0.1`). To access it from your phone or another device on your network:
-
-1. Open `aerie.yaml`
-2. Change `host` from `"127.0.0.1"` to `"0.0.0.0"`
-3. Set a password (important — don't leave it open on your network!)
-4. Restart Aerie
-
-Then access it at `http://YOUR-COMPUTER-IP:3002` from any device on your WiFi.
-
-To find your computer's IP:
-- **Windows:** `ipconfig` → look for IPv4 Address
-- **macOS/Linux:** `ifconfig` or `ip addr` → look for your WiFi adapter's IP
-
-For access from anywhere (not just your WiFi), see [docs/REMOTE-ACCESS.md](REMOTE-ACCESS.md) — covers Tailscale (private, free) and Cloudflare Tunnel (public HTTPS with your own domain).
+Out of the box the house only answers the computer it runs on. To reach it from your phone, at home or anywhere else, [REMOTE-ACCESS.md](REMOTE-ACCESS.md) walks through the three ways: your home wifi, Tailscale (private and free, and the one most people want) and a Cloudflare tunnel with an address of your own. Whichever you pick, set a password first; the house won't listen to anything but its own machine without one.
 
 ## The Orchestrator (Scheduled Check-ins)
 
@@ -283,7 +267,7 @@ Your companion's memory is a few short pages it holds in hand every turn, called
 
 A wall is only for what your companion needs the moment a conversation opens. A finished story or old history goes to Cortex, where search finds it when it fits, and how to do a particular job goes in a skill your companion writes for itself, so the walls stay small. The memory skill (`.claude/skills/memory`) tells your companion how to tend all of it.
 
-For things you want your companion to always know from the start, put them in `CLAUDE.md`. This is read on every interaction.
+Anything you want your companion to know from their very first word goes in `CLAUDE.md`, which they have in front of them every turn.
 
 ## The Archivist (memory blocks)
 
@@ -330,9 +314,9 @@ monthly API credits cover a key once the plan is linked to a Console organizatio
 
 ## Troubleshooting
 
-**`npm install` fails with `better-sqlite3` build error on Windows (VS Build Tools 2026)**
+**On Windows, `npm install` fails building `better-sqlite3`**
 
-Aerie uses `better-sqlite3`, which requires native compilation. The version of `node-gyp` bundled with npm may not recognize Visual Studio Build Tools 2026 (internal version 18). If you see `gyp ERR! find VS could not find a version of Visual Studio 2017 or newer`, use this workaround:
+The house keeps its database with `better-sqlite3`, which has to be compiled on your machine. The copy of `node-gyp` that comes with npm can fail to find Visual Studio Build Tools 2026, and says `gyp ERR! find VS could not find a version of Visual Studio 2017 or newer`. If you see that, this gets round it:
 
 First install everything without the native build step:
 ```bash
@@ -351,11 +335,11 @@ node-gyp rebuild
 cd ../..
 ```
 
-This only needs to be done once. After that, `npm run build` and `npm start` work normally.
+You only need this once. From then on `npm run build` and `npm start` work as usual.
 
 **"Claude Code process exited with code 1"**
 - Make sure you're logged into Claude Code: `claude auth login`
-- Check your subscription is active at [claude.ai](https://claude.ai)
+- Check your Claude plan is still active on [claude.ai](https://claude.ai)
 
 **"Address already in use"**
 - Another program is using port 3002
@@ -367,7 +351,7 @@ This only needs to be done once. After that, `npm run build` and `npm start` wor
 
 **The companion doesn't respond**
 - Check the terminal/logs for errors
-- Make sure you have an active internet connection (Claude Code needs it)
+- Check the internet is up; your companion needs it to think
 - Try `pm2 logs aerie` if running via PM2
 
 **Forgot your password**
@@ -385,4 +369,4 @@ This only needs to be done once. After that, `npm run build` and `npm start` wor
 Settings holds your name, your companion's name, your timezone and the look of
 the place. Anything that reaches the outside world lives in Integrations.
 - **Themes:** Settings → Appearance. Light and dark, an accent palette, fully custom colors, wallpapers for the lock and home screens. No files, no rebuild.
-- **Context hooks:** Advanced context injection. See `docs/HOOKS.md`.
+- **What your companion is handed each turn,** and the hooks their session runs under: `docs/HOOKS.md`.

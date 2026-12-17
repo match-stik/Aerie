@@ -31,22 +31,22 @@ injected on every message, belonged to the retired SDK lane described below.
 Nothing reads it now. To bring outside data in, give the companion an MCP
 server for it.)
 
-### MCP Servers for Persistent Memory
+### Memory your companion can write
 
-For structured memory that your companion can read AND write, use MCP servers. Configure them in `.mcp.json`:
+The memory blocks are written by your companion as well as read, and they ride into every session. If you want a memory of a different shape, a notebook, a database, something of your own, give your companion an MCP server for it in `.mcp.json`. A server is a small program the session starts and talks to, and its tools appear in your companion's hands:
 
 ```json
 {
   "mcpServers": {
-    "memory": {
+    "notebook": {
       "command": "node",
-      "args": ["./memory-server.mjs"]
+      "args": ["./notebook-server.mjs"]
     }
   }
 }
 ```
 
-The companion can call MCP tools during conversation to store and retrieve memories. This is optional — Aerie works without it, relying on Claude Code's native `memory.md` system.
+None of this is required. The house works without any MCP server at all.
 
 ## The Hooks the Companion Runs Under
 
@@ -63,40 +63,15 @@ There is no destructive-command filter, no folder fence on writes, and no audit 
 
 On your own turns the companion runs with Claude Code's permission prompts switched off: it can run any command and change any file the account running Aerie can. The API lane's `shell_exec` tool is the same, unsandboxed. The machine and the account are the boundary, which is why Aerie should run under an ordinary account of its own and never as root. See "What your companion can do" in [SECURITY.md](../SECURITY.md).
 
-## Example Integrations
+## Ideas for bringing more in
 
-These are examples of custom integrations a house could add. They're not included in the default install but show what's possible.
+None of these come with the house. They're shapes other houses have used, to show what a little glue can do.
 
-### Household Dashboard Integration
-A small household dashboard (a Cloudflare Worker, say) could track:
-- Daily routines (meals, water, movement)
-- Calendar events
-- Shopping lists
+**A household board.** Meals, water, the day's appointments and the shopping list, kept somewhere small (a Cloudflare Worker is plenty) with an MCP server in front of it. Your companion asks it for the day and gets back two lines it can plan around, like "meals 1 of 3, dentist at 2".
 
-Put it behind a small MCP server and the companion can ask it for a condensed status like:
-```
-Routines: meals 1/3, water 2 glasses
-Events today: dentist 2pm, grocery run evening
-```
+**A notes vault.** Your companion can already read and write any folder its account can reach, so an Obsidian vault needs nothing but a line in `CLAUDE.md` saying where it lives. One house keeps session notes, ongoing threads and a writing workspace there, and the companion tends it during its scheduled bells.
 
-This lets the companion remind about meals and plan around the calendar.
-
-### Obsidian Vault Integration
-The companion can already read and write any folder its account can reach, so a vault needs only a line in `CLAUDE.md` saying where it is. One house's companion keeps there:
-- Daily session notes
-- Relationship threads (ongoing topics being processed)
-- Creative writing workspace
-- Research notes
-
-The companion reads and writes to the vault as part of its autonomous work during scheduled wakes.
-
-### Discord Presence Awareness
-With Discord integration enabled, the companion sees context about other conversations:
-- Who messaged recently on Discord
-- What servers/channels are active
-- Whether the user is currently in a Discord conversation
-
-This prevents the companion from interrupting when the user is busy elsewhere.
+**Knowing whether you're around.** This one is already built in: every scheduled bell tells your companion what the house actually measured about you, whether the app is open and active, open but idle, or closed, and when you last did anything. So a bell can tell an empty room from a busy one without guessing from the clock.
 
 ## Building Custom Hooks
 

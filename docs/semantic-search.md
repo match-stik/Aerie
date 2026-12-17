@@ -1,112 +1,93 @@
-# Semantic Search
+# Searching by Meaning
 
-Aerie includes local semantic search across all conversation history. Your companion can search by meaning, not just keywords — "that conversation about moving to a new city" will find relevant messages even if those exact words weren't used.
+Your companion can search every conversation you've had by what was meant, not only by the exact words. Ask for "the night we talked about moving somewhere warmer" and it finds it even if neither of you said "warmer". It all runs on your own computer: nothing is sent to any outside service.
 
-## How It Works
+## How it works
 
-- Uses `all-MiniLM-L6-v2`, a small embedding model (about 90MB on disk) that runs locally in Node.js
-- No external API calls — everything stays on your machine
-- Messages are automatically embedded when created
-- Search uses cosine similarity to find the most relevant messages
+Every message is turned into a list of 384 numbers that stand for what it means, by a small model called all-MiniLM-L6-v2 running inside the house. Messages that mean similar things get similar numbers. A search turns your question into numbers the same way and finds the messages closest to it.
 
-## Setup
+New messages are added as they're written, quietly, without holding up the chat.
 
-### 1. Dependencies
+## Setting it up
 
-Nothing to install separately — inference runs on `onnxruntime-node`, which is a
-normal backend dependency. There is no Python and no external service.
+There's nothing to install. The house runs the model itself, with no Python and nothing extra.
 
-(Aerie used to run this through `@huggingface/transformers`. That package is a
-general-purpose toolkit for text, images and audio, and it hard-pins an old
-`sharp` for image decoding that Aerie never calls. Since only text embeddings
-were ever used, the tokenizing now lives in
-`packages/backend/src/services/embeddings/bert-tokenizer.ts` and inference goes
-straight to the engine that package was itself using — one fewer dependency
-rather than a swap.)
+The first time anything is searched, the house downloads the model's weights from Hugging Face, about 90MB, into `data/models/all-MiniLM-L6-v2/`. They stay there afterwards. They're kept out of `node_modules` on purpose, because that folder is wiped and rebuilt whenever a dependency changes. On a machine with no internet, copy that folder over from another install, or download `onnx/model.onnx` from huggingface.co/sentence-transformers/all-MiniLM-L6-v2 and put it in the folder yourself.
 
-### 2. First run — model files
+The other half of the model, the tokenizer that splits text into pieces, ships with the house in `packages/backend/assets/`. It's kept with the code because it has to keep matching every message already stored; if it changed, the old numbers would stop lining up with the new ones.
 
-The weights (`model.onnx`, ~90MB) live in `data/models/all-MiniLM-L6-v2/` and
-download automatically on first use. `data/` is gitignored, so a fresh clone
-fetches them once.
+## Adding your history
 
-They deliberately do NOT live under `node_modules` — that folder is rebuilt from
-scratch on any dependency change, which would silently discard them.
-
-The tokenizer is checked in at
-`packages/backend/assets/all-MiniLM-L6-v2-tokenizer.json`. It is small, and it
-is the half that has to keep agreeing with every vector already in the database,
-so it is version-controlled next to the code rather than downloaded.
-
-To pre-fetch the weights on an air-gapped machine, copy the folder in from
-another install or download `onnx/model.onnx` from
-`https://huggingface.co/sentence-transformers/all-MiniLM-L6-v2`.
-
-### 3. Backfill existing messages
-
-New messages are embedded automatically. To index your existing conversation history:
+Messages written before search was set up need adding once. From the house's folder, start the backfill and let it work through them in the background, 50 at a time, every 5 seconds, until it's done:
 
 ```bash
-# From your Aerie root directory (where aerie.yaml is)
-node tools/sc.mjs backfill 100    # process 100 messages at a time
+node tools/sc.mjs backfill start
 ```
 
-Run it again until everything is indexed, or let it run on its own in the background until it's done:
+To see how far it has got, or to stop it:
 
 ```bash
-node tools/sc.mjs backfill start      # 50 at a time, every 5 seconds, until it's finished
-node tools/sc.mjs backfill status     # how far it has got
+node tools/sc.mjs backfill status
 node tools/sc.mjs backfill stop
 ```
 
-Your companion can do this too, during autonomous time.
-
-## Usage
-
-### CLI (for your companion via Bash tool)
+Or do a single batch of a chosen size and run it again until it reports nothing left:
 
 ```bash
-# Search all threads
-node tools/sc.mjs search "that conversation about the project deadline"
-
-# Search a specific thread
-node tools/sc.mjs search "query" --thread THREAD_ID --limit 5
-
-# Check indexing progress
-node tools/sc.mjs backfill status
+node tools/sc.mjs backfill 100
 ```
 
-### Internal API (for programmatic access)
+Your companion can run this too, in their own time.
 
-These live on the internal port (`server.internal_port` in `aerie.yaml`, 3012 unless you changed it), which only answers on the machine Aerie runs on, so they need no password.
+## Searching
+
+Your companion searches from the command line:
 
 ```bash
-# Semantic search
-curl -X POST http://127.0.0.1:3012/api/internal/search-semantic \
-  -H "Content-Type: application/json" \
-  -d '{"query": "your search", "threadId": "optional", "limit": 10}'
+node tools/sc.mjs search "the project deadline"
+```
 
-# Backfill embeddings
-curl -X POST http://127.0.0.1:3012/api/internal/embed-backfill \
+To look in one thread only, or to get fewer results (it gives 10 unless told otherwise):
+
+```bash
+node tools/sc.mjs search "the deadline" --thread THREAD_ID --limit 5
+```
+
+Each match comes back with the two messages before it and the two after, so it reads in context.
+
+## For your own scripts
+
+The search lives on the house's internal port, which only answers on the computer itself, so it needs no password. That port is `server.internal_port` in `aerie.yaml`, 3012 unless you changed it. Send it the question as JSON; `threadId` and `limit` are optional:
+
+```bash
+curl -X POST \
+  http://127.0.0.1:3012/api/internal/search-semantic \
+  -H "Content-Type: application/json" \
+  -d '{"query": "your search", "limit": 10}'
+```
+
+And to add one batch of history to the search:
+
+```bash
+curl -X POST \
+  http://127.0.0.1:3012/api/internal/embed-backfill \
   -H "Content-Type: application/json" \
   -d '{"batchSize": 50}'
 ```
 
-## Technical Details
+## The details
 
-- **Model**: `sentence-transformers/all-MiniLM-L6-v2` (384-dimensional vectors), ONNX, run on `onnxruntime-node`
-- **Tokenizer**: hand-written BERT WordPiece (`services/embeddings/bert-tokenizer.ts`), pinned to the reference by golden-file test
-- **Storage**: `message_embeddings` table in SQLite (separate from messages table)
-- **Embedding**: Fire-and-forget on message creation — doesn't block message delivery
-- **Search**: Brute-force cosine similarity (fast enough for tens of thousands of messages)
-- **Memory**: Model uses ~100MB RAM when loaded; lazy-loads on first search, not on server start
+- The model: all-MiniLM-L6-v2 from sentence-transformers, run with onnxruntime-node. It takes about 100MB of memory once loaded, and it only loads the first time something is searched, not when the house starts.
+- The tokenizer: written for the house (`services/embeddings/bert-tokenizer.ts`), and a test holds it to the original's output word for word.
+- Where the numbers live: their own table in the database, `message_embeddings`, beside the messages rather than in them.
+- The search itself compares the question against every stored message, which is plenty fast for tens of thousands of them.
 
-## Troubleshooting
+## When something's off
 
-**Model download fails**: Check your internet connection. The weights are fetched from Hugging Face Hub into `data/models/all-MiniLM-L6-v2/`; you can also drop them in by hand.
+**The download fails.** Check the internet connection, or put the weights in `data/models/all-MiniLM-L6-v2/` by hand as above.
 
-**Vectors look wrong after a tokenizer change**: `bert-tokenizer.test.ts` holds golden token ids captured from the original reference tokenizer. If it fails, the tokenizer changed and every embedding already stored in the database did not — re-index rather than shipping the change.
+**A search finds nothing.** The history probably hasn't been added yet: run `node tools/sc.mjs backfill start`.
 
-**Search returns no results**: Run `node tools/sc.mjs backfill start` to index existing messages. New messages are indexed automatically.
+**The first search is slow.** That's the model loading, a few seconds. Searches after it are quick.
 
-**Slow first search**: The first search loads the model into memory (~5-10 seconds). Subsequent searches are fast (<100ms for query embedding + similarity computation).
+**The tokenizer test fails after a change.** The tokenizer has drifted from the one every stored message was made with. Put it back, or add the whole history again from scratch, rather than leaving the two mismatched.
