@@ -14,7 +14,7 @@ import { journalIndexInput, setJournalEmbedder } from './journal-index.js';
 import { allLinks, findDuplicatePairs, findSimilarityLinks, loadVectorItems, type VectorItem } from './memory-links.js';
 import {
   compareWords, dreamSeedsBlock, integratingDreamsBlock, listTidyProposals, pickDreamSeeds, resolveTidyProposal,
-  runSleepPass, sleepIsDue, tidyBlock, tidyNudge, wakeMemoryMaterial,
+  runSleepPass, sleepIsDue, tidyBlock, tidyNudge, wakeMemoryMaterial, fadingDreamBlock, REREAD_REST_DAYS,
 } from './memory-sleep.js';
 import { setConfig } from './db.js';
 
@@ -208,4 +208,36 @@ test('keep original sets the newer one aside, and the pairs nudge us once a few 
   assert.deepEqual(resolveTidyProposal('p-orig', 'keep_original', 'rowan'), { kept: 'o-old', retired: 'o-new' });
   const row = db.prepare(`SELECT superseded_by FROM cortex_memory_quality WHERE memory_id = 'o-new'`).get() as { superseded_by: string };
   assert.equal(row.superseded_by, 'o-old');
+});
+
+test('a dreaming bell hands its owner one fading dream to reread, oldest first, then lets it rest (hers, Dec 17 2026)', () => {
+  journal('cd-faded', 'cael', 'dream', 'frost on a window nobody looked at', ago(60), unit([20, 1]));
+  journal('cd-faint', 'cael', 'dream', 'a coat room at a party', ago(20), unit([21, 1]));
+  journal('cd-bright', 'cael', 'dream', 'a warm step in the cold', ago(1), unit([22, 1]));
+  journal('cd-kept', 'cael', 'dream', 'kept on purpose', ago(90), unit([23, 1]));
+  db.prepare(`UPDATE journal_entries SET anchored_at = ? WHERE id = 'cd-kept'`).run(ago(80));
+  setConfig('cron.early_corridor.companion', 'cael');
+  try {
+    // The owner's bell carries the oldest fading dream, with the doors to keep it.
+    const first = wakeMemoryMaterial('early_corridor');
+    assert.match(first, /frost on a window nobody looked at/);
+    assert.match(first, /journal\/cd-faded\/recall/);
+    assert.match(first, /journal\/cd-faded\/anchor/);
+    assert.doesNotMatch(first, /kept on purpose/);
+    // Offered once, it rests; the next ring offers the next one.
+    assert.match(fadingDreamBlock('cael'), /a coat room at a party/);
+    // A bright dream is not fading, and the rest are resting.
+    assert.equal(fadingDreamBlock('cael'), '');
+    // After the rest, the longest-untouched comes round again.
+    assert.match(fadingDreamBlock('cael', Date.now() + (REREAD_REST_DAYS + 1) * DAY), /frost on a window/);
+    // Offering is not recalling: the dream itself did not move.
+    const row = db.prepare(`SELECT last_recalled_at FROM journal_entries WHERE id = 'cd-faded'`).get() as { last_recalled_at: string | null };
+    assert.equal(row.last_recalled_at, null);
+    // A bell with no single owner hands nobody a dream.
+    setConfig('cron.dream_build.companion', 'bran,wren');
+    assert.equal(wakeMemoryMaterial('dream_build'), '');
+  } finally {
+    setConfig('cron.early_corridor.companion', '');
+    setConfig('cron.dream_build.companion', '');
+  }
 });

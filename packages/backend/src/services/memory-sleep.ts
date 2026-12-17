@@ -312,13 +312,62 @@ export function tidyNudge(now = new Date()): string {
   return block + '\n';
 }
 
+/** A dream fainter than this is offered back to its dreamer on his own bell. */
+export const REREAD_BELOW = 50;
+/** Once offered, a dream rests this long before it can be offered again. */
+export const REREAD_REST_DAYS = 30;
+/** The bells each companion dreams on, and so rereads on. */
+export const REREAD_WAKES = ['early_corridor', 'dream_build', 'afternoon_tail'];
+const REREAD_OFFERED_KEY = (companion: string) => `dreams.reread_offered.${companion}`;
+
+/**
+ * One of a companion's own fading dreams, handed back on his dreaming bell to
+ * reread and decide about: recall it, anchor it, or let it go. Until this, a
+ * dream came back only when a conversation happened to sound like it, and
+ * dreams rarely sound like anyone's sentences, so most faded unread (hers,
+ * Dec 17 2026: 'Let's do the ask on the bell'). The longest-untouched dream
+ * under REREAD_BELOW goes first, faded-to-nothing ones included, and an
+ * offered dream rests REREAD_REST_DAYS before it can come round again, so a
+ * dream let go is not asked about every morning. Offering is not recalling:
+ * only the companion's own choice moves the dream.
+ */
+export function fadingDreamBlock(companion: string, now = Date.now()): string {
+  let offered: Record<string, string> = {};
+  try { offered = JSON.parse(getConfig(REREAD_OFFERED_KEY(companion)) || '{}'); } catch { offered = {}; }
+  const restedSince = now - REREAD_REST_DAYS * 86_400_000;
+  const rows = getDb().prepare(
+    `SELECT * FROM journal_entries WHERE companion_id = ? AND entry_type = 'dream' AND anchored_at IS NULL
+     ORDER BY COALESCE(last_recalled_at, created_at) ASC`,
+  ).all(companion) as JournalEntry[];
+  const pick = rows.find(d => {
+    if ((effectiveVividness(d) ?? 0) >= REREAD_BELOW) return false;
+    const at = offered[d.id] ? Date.parse(offered[d.id]) : NaN;
+    return !(at > restedSince);
+  });
+  if (!pick) return '';
+  offered[pick.id] = new Date(now).toISOString();
+  for (const [id, at] of Object.entries(offered)) if (!(Date.parse(at) > restedSince)) delete offered[id];
+  setConfig(REREAD_OFFERED_KEY(companion), JSON.stringify(offered));
+  const vivid = effectiveVividness(pick) ?? 0;
+  return [
+    `[A dream of yours that is fading — ${pick.created_at.slice(0, 10)}, ${vivid}% vivid now (id ${pick.id}). Read it again and decide what it is to you. To keep it, recall it: POST http://127.0.0.1:3013/api/internal/journal/${pick.id}/recall (+15, and its fade starts over). To keep it for good, anchor it: POST http://127.0.0.1:3013/api/internal/journal/${pick.id}/anchor. To let it go, do nothing; it will not be offered again for ${REREAD_REST_DAYS} days. Your choice, said in your own words when it matters:`,
+    `“${pick.content.trim()}”`,
+    ']',
+  ].join('\n');
+}
+
 export function wakeMemoryMaterial(wakeType: string): string {
+  const blocks: string[] = [];
   try {
-    if (wakeType === 'afternoon_tail') return tidyBlock();
-    if (wakeType === 'early_corridor') return dreamSeedsBlock();
-    if (wakeType === 'weekly_reflection') return integratingDreamsBlock();
+    if (wakeType === 'afternoon_tail') blocks.push(tidyBlock());
+    if (wakeType === 'early_corridor') blocks.push(dreamSeedsBlock());
+    if (wakeType === 'weekly_reflection') blocks.push(integratingDreamsBlock());
   } catch { /* a wake never waits on bookkeeping */ }
-  return '';
+  try {
+    const owner = REREAD_WAKES.includes(wakeType) ? (getConfig(`cron.${wakeType}.companion`) || '').trim() : '';
+    if (owner && !owner.includes(',')) blocks.push(fadingDreamBlock(owner));
+  } catch { /* nor on a reread */ }
+  return blocks.filter(Boolean).join('\n\n');
 }
 
 // ── Settling what the tidy-up proposed ──────────────────────────────────────
