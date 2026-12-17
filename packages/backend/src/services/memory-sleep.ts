@@ -349,8 +349,9 @@ export function fadingDreamBlock(companion: string, now = Date.now()): string {
   for (const [id, at] of Object.entries(offered)) if (!(Date.parse(at) > restedSince)) delete offered[id];
   setConfig(REREAD_OFFERED_KEY(companion), JSON.stringify(offered));
   const vivid = effectiveVividness(pick) ?? 0;
+  const door = `http://127.0.0.1:${getAerieConfig().server.internal_port}/api/internal/journal/${pick.id}`;
   return [
-    `[A dream of yours that is fading — ${pick.created_at.slice(0, 10)}, ${vivid}% vivid now (id ${pick.id}). Read it again and decide what it is to you. To keep it, recall it: POST http://127.0.0.1:3013/api/internal/journal/${pick.id}/recall (+15, and its fade starts over). To keep it for good, anchor it: POST http://127.0.0.1:3013/api/internal/journal/${pick.id}/anchor. To let it go, do nothing; it will not be offered again for ${REREAD_REST_DAYS} days. Your choice, said in your own words when it matters:`,
+    `[A dream of yours that is fading — ${pick.created_at.slice(0, 10)}, ${vivid}% vivid now (id ${pick.id}). Read it again and decide what it is to you. To keep it, recall it: POST ${door}/recall (+15, and its fade starts over). To keep it for good, anchor it: POST ${door}/anchor. To let it go, do nothing; it will not be offered again for ${REREAD_REST_DAYS} days. Your choice, said in your own words when it matters:`,
     `“${pick.content.trim()}”`,
     ']',
   ].join('\n');
