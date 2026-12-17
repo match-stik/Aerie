@@ -20,6 +20,7 @@ import { cn, haptic, withAlpha } from './lib/utils';
 import { SettingsDashboard } from './components/SettingsDashboard';
 import { ContactInfo } from './components/ContactInfo';
 import { LockScreen } from './components/LockScreen';
+import { FirstRun } from './components/FirstRun';
 import { HomeScreen } from './components/HomeScreen';
 import { DeskRail } from './components/DeskRail';
 import { RadarApp } from './components/RadarApp';
@@ -461,6 +462,17 @@ export default function App() {
       })
       .catch(() => {});
   }, [companionsVersion]);
+
+  // The house's first run: with nobody living in it yet, the app walks its
+  // person through meeting their companions before anything else
+  // (components/FirstRun, services/first-run.ts).
+  const [firstRun, setFirstRun] = useState<{ needed: boolean; userName: string } | null>(null);
+  useEffect(() => {
+    apiFetch('/api/setup/first-run')
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => { if (data && typeof data.needed === 'boolean') setFirstRun({ needed: data.needed, userName: String(data.userName || '') }); })
+      .catch(() => {});
+  }, []);
 
   // Companions assigned to the active thread — the chat header shows only
   // these avatars. Threads with no explicit assignments fall back to all
@@ -2004,6 +2016,14 @@ export default function App() {
           cardBacks={(theme.dockCardBacks ?? theme.homeCardBacks) !== false}
           iconCards={theme.dockIconCards === true}
           accentIcons={drawerLookOf(theme).iconColor === 'accent'}
+        />
+      )}
+
+      {firstRun?.needed && osState !== 'locked' && (
+        <FirstRun
+          colors={colors}
+          userName={firstRun.userName}
+          onDone={() => { setFirstRun({ ...firstRun, needed: false }); setCompanionsVersion((v) => v + 1); }}
         />
       )}
 

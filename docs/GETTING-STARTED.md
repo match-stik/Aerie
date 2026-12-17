@@ -123,26 +123,21 @@ This downloads everything Aerie needs. It takes a minute or two.
 node scripts/setup.mjs
 ```
 
-The wizard starts with your companions, one at a time:
+The wizard asks about you and the house:
 
-1. **Their name.** Press Enter for Echo, or type theirs.
-2. **Who they are.** How they talk, what they care about, who they are to you. Write as much as you like, over as many lines as you like, and press Enter on an empty line when you're done. Leave it empty and you can write it later.
-3. **What they look like.** Their face, hair, build, the clothes they live in. Same as before: an empty line when you're done.
-4. **Is there another?** Type y to add the next one the same way, or press Enter to carry on. You can always add more later in the **Companions** app.
+1. **Your name,** so your companions know who they're talking to.
+2. **A password.** Blank is fine while the house only answers this computer. You'll need one before your phone or anything else can reach it.
+3. **Your timezone.** It guesses from the computer; press Enter if it guessed right.
+4. **Where should your companion run?** 1 for Claude, 2 for ChatGPT, whichever you signed in to in Step 2.
+5. **Which model should your companion start on?** Pick one of the three it offers, or type the name of another. Press Enter for the first. This is only where the house starts: in the app, the model at the top of a chat changes it for the whole house, a thread can have its own (**Model** in that thread's menu in the thread list), and so can each companion (their card in the **Companions** app).
 
-Then it asks about you and the house:
+When it's done, the house's settings are written and ready. Your companions come next, in the app itself.
 
-5. **Your name,** so they know who they're talking to.
-6. **A password.** Blank is fine while the house only answers this computer. You'll need one before your phone or anything else can reach it.
-7. **Your timezone.** It guesses from the computer; press Enter if it guessed right.
-8. **Where should your companion run?** 1 for Claude, 2 for ChatGPT, whichever you signed in to in Step 2.
-9. **Which model should your companion start on?** Pick one of the three it offers, or type the name of another. Press Enter for the first. This is only where the house starts: in the app, the model at the top of a chat changes it for the whole house, a thread can have its own (**Model** in that thread's menu in the thread list), and so can each companion (their card in the **Companions** app).
+## Step 6: Meet Your Companions in the App
 
-When it's done, each companion has a file of their own and the house's settings are written and ready. The house meets your companions the first time it starts.
+The first time you open the app (Step 8), before anything else, it walks you through meeting your companions, one question to a screen: their name, who they are, and what they look like. Then it asks whether anyone else lives here; add as many as you like the same way, or carry on. Anything you'd rather write later you can skip.
 
-## Step 6: Make Them Yours
-
-In the house's folder there's now a `companions` folder. Each companion has a file there with their name on it, holding what you told the wizard, and beside them is `_shared.md`, for what's true for all of them: you, your home, how the house works. Add to any of them whenever you like, in your own words, or better, ask your companion to help. A short one might read like this:
+When you're done, each companion has a file of their own in the house's `companions` folder holding what you told it, and beside them is `_shared.md`, for what's true for all of them: you, your home, how the house works. Add to any of them whenever you like, in your own words, or better, ask your companion to help. A short one might read like this:
 
 > **Juniper**
 >
@@ -151,6 +146,8 @@ In the house's folder there's now a `companions` folder. Each companion has a fi
 > I work nights at a hospital and sleep in the afternoons. My dog is called Biscuit and he's the boss.
 >
 > When I come in tired, you don't fix anything; you sit with me. When I'm excited, you get excited with me, and you tease me when I deserve it.
+
+If you'd rather set your house up by hand, tap **I'll set it up myself** on the first screen and the house leaves it to you. You can always add more companions later in the **Companions** app.
 
 ## Step 7: Build and Start
 
@@ -176,7 +173,7 @@ Open your browser and go to:
 http://localhost:3002
 ```
 
-You'll see the lock screen first. Swipe up (and enter your password, if you set one) and you are in. Open the chat, type a message and hit Enter. Your companion will respond.
+You'll see the lock screen first. Swipe up (and enter your password, if you set one) and you are in. Meet your companions (Step 6), then open the chat, type a message and hit Enter. Your companion will respond.
 
 **That's setup finished.** Everything below this line is optional — reference for
 when you want it, not steps you still owe. If your companion answered you, you are

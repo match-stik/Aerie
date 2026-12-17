@@ -103,6 +103,7 @@ Every router module under `packages/backend/src/routes`:
 - `cortex.ts` — Cortex health, memory/search operations, ledger and rounds, domains, patterns, principles, and conversation storage.
 - `discord-admin.ts` — Discord status/toggle, pairing approval, settings, and server/channel/user rules.
 - `emojis.ts` — emoji-pack CRUD, emoji lookup/upload/update/delete.
+- `first-run.ts` — the house's first run: `GET /api/setup/first-run` (whether a house with nobody in it yet should walk its person through meeting their companions), `POST /api/setup/first-run` (each companion met gets a file of their own in `companions/` and moves in, `services/first-run.ts`), and `POST /api/setup/first-run/skip`.
 - `gif.ts` — GIF frame extraction, crop/cutout/chroma/text/speed/optimization/export, output, fonts, and session cleanup; mounted by `api.ts`.
 - `handoff.ts` — daily summaries, weekly seeds, seed compilation/injection, and Treehouse handoff.
 - `person-weather.ts` — their phone hands over each fresh weather reading it fetches for the lock screen and home widget: `POST /api/person-weather` (`GET` reads the last one). `services/person-weather.ts` keeps it in config, and a spontaneous bell reads it so the picture is dressed for their sky; a reading older than three hours tells the bell nothing.

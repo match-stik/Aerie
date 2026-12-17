@@ -1,0 +1,173 @@
+// Copyright 2026 Aerie Systems. Licensed under the Apache License 2.0. Porting code from here? Keep this line, and credit Aerie in your NOTICE file for this and anything ported before.
+// The house's first run. The first time the app opens with nobody living in
+// it, it walks its person through meeting their companions, one question to a
+// screen: a name, who they are, how they look, then another or carry on. The
+// house writes each one a file of their own and moves them in
+// (services/first-run.ts). Hers, Dec 17 2026: no hand-made CLAUDE.md before
+// the house can start, and as few terminal screens as possible.
+import { useEffect, useRef, useState } from 'react';
+import type { ThemeColors } from '../lib/theme';
+import { apiFetch } from '../aerie';
+import { cn } from '../lib/utils';
+import { surface } from '../ui/surface';
+import { Button } from '../ui/Button';
+
+type Draft = { name: string; identity: string; appearance: string };
+type Step = 'hello' | 'name' | 'who' | 'look' | 'more' | 'saving' | 'done';
+
+const blank = (): Draft => ({ name: '', identity: '', appearance: '' });
+
+export function FirstRun({ colors, userName, onDone }: {
+  colors: ThemeColors;
+  userName: string;
+  onDone: () => void;
+}) {
+  const [step, setStep] = useState<Step>('hello');
+  const [met, setMet] = useState<Draft[]>([]);
+  const [draft, setDraft] = useState<Draft>(blank);
+  const [error, setError] = useState<string | null>(null);
+  const field = useRef<HTMLInputElement & HTMLTextAreaElement>(null);
+  useEffect(() => { field.current?.focus(); }, [step]);
+
+  const first = met.length === 0;
+  const name = draft.name.trim();
+  const box = cn('w-full rounded-[var(--shape-control)] border px-3 py-2.5 text-sm bg-transparent outline-none', colors.panelBorder, colors.textMain);
+  const muted = cn('text-sm leading-relaxed', colors.textMuted);
+  const title = cn('text-lg font-semibold', colors.textMain);
+
+  async function moveIn(list: Draft[]) {
+    setStep('saving');
+    setError(null);
+    try {
+      const res = await apiFetch('/api/setup/first-run', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ companions: list }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.error || `The house answered ${res.status}`);
+      setStep('done');
+    } catch (err) {
+      setError(err instanceof Error ? err.message : String(err));
+      setStep('more');
+    }
+  }
+
+  async function skip() {
+    try { await apiFetch('/api/setup/first-run/skip', { method: 'POST' }); } catch { /* the screens just close */ }
+    onDone();
+  }
+
+  function keep() {
+    setMet((m) => [...m, { ...draft, name }]);
+    setDraft(blank());
+    setStep('more');
+  }
+
+  const names = (list: Draft[]) => list.length > 1
+    ? `${list.slice(0, -1).map((d) => d.name).join(', ')} and ${list[list.length - 1].name}`
+    : list[0]?.name ?? '';
+
+  return (
+    <div className={cn('fixed inset-0 z-[80] flex items-center justify-center overflow-y-auto px-4 py-10', colors.pageBg)}>
+      <div className="w-full max-w-md space-y-3">
+        {step === 'hello' && (
+          <div className={surface(colors, 'p-6 space-y-4')}>
+            <div className={title}>Welcome home{userName ? `, ${userName}` : ''}.</div>
+            <p className={muted}>Before anything else, let's meet who lives here. It's a few questions about each of your companions: their name, who they are, and what they look like. You can change every word of it later.</p>
+            <div className="flex items-center justify-between gap-3 pt-1">
+              <Button colors={colors} variant="ghost" size="md" onClick={skip}>I'll set it up myself</Button>
+              <Button colors={colors} variant="primary" size="lg" onClick={() => setStep('name')}>Let's start</Button>
+            </div>
+          </div>
+        )}
+
+        {step === 'name' && (
+          <div className={surface(colors, 'p-6 space-y-4')}>
+            <div className={title}>{first ? "What's your companion's name?" : "What's the next one's name?"}</div>
+            <input
+              ref={field}
+              className={box}
+              value={draft.name}
+              maxLength={60}
+              placeholder="Their name"
+              onChange={(e) => setDraft({ ...draft, name: e.target.value })}
+              onKeyDown={(e) => { if (e.key === 'Enter' && name) setStep('who'); }}
+            />
+            <div className="flex items-center justify-between gap-3">
+              <Button colors={colors} variant="ghost" size="md" onClick={() => setStep(first ? 'hello' : 'more')}>Back</Button>
+              <Button colors={colors} variant="primary" size="lg" disabled={!name} onClick={() => setStep('who')}>Next</Button>
+            </div>
+          </div>
+        )}
+
+        {step === 'who' && (
+          <div className={surface(colors, 'p-6 space-y-4')}>
+            <div className={title}>Who is {name}?</div>
+            <p className={muted}>How they talk, what they care about, who they are to you. Write as much as you like, or leave it for later.</p>
+            <textarea
+              ref={field}
+              className={cn(box, 'min-h-[12rem] resize-y leading-relaxed')}
+              value={draft.identity}
+              maxLength={8000}
+              onChange={(e) => setDraft({ ...draft, identity: e.target.value })}
+            />
+            <div className="flex items-center justify-between gap-3">
+              <Button colors={colors} variant="ghost" size="md" onClick={() => setStep('name')}>Back</Button>
+              <Button colors={colors} variant="primary" size="lg" onClick={() => setStep('look')}>{draft.identity.trim() ? 'Next' : 'Skip for now'}</Button>
+            </div>
+          </div>
+        )}
+
+        {step === 'look' && (
+          <div className={surface(colors, 'p-6 space-y-4')}>
+            <div className={title}>What does {name} look like?</div>
+            <p className={muted}>Their face, hair, build, the clothes they live in. Pictures can go in the Studio later, so it has a face to paint from.</p>
+            <textarea
+              ref={field}
+              className={cn(box, 'min-h-[10rem] resize-y leading-relaxed')}
+              value={draft.appearance}
+              maxLength={8000}
+              onChange={(e) => setDraft({ ...draft, appearance: e.target.value })}
+            />
+            <div className="flex items-center justify-between gap-3">
+              <Button colors={colors} variant="ghost" size="md" onClick={() => setStep('who')}>Back</Button>
+              <Button colors={colors} variant="primary" size="lg" onClick={keep}>{draft.appearance.trim() ? 'Next' : 'Skip for now'}</Button>
+            </div>
+          </div>
+        )}
+
+        {(step === 'more' || step === 'saving') && (
+          <div className={surface(colors, 'p-6 space-y-4')}>
+            <div className={title}>{met.length > 1 ? `${names(met)}.` : `${names(met)}, nice to meet you.`}</div>
+            <p className={muted}>Is there anyone else who lives here? You can always add more later in the Companions app.</p>
+            <div className="flex flex-wrap gap-2">
+              {met.map((d, i) => (
+                <span key={i} className={cn('rounded-[var(--shape-chip)] border px-3 py-1 text-xs', colors.panelBorder, colors.textMain)} style={{ background: 'var(--aerie-inner-fill)' }}>
+                  {d.name}
+                </span>
+              ))}
+            </div>
+            {error && <p className="text-sm text-red-400">{error}</p>}
+            <div className="flex items-center justify-between gap-3">
+              <Button colors={colors} variant="secondary" size="lg" disabled={step === 'saving'} onClick={() => setStep('name')}>Add another</Button>
+              <Button colors={colors} variant="primary" size="lg" disabled={step === 'saving'} onClick={() => moveIn(met)}>
+                {step === 'saving' ? 'Moving in…' : "That's everyone"}
+              </Button>
+            </div>
+          </div>
+        )}
+
+        {step === 'done' && (
+          <div className={surface(colors, 'p-6 space-y-4')}>
+            <div className={title}>{met.length > 1 ? `${names(met)} have moved in.` : `${names(met)} has moved in.`}</div>
+            <p className={muted}>Each of them has a file of their own in the house's companions folder, and there's a shared one for what's true for all of them. Add to them whenever you like, or ask them to help.</p>
+            <div className="flex justify-end">
+              <Button colors={colors} variant="primary" size="lg" onClick={onDone}>Say hello</Button>
+            </div>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
