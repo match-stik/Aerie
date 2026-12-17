@@ -10,7 +10,7 @@ import { mkdirSync, readFileSync, renameSync, unlinkSync } from 'node:fs';
 import { randomUUID } from 'node:crypto';
 import { join, resolve, sep } from 'node:path';
 import { PROJECT_ROOT, getAerieConfig } from '../config.js';
-import { importConversations, parseExport, readExportFile, type ImportProgress } from '../services/conversation-import.js';
+import { importConversations, importedSpeakers, parseExport, readExportFile, renameImportedSpeaker, type ImportProgress } from '../services/conversation-import.js';
 import { embed, vectorToBuffer } from '../services/embeddings.js';
 import { saveConversation } from '../services/cortex.js';
 import { importLetta, slugForNewCompanion, type LettaChoice, type LettaDoor } from '../services/letta-import.js';
@@ -175,12 +175,13 @@ router.post('/memory/import/conversations', exportUpload.single('file'), (req, r
   void (async () => {
     try {
       const person = String(req.body?.person || getAerieConfig().identity?.user_name || 'You');
+      const companion = typeof req.body?.companion === 'string' ? req.body.companion : '';
       // Read inside its own step, so the file's bytes and its text can be let
       // go before the long import starts (a big export is several copies of
       // itself in memory at this point).
       const convs = (() => {
         const bytes = readFileSync(uploaded);
-        return parseExport(readExportFile(new Uint8Array(bytes.buffer, bytes.byteOffset, bytes.byteLength), file.originalname), { person });
+        return parseExport(readExportFile(new Uint8Array(bytes.buffer, bytes.byteOffset, bytes.byteLength), file.originalname), { person, companion });
       })();
       job.state = 'importing';
       job.progress = { conversations: convs.length, done: 0, skipped: 0, passages: 0, shelved: 0 };
@@ -202,6 +203,28 @@ router.post('/memory/import/conversations', exportUpload.single('file'), (req, r
       try { unlinkSync(uploaded); } catch { /* already gone */ }
     }
   })();
+});
+
+// The names in the old chats already brought in, and renaming one: the
+// companion's side said Claude, ChatGPT, Grok and the rest before the importer
+// called it Companion (Dec 17 2026).
+router.get('/memory/import/speakers', (_req, res) => {
+  res.json({ speakers: importedSpeakers() });
+});
+
+router.post('/memory/import/speakers', (req, res) => {
+  if (conversationJob && (conversationJob.state === 'reading' || conversationJob.state === 'importing')) {
+    return res.status(409).json({ error: 'An import is running; rename once it finishes.' });
+  }
+  const from = typeof req.body?.from === 'string' ? req.body.from : null;
+  const to = typeof req.body?.to === 'string' ? req.body.to : '';
+  if (from === null) return res.status(400).json({ error: 'Say which name to change.' });
+  try {
+    const changed = renameImportedSpeaker(from, to);
+    res.json({ changed, speakers: importedSpeakers() });
+  } catch (err) {
+    res.status(400).json({ error: err instanceof Error ? err.message : String(err) });
+  }
 });
 
 router.get('/memory/import/conversations/status', (_req, res) => {

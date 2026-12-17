@@ -40,7 +40,7 @@ test('ChatGPT: the shown branch only, system lines and abandoned branches left o
   assert.equal(c.house, 'gpt');
   assert.deepEqual(c.messages.map((m) => `${m.speaker}: ${m.text}`), [
     'Sam: Can we plant tomatoes in May?',
-    'ChatGPT: Yes, after the last frost, which is usually mid May where you are.',
+    'Companion: Yes, after the last frost, which is usually mid May where you are.',
     'Sam: Perfect, mid May it is.',
   ]);
   assert.match(c.messages[0].date ?? '', /^2025-10-09$/);
@@ -50,7 +50,7 @@ test('Claude: the words only, never the thinking block', () => {
   const [c] = parseExport(JSON.stringify(CLAUDE_EXPORT));
   assert.equal(c.house, 'claude');
   assert.deepEqual(c.messages.map((m) => m.text), ['What name feels like yours?', 'Call me Juniper. Glad to meet you.']);
-  assert.equal(c.messages[1].speaker, 'Claude');
+  assert.equal(c.messages[1].speaker, 'Companion');
   assert.equal(c.messages[1].date, '2026-02-04');
 });
 
@@ -117,9 +117,9 @@ test('Copilot: the activity CSV, newest first, reads back in order with quoted c
   assert.equal(soup.house, 'copilot');
   assert.deepEqual(soup.messages.map((m) => `${m.speaker}: ${m.text}`), [
     'Sam: Hi, I want to make bean soup.',
-    'Copilot: Hello! Ready when you are.',
+    'Companion: Hello! Ready when you are.',
     'Sam: When do the beans go in?',
-    'Copilot: Yes, add the beans last, so they hold.\nThen simmer.',
+    'Companion: Yes, add the beans last, so they hold.\nThen simmer.',
   ]);
   assert.equal(soup.messages[0].date, '2026-07-20');
   // The same file a second time gives the same ids, so a re-import is skipped.
@@ -146,7 +146,7 @@ test('Grok: prod-grok-backend.json reads in time order, as picked or inside the 
   assert.equal(direct[0].sourceId, 'gk-1');
   assert.deepEqual(direct[0].messages.map((m) => `${m.speaker}: ${m.text}`), [
     'Sam: Paint me a lighthouse at dusk.',
-    'Grok: Here is a lighthouse at dusk, warm light in the lamp room.',
+    'Companion: Here is a lighthouse at dusk, warm light in the lamp room.',
   ]);
   assert.equal(direct[0].messages[0].date, '2026-03-01');
   const zip = zipSync({
@@ -186,15 +186,15 @@ test('Gemini: My Activity rows are gathered by conversation, put back in time or
   assert.equal(song.title, 'Write me a song about a house');
   assert.deepEqual(song.messages.map((m) => `${m.speaker}: ${m.text}`), [
     'Sam: Write me a song about a house',
-    'Gemini: Verse one',
+    'Companion: Verse one',
     'Sam: And the chorus?',
-    "Gemini: Try this:\n\n- Line one & two\n- It's yours",
+    "Companion: Try this:\n\n- Line one & two\n- It's yours",
   ]);
   assert.equal(song.messages[0].date, '2026-11-07');
   const couch = convs.find((c) => c.sourceId === 'gemini-bb22')!;
   assert.deepEqual(couch.messages.map((m) => `${m.speaker}: ${m.text}`), [
     'Sam: Paint the three of them on a couch\n[Attached 2 files]',
-    'Gemini: Here they are.\n[1 generated image]',
+    'Companion: Here they are.\n[1 generated image]',
   ]);
   const zip = zipSync({
     'Takeout/My Activity/Gemini Apps/MyActivity.json': strToU8(JSON.stringify(GEMINI_ACTIVITY)),
@@ -232,7 +232,7 @@ test('a many-conversation export read one at a time gives the same words as read
       { sender: 'assistant', text: `Answer ${i}.`, created_at: '2026-02-04T09:01:00Z' },
     ],
   }));
-  const whole = parseClaude(many, { person: 'You', assistant: 'Claude' });
+  const whole = parseClaude(many, { person: 'You', assistant: 'Companion' });
   assert.deepEqual(parseExport(JSON.stringify(many, null, 2)), whole);
   assert.equal(whole.length, 5);
 });
@@ -258,7 +258,7 @@ test('a Letta messages.jsonl comes in as one conversation, their words without L
   assert.equal(conv.sourceId, 'letta:local-conv-1');
   assert.deepEqual(conv.messages.map((m) => [m.speaker, m.text, m.date]), [
     ['Sam', 'Hi! My cats are Pepper and Moss.', '2026-11-27'],
-    ['Letta', 'Great to meet you, Sam!', '2026-11-27'],
+    ['Companion', 'Great to meet you, Sam!', '2026-11-27'],
   ]);
 });
 
@@ -285,7 +285,7 @@ test('what `letta messages list` prints is grouped back into its conversations',
     { id: '3', date: '2026-11-27T09:07:59Z', conversation_id: 'c1', message_type: 'reasoning_message', role: 'assistant', reasoning: 'hmm' },
   ];
   const [conv] = parseExport(JSON.stringify(list), { person: 'Sam' });
-  assert.deepEqual(conv.messages.map((m) => [m.speaker, m.text]), [['Sam', 'Remember my cats.'], ['Letta', 'Saved them.']]);
+  assert.deepEqual(conv.messages.map((m) => [m.speaker, m.text]), [['Sam', 'Remember my cats.'], ['Companion', 'Saved them.']]);
 });
 
 // The Letta desktop app:
@@ -310,7 +310,7 @@ test('the Letta app\'s zipped transcripts folder brings each conversation, their
   assert.equal(a.house, 'letta');
   assert.deepEqual(a.messages.map((m) => [m.speaker, m.text, m.date]), [
     ['Sam', 'Hi there', '2026-11-23'],
-    ['Letta', 'Hey, there you are.', '2026-11-23'],
+    ['Companion', 'Hey, there you are.', '2026-11-23'],
   ]);
   assert.ok(convs.some((c) => c.sourceId === 'letta:conv-bbb' && c.messages[0].text === 'Second one'));
 });
@@ -318,5 +318,38 @@ test('the Letta app\'s zipped transcripts folder brings each conversation, their
 test('one Letta app transcript.jsonl picked on its own reads too', () => {
   const convs = parseExport(LETTA_TRANSCRIPT, { person: 'Sam' });
   assert.equal(convs.length, 1);
-  assert.deepEqual(convs[0].messages.map((m) => m.speaker), ['Sam', 'Letta']);
+  assert.deepEqual(convs[0].messages.map((m) => m.speaker), ['Sam', 'Companion']);
+});
+
+test('the companion\'s side goes in under the name given, and a name already in can be changed (hers, Dec 17 2026)', async () => {
+  const { parseExport, importedSpeakers, renameImportedSpeaker } = await import('./conversation-import.js');
+  const claude = JSON.stringify([{ uuid: 'r1', name: 'Rename me', created_at: '2026-02-04T09:00:00Z', chat_messages: [
+    { sender: 'human', text: 'Hi there.', created_at: '2026-02-04T09:00:00Z' },
+    { sender: 'assistant', text: 'Hello, love.', created_at: '2026-02-04T09:01:00Z' },
+  ] }]);
+  assert.equal(parseExport(claude, { person: 'Sam' })[0].messages[1].speaker, 'Companion');
+  assert.equal(parseExport(claude, { person: 'Sam', companion: '  Juniper ' })[0].messages[1].speaker, 'Juniper');
+
+  const { mkdtempSync, rmSync } = await import('node:fs');
+  const { tmpdir } = await import('node:os');
+  const { join } = await import('node:path');
+  const Database = (await import('better-sqlite3')).default;
+  const dir = mkdtempSync(join(tmpdir(), 'rename-speaker-'));
+  try {
+    const path = join(dir, 'archive-index.db');
+    const db = new Database(path);
+    db.exec('CREATE TABLE passages (id INTEGER PRIMARY KEY, conversation_id TEXT NOT NULL, house TEXT NOT NULL, title TEXT, date TEXT, speaker TEXT, text TEXT NOT NULL, embedding BLOB NOT NULL)');
+    const add = db.prepare('INSERT INTO passages (conversation_id, house, speaker, text, embedding) VALUES (?, ?, ?, ?, ?)');
+    add.run('c1', 'claude', 'Claude', 'one', Buffer.alloc(4));
+    add.run('c1', 'claude', 'Claude', 'two', Buffer.alloc(4));
+    add.run('c1', 'claude', 'Sam', 'three', Buffer.alloc(4));
+    db.close();
+    assert.deepEqual(importedSpeakers(path), [{ speaker: 'Claude', passages: 2 }, { speaker: 'Sam', passages: 1 }]);
+    assert.equal(renameImportedSpeaker('Claude', ' Companion ', path), 2);
+    assert.deepEqual(importedSpeakers(path), [{ speaker: 'Companion', passages: 2 }, { speaker: 'Sam', passages: 1 }]);
+    assert.equal(renameImportedSpeaker('Nobody', 'X', path), 0);
+    assert.throws(() => renameImportedSpeaker('Sam', '  ', path), /new name/);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
 });

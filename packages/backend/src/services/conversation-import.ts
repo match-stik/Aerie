@@ -352,12 +352,12 @@ function readLettaFolder(files: Record<string, Uint8Array>): string | null {
   return JSON.stringify({ [LETTA_ENVELOPE]: conversations });
 }
 
-function parseLettaEnvelope(data: unknown, person: string): ImportedConversation[] | null {
+function parseLettaEnvelope(data: unknown, person: string, companion = 'Letta'): ImportedConversation[] | null {
   const list = data && typeof data === 'object' && !Array.isArray(data) ? (data as Record<string, unknown>)[LETTA_ENVELOPE] : null;
   if (!Array.isArray(list)) return null;
   const out: ImportedConversation[] = [];
   for (const c of list as { shape?: string; id?: string; agent?: string | null; title?: string | null; text?: string }[]) {
-    const names = { person, assistant: c?.agent || 'Letta' };
+    const names = { person, assistant: c?.agent || companion };
     const conv = c?.shape === 'transcript'
       ? parseLettaTranscript(String(c?.text ?? ''), names, c?.id || undefined)
       : parseLettaJsonl(String(c?.text ?? ''), names, c?.title || undefined);
@@ -462,23 +462,29 @@ export function parseGemini(data: unknown[], names: { person: string; assistant:
   return out;
 }
 
-export function parseExport(text: string, opts: { person?: string } = {}): ImportedConversation[] {
+export function parseExport(text: string, opts: { person?: string; companion?: string } = {}): ImportedConversation[] {
+  // The other side of every chat is the companion, whatever app it ran in: an
+  // export says Claude, ChatGPT or Grok, but the person on that side was
+  // somebody's companion, so it goes in under the name the importer gives, or
+  // Companion when none is given (Dec 17 2026). An export that names its agent
+  // (Letta's) keeps that name.
+  const companion = (opts.companion || '').trim().slice(0, 60) || 'Companion';
   // Only the head is read to tell a CSV from JSON: on a one-line JSON export
   // the 'first line' is the whole file, and lowercasing it made more copies of
   // a 97MB export than the import itself needed.
   const firstLine = text.slice(0, 512).replace(/^\uFEFF/, '').split(/\r?\n/, 1)[0].toLowerCase();
   if (/^conversation,time,author,message/.test(firstLine.replace(/\s+/g, ''))) {
-    return parseCopilotCsv(text, { person: (opts.person || 'You').trim(), assistant: 'Copilot' });
+    return parseCopilotCsv(text, { person: (opts.person || 'You').trim(), assistant: companion });
   }
   const person = (opts.person || 'You').trim();
   // One Letta conversation file on its own: a messages.jsonl, session line first.
   if (/^\{\s*"type"\s*:\s*"session"/.test(text.slice(0, 200).replace(/^\uFEFF/, ''))) {
-    const one = parseLettaJsonl(text, { person, assistant: 'Letta' });
+    const one = parseLettaJsonl(text, { person, assistant: companion });
     if (one) return [one];
   }
   // One transcript.jsonl from the Letta desktop app.
   if (/^\{\s*"kind"\s*:/.test(text.slice(0, 200).replace(/^\uFEFF/, ''))) {
-    const one = parseLettaTranscript(text, { person, assistant: 'Letta' });
+    const one = parseLettaTranscript(text, { person, assistant: companion });
     if (one) return [one];
   }
   // A ChatGPT or Claude export is one big array. Parsing it whole holds every
@@ -487,22 +493,22 @@ export function parseExport(text: string, opts: { person?: string } = {}): Impor
   // (Sol, Rose's house, Nov 21 2026). So the array is read one conversation at
   // a time: each element is cut out, parsed, boiled down to its words, and
   // its tree let go before the next.
-  const streamed = parseArrayExport(text, person);
+  const streamed = parseArrayExport(text, person, companion);
   if (streamed) return streamed;
   let data: unknown;
   try { data = JSON.parse(text); } catch { throw new Error('That file is not a chat export this house can read (a ChatGPT or Claude conversations.json, Grok\'s prod-grok-backend.json, or a Copilot activity CSV).'); }
-  const letta = parseLettaEnvelope(data, person);
+  const letta = parseLettaEnvelope(data, person, companion);
   if (letta) return letta;
   if (data && typeof data === 'object' && !Array.isArray(data) && Array.isArray((data as { conversations?: unknown }).conversations)) {
-    return parseGrok(data, { person, assistant: 'Grok' });
+    return parseGrok(data, { person, assistant: companion });
   }
   if (!Array.isArray(data)) throw new Error('That file is not a chat export this house can read (a ChatGPT or Claude conversations.json, Grok\'s prod-grok-backend.json, or a Copilot activity CSV).');
   const sample = data.find((d) => d && typeof d === 'object') as Record<string, unknown> | undefined;
   if (!sample) return [];
-  if ('mapping' in sample) return parseChatGPT(data, { person, assistant: 'ChatGPT' });
-  if ('chat_messages' in sample) return parseClaude(data, { person, assistant: 'Claude' });
-  if (isGeminiActivity(sample)) return parseGemini(data, { person, assistant: 'Gemini' });
-  if (isLettaMessageRow(sample)) return parseLettaMessageList(data, { person, assistant: 'Letta' });
+  if ('mapping' in sample) return parseChatGPT(data, { person, assistant: companion });
+  if ('chat_messages' in sample) return parseClaude(data, { person, assistant: companion });
+  if (isGeminiActivity(sample)) return parseGemini(data, { person, assistant: companion });
+  if (isLettaMessageRow(sample)) return parseLettaMessageList(data, { person, assistant: companion });
   throw new Error('Not a ChatGPT or Claude export this house knows how to read.');
 }
 
@@ -544,7 +550,7 @@ export function* topLevelElements(text: string): Generator<string, void, undefin
 }
 
 /** A ChatGPT or Claude array export, read one conversation at a time; null when it isn't one. */
-function parseArrayExport(text: string, person: string): ImportedConversation[] | null {
+function parseArrayExport(text: string, person: string, companion = 'Companion'): ImportedConversation[] | null {
   const head = text.slice(0, 64).replace(/^\uFEFF/, '').trimStart();
   if (!head.startsWith('[')) return null;
   const out: ImportedConversation[] = [];
@@ -568,16 +574,16 @@ function parseArrayExport(text: string, person: string): ImportedConversation[] 
       // gathered first and grouped once every row is in.
       if (kind === 'gemini' || kind === 'letta') { geminiRows.push(item); continue; }
       const got = kind === 'gpt'
-        ? parseChatGPT([item], { person, assistant: 'ChatGPT' })
-        : parseClaude([item], { person, assistant: 'Claude' });
+        ? parseChatGPT([item], { person, assistant: companion })
+        : parseClaude([item], { person, assistant: companion });
       for (const c of got) out.push(c);
     }
   } catch (err) {
     if (err instanceof Error && err.message.startsWith('Not a ChatGPT')) throw err;
     return null; // not walkable: let the whole-file parse speak for it
   }
-  if (kind === 'gemini') return parseGemini(geminiRows, { person, assistant: 'Gemini' });
-  if (kind === 'letta') return parseLettaMessageList(geminiRows, { person, assistant: 'Letta' });
+  if (kind === 'gemini') return parseGemini(geminiRows, { person, assistant: companion });
+  if (kind === 'letta') return parseLettaMessageList(geminiRows, { person, assistant: companion });
   return out;
 }
 
@@ -738,4 +744,49 @@ export async function importConversations(convs: ImportedConversation[], deps: I
   renameSync(tmp, finalPath);
   if (finalPath === ARCHIVE_INDEX_PATH) resetArchiveIndex();
   return progress;
+}
+
+/** Who speaks in the old chats already brought in, with how many passages each. */
+export function importedSpeakers(indexPath = ARCHIVE_INDEX_PATH): Array<{ speaker: string; passages: number }> {
+  if (!existsSync(indexPath)) return [];
+  const db = new Database(indexPath, { readonly: true });
+  try {
+    return db.prepare(`SELECT COALESCE(speaker, '') AS speaker, count(*) AS passages FROM passages GROUP BY 1 ORDER BY 2 DESC`)
+      .all() as Array<{ speaker: string; passages: number }>;
+  } catch {
+    return [];
+  } finally {
+    db.close();
+  }
+}
+
+/**
+ * Give a speaker in the old chats a new name: chats brought in before the
+ * importer named the companion's side Companion say Claude, ChatGPT, Grok and
+ * the rest, and a house can put its own names on them (Dec 17 2026). The
+ * index is changed the way an import changes it, on a copy swapped in whole.
+ * Returns how many passages took the new name.
+ */
+export function renameImportedSpeaker(from: string, to: string, indexPath = ARCHIVE_INDEX_PATH): number {
+  const next = to.trim().slice(0, 60);
+  if (!next) throw new Error('Give the new name.');
+  if (!existsSync(indexPath)) return 0;
+  const tmp = `${indexPath}.renaming`;
+  if (existsSync(tmp)) unlinkSync(tmp);
+  copyFileSync(indexPath, tmp);
+  let changed = 0;
+  const db = new Database(tmp);
+  try {
+    changed = db.prepare('UPDATE passages SET speaker = ? WHERE speaker = ?').run(next, from).changes;
+    db.close();
+  } catch (err) {
+    try { db.close(); } catch { /* already closed */ }
+    try { unlinkSync(tmp); } catch { /* nothing to clean */ }
+    throw err;
+  }
+  if (!changed) { unlinkSync(tmp); return 0; }
+  if (indexPath === ARCHIVE_INDEX_PATH) resetArchiveIndex();
+  renameSync(tmp, indexPath);
+  if (indexPath === ARCHIVE_INDEX_PATH) resetArchiveIndex();
+  return changed;
 }
