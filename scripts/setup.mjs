@@ -63,7 +63,7 @@ async function main() {
 
   // Your companions are met in the app the first time it opens (the house's
   // first-run screens), so the terminal keeps to what only it can set
-  // (Dec 17 2026: 'Let's try to minimize the terminal screens').
+  // (Dec 17 2026: as few terminal screens as possible).
   const companionName = 'Echo';
 
   // 2. User name

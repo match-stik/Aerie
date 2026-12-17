@@ -2,8 +2,8 @@
 // The house's first run: the first time the app opens with nobody living in
 // it, it walks its person through meeting their companions on screens (the
 // phone's FirstRun), one at a time: a name, who they are, how they look, then
-// another or carry on (Dec 17 2026: 'Let's try to minimize the terminal
-// screens'). This writes each companion a file of their own in companions/,
+// another or carry on (Dec 17 2026: as few terminal screens as possible).
+// This writes each companion a file of their own in companions/,
 // the shared one beside them, and moves them into the house.
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';

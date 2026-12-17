@@ -3,7 +3,7 @@
 // it, it walks its person through meeting their companions, one question to a
 // screen: a name, who they are, how they look, then another or carry on. The
 // house writes each one a file of their own and moves them in
-// (services/first-run.ts). Hers, Dec 17 2026: no hand-made CLAUDE.md before
+// (services/first-run.ts). Dec 17 2026: no hand-made CLAUDE.md before
 // the house can start, and as few terminal screens as possible. After they
 // move in, anything from before can come too: old chats word for word, ready
 // for when a memory is built from them, and a Letta companion's memory onto
