@@ -733,7 +733,18 @@ function PackItemCard({
   return (
     <div className={cn('relative rounded-xl border p-1.5 flex flex-col items-stretch gap-1', colors.panelBorder)}>
       <div className="relative aspect-square flex items-center justify-center">
-        <img src={item.url} alt={item.name} className="max-h-full max-w-full object-contain" />
+        {/* Every preview fills its tile, whatever the file's own size: with only
+            a cap, a 62 px emoji sat small beside its 128 px neighbours (hers,
+            Dec 17 2026). Tiny pixel-art files scale up crisp, not blurred. */}
+        <img
+          src={item.url}
+          alt={item.name}
+          className="h-full w-full object-contain"
+          onLoad={(e) => {
+            const im = e.currentTarget;
+            if (Math.max(im.naturalWidth, im.naturalHeight) <= 64) im.style.imageRendering = 'pixelated';
+          }}
+        />
         <button
           onClick={() => replaceInput.current?.click()}
           className="absolute -top-1 -left-1 flex items-center justify-center w-5 h-5 rounded-full aerie-on-accent opacity-80 hover:opacity-100 transition-opacity"
