@@ -47,6 +47,12 @@ interface Props {
   companions: string[];
   colors: ThemeConfig['dark'];
   onImported: () => void;
+  /** Which doors to offer and which is open first. The first run offers only
+   *  the two onto companions it has just moved in. */
+  doors?: Door[];
+  initialDoor?: Door;
+  /** Names to show for the slugs in the companion picker. */
+  labels?: Record<string, string>;
 }
 
 const decoder = new TextDecoder();
@@ -99,8 +105,9 @@ function landsAs(item: PlanItem): string {
   return 'left out';
 }
 
-export function LettaImportPanel({ companions, colors, onImported }: Props) {
-  const [door, setDoor] = useState<Door>('new');
+export function LettaImportPanel({ companions, colors, onImported, doors, initialDoor, labels }: Props) {
+  const offered = doors?.length ? DOORS.filter((d) => doors.includes(d.value)) : DOORS;
+  const [door, setDoor] = useState<Door>(initialDoor && offered.some((d) => d.value === initialDoor) ? initialDoor : offered[0].value);
   const [companion, setCompanion] = useState(companions[0] ?? '');
   const [newName, setNewName] = useState('');
   const [humanTo, setHumanTo] = useState<'shared' | 'companion'>('companion');
@@ -173,7 +180,7 @@ export function LettaImportPanel({ companions, colors, onImported }: Props) {
 
       <div className="space-y-2">
         <SegmentedControl
-          options={DOORS}
+          options={offered}
           value={door}
           onChange={(d) => { setDoor(d); setChoices({}); resetPlan(); }}
           colors={colors}
@@ -199,7 +206,7 @@ export function LettaImportPanel({ companions, colors, onImported }: Props) {
             onChange={(e) => { setCompanion(e.target.value); resetPlan(); }}
             className={field}
           >
-            {companions.map((c) => <option key={c} value={c}>{c}</option>)}
+            {companions.map((c) => <option key={c} value={c}>{labels?.[c] ?? c}</option>)}
           </HouseSelect>
         </div>
       )}
@@ -264,7 +271,7 @@ export function LettaImportPanel({ companions, colors, onImported }: Props) {
             className="w-full px-4 py-2 rounded-[var(--shape-control)] text-sm font-medium aerie-on-accent disabled:opacity-50"
             style={{ background: 'var(--aerie-selected-fill)' }}
           >
-            {busy ? 'Bringing it in…' : door === 'new' ? `Welcome ${who} in` : `Bring it in for ${plan.companion}`}
+            {busy ? 'Bringing it in…' : door === 'new' ? `Welcome ${who} in` : `Bring it in for ${labels?.[plan.companion] ?? plan.companion}`}
           </button>
         </div>
       )}
@@ -273,7 +280,7 @@ export function LettaImportPanel({ companions, colors, onImported }: Props) {
         <div className="text-sm space-y-1">
           <div>
             {done.door === 'new' ? `${who} is here. ` : 'Done: '}
-            {done.walls} wall{done.walls === 1 ? '' : 's'} written and {done.drawer} memor{done.drawer === 1 ? 'y' : 'ies'} filed in Cortex for {done.companion}.
+            {done.walls} wall{done.walls === 1 ? '' : 's'} written and {done.drawer} memor{done.drawer === 1 ? 'y' : 'ies'} filed in Cortex for {labels?.[done.companion] ?? done.companion}.
           </div>
           {done.errors.length > 0 && (
             <div className="text-xs" style={{ color: colors.accentInk }}>

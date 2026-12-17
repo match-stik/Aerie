@@ -18,17 +18,20 @@ interface Job {
 
 interface Props {
   colors: { panelBg: string; panelBorder: string; textMuted: string; accent: string; accentInk: string };
+  /** The name the companion's side starts filled in with (the first run passes
+   *  the companion just met). */
+  defaultCompanion?: string;
 }
 
 const RUNNING = (j: Job | null) => j?.state === 'reading' || j?.state === 'importing';
 
-export function ConversationImportPanel({ colors }: Props) {
+export function ConversationImportPanel({ colors, defaultCompanion = '' }: Props) {
   const [job, setJob] = useState<Job | null>(null);
   const [sending, setSending] = useState(false);
   const [error, setError] = useState<string | null>(null);
   // The companion's side of every chat goes in under this name (Companion
   // when it's left empty), never the app's name (Dec 17 2026).
-  const [companion, setCompanion] = useState('');
+  const [companion, setCompanion] = useState(defaultCompanion);
   const [speakers, setSpeakers] = useState<Array<{ speaker: string; passages: number }> | null>(null);
   const [renames, setRenames] = useState<Record<string, string>>({});
   const [renaming, setRenaming] = useState<string | null>(null);

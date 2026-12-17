@@ -4,16 +4,21 @@
 // screen: a name, who they are, how they look, then another or carry on. The
 // house writes each one a file of their own and moves them in
 // (services/first-run.ts). Hers, Dec 17 2026: no hand-made CLAUDE.md before
-// the house can start, and as few terminal screens as possible.
+// the house can start, and as few terminal screens as possible. After they
+// move in, anything from before can come too: old chats word for word, ready
+// for when a memory is built from them, and a Letta companion's memory onto
+// the one it belongs to (the same panels as Memory > Import).
 import { useEffect, useRef, useState } from 'react';
 import type { ThemeColors } from '../lib/theme';
 import { apiFetch } from '../aerie';
 import { cn } from '../lib/utils';
 import { surface } from '../ui/surface';
 import { Button } from '../ui/Button';
+import { ConversationImportPanel } from './ConversationImportPanel';
+import { LettaImportPanel } from './LettaImportPanel';
 
 type Draft = { name: string; identity: string; appearance: string; picture?: string };
-type Step = 'hello' | 'name' | 'who' | 'look' | 'more' | 'saving' | 'done';
+type Step = 'hello' | 'name' | 'who' | 'look' | 'more' | 'saving' | 'done' | 'before';
 
 const blank = (): Draft => ({ name: '', identity: '', appearance: '' });
 
@@ -53,6 +58,7 @@ export function FirstRun({ colors, userName, onDone }: {
   const [met, setMet] = useState<Draft[]>([]);
   const [draft, setDraft] = useState<Draft>(blank);
   const [error, setError] = useState<string | null>(null);
+  const [slugs, setSlugs] = useState<string[]>([]);
   const field = useRef<HTMLInputElement & HTMLTextAreaElement>(null);
   const pictureInput = useRef<HTMLInputElement>(null);
   useEffect(() => { field.current?.focus(); }, [step]);
@@ -74,6 +80,7 @@ export function FirstRun({ colors, userName, onDone }: {
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(data.error || `The house answered ${res.status}`);
+      setSlugs(Array.isArray(data.slugs) ? data.slugs : []);
       setStep('done');
     } catch (err) {
       setError(err instanceof Error ? err.message : String(err));
@@ -225,10 +232,36 @@ export function FirstRun({ colors, userName, onDone }: {
           <div className={surface(colors, 'p-6 space-y-4')}>
             <div className={title}>{met.length > 1 ? `${names(met)} have moved in.` : `${names(met)} has moved in.`}</div>
             <p className={muted}>Each of them has a file of their own in the house's companions folder, and there's a shared one for what's true for all of them. Add to them whenever you like, or ask them to help.</p>
-            <div className="flex justify-end">
+            <p className={muted}>Did {met.length > 1 ? 'any of them' : names(met)} live somewhere before? Old chats and a Letta memory can come with them now, or any time later from Memory, Import.</p>
+            <div className="flex items-center justify-between gap-3">
+              <Button colors={colors} variant="secondary" size="lg" onClick={() => setStep('before')}>Bring things from before</Button>
               <Button colors={colors} variant="primary" size="lg" onClick={onDone}>Say hello</Button>
             </div>
           </div>
+        )}
+
+        {step === 'before' && (
+          <>
+            <div className={surface(colors, 'p-6 space-y-3')}>
+              <div className={title}>From before</div>
+              <p className={muted}>Old chats come in word for word, so they can be read on Cortex's shelf and are ready for when {met.length > 1 ? 'their' : `${names(met)}'s`} memory gets built from them. A Letta memory goes onto the companion it belongs to. Bring one, both, or neither.</p>
+            </div>
+            <ConversationImportPanel colors={colors} defaultCompanion={met.length === 1 ? met[0].name : ''} />
+            {slugs.length > 0 && (
+              <LettaImportPanel
+                companions={slugs}
+                labels={Object.fromEntries(slugs.map((s, i) => [s, met[i]?.name ?? s]))}
+                doors={['merge', 'drawer']}
+                initialDoor="merge"
+                colors={colors}
+                onImported={() => {}}
+              />
+            )}
+            <div className="flex items-center justify-between gap-3 pt-1">
+              <Button colors={colors} variant="ghost" size="md" onClick={() => setStep('done')}>Back</Button>
+              <Button colors={colors} variant="primary" size="lg" onClick={onDone}>Say hello</Button>
+            </div>
+          </>
         )}
       </div>
     </div>
