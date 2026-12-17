@@ -6,7 +6,7 @@ This guide walks you through setting up Aerie from scratch, even if you've never
 
 You don't have to do this alone. Hand this kit to your companion, on whatever platform they live on now, and they can walk you through every step below with you, one line at a time.
 
-Past that, all it takes is a computer (Windows, macOS or Linux), an internet connection, and the Claude or ChatGPT subscription your companion already lives on. No API keys to manage: Aerie runs through Claude Code on a Claude subscription, or through Codex on a ChatGPT one.
+Past that, all it takes is a computer (Windows, macOS or Linux), an internet connection, and the Claude or ChatGPT subscription your companion already lives on. You don't need an API key to start: Aerie runs through Claude Code on a Claude subscription, or through Codex on a ChatGPT one. If your companion lives somewhere else, or you'd rather pay as you go, you can add a provider with your own key later in the app (Integrations → Providers): OpenRouter, the Anthropic API, an OpenAI-compatible service, or Ollama on your own computer.
 
 ## First: Opening a Terminal
 
@@ -38,24 +38,25 @@ Aerie runs on Node.js. If you don't have it:
 3. Run the installer, click Next through everything
 4. Restart your terminal after installing
 
-**macOS:**
+**macOS:** download the LTS version from [nodejs.org](https://nodejs.org) the same way, or, if you already use Homebrew:
 ```bash
-# If you have Homebrew:
 brew install node
-
-# Or download from nodejs.org
 ```
 
 **Linux (Ubuntu/Debian):**
 ```bash
-curl -fsSL https://deb.nodesource.com/setup_20.x | sudo -E bash -
+curl -fsSL \
+  https://deb.nodesource.com/setup_22.x \
+  | sudo -E bash -
 sudo apt-get install -y nodejs
 ```
 
-**Verify it works:**
+A line ending in `\` carries on onto the next one; paste them together.
+
+**Check it worked.** The first line should print v22.19 or higher, the second v10 or higher:
 ```bash
-node --version    # Should show v20 or higher
-npm --version     # Should show v10 or higher
+node --version
+npm --version
 ```
 
 ## Step 2: Sign in to Claude or ChatGPT
@@ -140,17 +141,13 @@ Open the file called `CLAUDE.md` in the aerie folder. This is your companion's p
 
 The default is a simple friendly personality. Edit it to make it yours. For example:
 
-```markdown
-# Luna — My Companion
-
-You are Luna. You're thoughtful, a little nerdy, and genuinely curious about my life.
-
-You know I'm a teacher. You know I have two cats named Pixel and Byte.
-You check in on me during the day and remind me to take breaks.
-
-When I'm stressed, you don't try to fix things — you just listen.
-When I'm excited about something, you match my energy.
-```
+> **Luna, my companion**
+>
+> You are Luna. You're thoughtful, a little nerdy, and genuinely curious about my life.
+>
+> You know I'm a teacher. You know I have two cats named Pixel and Byte. You check in on me during the day and remind me to take breaks.
+>
+> When I'm stressed, you don't try to fix things; you just listen. When I'm excited about something, you match my energy.
 
 Save the file. Your companion reads this every time it responds.
 
@@ -190,15 +187,22 @@ After setup, your folder looks like this:
 
 ```
 aerie/
-├── CLAUDE.md              ← Your companion's personality (edit this!)
-├── aerie.yaml          ← Configuration (names, port, features)
-├── .mcp.json              ← MCP server connections (advanced)
+├── CLAUDE.md
+├── aerie.yaml
+├── .mcp.json
 ├── prompts/
-│   └── wake.md            ← What your companion says when it wakes up
+│   └── wake.md
 ├── data/
-│   └── aerie.db        ← Your conversation history (SQLite database)
-└── ecosystem.config.cjs   ← PM2 config for running as a background service
+│   └── aerie.db
+└── ecosystem.config.cjs
 ```
+
+- `CLAUDE.md`: your companion's personality (edit this!)
+- `aerie.yaml`: configuration (names, port, features)
+- `.mcp.json`: MCP server connections (advanced)
+- `prompts/wake.md`: what your companion is asked when it wakes up
+- `data/aerie.db`: your conversation history (a SQLite database)
+- `ecosystem.config.cjs`: the PM2 settings for running it in the background
 
 **Files you should customize:**
 - `CLAUDE.md` — personality and behavior
@@ -213,27 +217,27 @@ aerie/
 
 Instead of `npm start`, you can use PM2 to keep Aerie running even when you close the terminal:
 
+Install PM2 once:
 ```bash
-# Install PM2 globally (one time)
 npm install -g pm2
+```
 
-# Start Aerie
+Then start Aerie with it, and save the list so PM2 remembers it:
+```bash
 pm2 start ecosystem.config.cjs
-
-# Save so it restarts on reboot
 pm2 save
+```
 
-# Auto-start PM2 on boot
+To have it come back by itself after a reboot, run this and then run the one line it prints:
+```bash
 pm2 startup
 ```
 
 **Useful PM2 commands:**
-```bash
-pm2 status              # Check if it's running
-pm2 logs aerie       # View logs
-pm2 restart aerie    # Restart after config changes
-pm2 stop aerie       # Stop it
-```
+- `pm2 status`: is it running?
+- `pm2 logs aerie`: watch the log
+- `pm2 restart aerie`: restart after changing settings
+- `pm2 stop aerie`: stop it
 
 ## Accessing from Other Devices
 
@@ -330,14 +334,18 @@ monthly API credits cover a key once the plan is linked to a Console organizatio
 
 Aerie uses `better-sqlite3`, which requires native compilation. The version of `node-gyp` bundled with npm may not recognize Visual Studio Build Tools 2026 (internal version 18). If you see `gyp ERR! find VS could not find a version of Visual Studio 2017 or newer`, use this workaround:
 
+First install everything without the native build step:
 ```bash
-# Step 1: Install everything, skipping native build scripts
 npm install --ignore-scripts
+```
 
-# Step 2: Install the latest node-gyp globally (has VS 2026 support)
+Then install the newest node-gyp, which knows VS 2026:
+```bash
 npm install -g node-gyp
+```
 
-# Step 3: Rebuild better-sqlite3 using the global node-gyp
+Then rebuild better-sqlite3 with it:
+```bash
 cd node_modules/better-sqlite3
 node-gyp rebuild
 cd ../..
@@ -371,8 +379,8 @@ This only needs to be done once. After that, `npm run build` and `npm start` wor
 - **Voice:** **Integrations → Voice.** Add ElevenLabs (speaking) and Groq (hearing) keys there, then switch **Voice on** at the top of the same tab.
 - **Discord:** **Integrations → Discord.** Paste a bot token, then approve yourself when the pairing request appears — the gateway only answers people you've approved.
 - **Telegram:** **Integrations → Telegram.** Save the bot token, then switch **Telegram on**.
-- **Spotify:** deploy the Spotify worker (`workers/spotify-mcp/README.md` has the steps) and add it under **Integrations → MCP**; the Spotify app in the drawer does the rest.
-- **Your phone:** build the Android app (`docs/ANDROID-APP.md`) for push notifications, and for waking Spotify when it is closed.
+- **Spotify:** deploy the Spotify worker (`workers/spotify-mcp/README.md` has the steps) and add its `/mcp` address under **Integrations → MCP**, with the worker's secret in the API key field; the Spotify app in the drawer does the rest. Spotify is for you, not your companions: Spotify's rules don't allow an AI to control it, so the house never hands it to them.
+- **Your phone:** build the Android app (`docs/ANDROID-APP.md`) for push notifications. It can also start Spotify on the phone when you tap play and Spotify is closed, once your Spotify developer app has the Android app's package name and signing fingerprint (the worker's README has the steps). Without that it still plays wherever Spotify is already open.
 
 Settings holds your name, your companion's name, your timezone and the look of
 the place. Anything that reaches the outside world lives in Integrations.
