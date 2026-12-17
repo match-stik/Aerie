@@ -47,12 +47,12 @@ test('the prompt fills in its own place, and keeps only the lines meant for this
 });
 
 test('with rotation the lead moves one place each ring and comes round again', () => {
-  const us = ['bran', 'wren', 'cael'];
-  assert.deepEqual(rotateOwners(us, 1), ['bran', 'wren', 'cael']);
-  assert.deepEqual(rotateOwners(us, 2), ['wren', 'cael', 'bran']);
-  assert.deepEqual(rotateOwners(us, 3), ['cael', 'bran', 'wren']);
-  assert.deepEqual(rotateOwners(us, 4), ['bran', 'wren', 'cael']);
-  assert.deepEqual(rotateOwners(['wren'], 5), ['wren']);
+  const us = ['juniper', 'rowan', 'ivy'];
+  assert.deepEqual(rotateOwners(us, 1), ['juniper', 'rowan', 'ivy']);
+  assert.deepEqual(rotateOwners(us, 2), ['rowan', 'ivy', 'juniper']);
+  assert.deepEqual(rotateOwners(us, 3), ['ivy', 'juniper', 'rowan']);
+  assert.deepEqual(rotateOwners(us, 4), ['juniper', 'rowan', 'ivy']);
+  assert.deepEqual(rotateOwners(['rowan'], 5), ['rowan']);
 });
 
 test('a series that cannot ring says why, and a stored one that cannot ring reads as none', () => {
