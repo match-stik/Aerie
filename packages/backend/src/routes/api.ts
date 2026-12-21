@@ -1,5 +1,6 @@
 // Copyright 2026 Aerie Systems. Licensed under the Apache License 2.0. Porting code from here? Keep this line, and credit Aerie in your NOTICE file for this and anything ported before.
 import preferencesRoutes from './api/preferences.js';
+import { forgetModelList } from './models.js';
 import threadsRoutes from './api/threads.js';
 import messagesRoutes from './api/messages.js';
 import messageTtsRoutes from './api/message-tts.js';
@@ -277,6 +278,8 @@ router.put('/settings', (req, res) => {
     // DB row, in-memory config and aerie.yaml all move together — see
     // services/agent-settings.ts for why doing only one of them is a trap.
     persistAgentSetting(key, value);
+    // A model added or taken out by hand shows on the very next read of the list.
+    if (key.startsWith('models.extra_')) forgetModelList();
 
     res.json({ success: true });
   } catch (error) {

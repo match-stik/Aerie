@@ -278,6 +278,15 @@ let modelListCache: { models: ModelInfo[]; at: number } | null = null;
 let modelListBuilding: Promise<ModelInfo[]> | null = null;
 const MODEL_LIST_FRESH_MS = 30_000;
 
+/** Drop the cached list so the next GET builds it fresh. Called when the
+ *  picker's own extras change: the list is served stale-while-revalidate, so
+ *  without this a model just added came back missing from the read that
+ *  followed the add, and the phone, which reads the list once per page load,
+ *  kept that answer: the picker said added and nothing showed. */
+export function forgetModelList(): void {
+  modelListCache = null;
+}
+
 function refreshModelList(): Promise<ModelInfo[]> {
   if (!modelListBuilding) {
     modelListBuilding = buildModelList()
@@ -402,6 +411,7 @@ router.post('/models/claude-add', authMiddleware, async (req, res) => {
     const existing = (getConfig(EXTRA_MODEL_KEYS.claude) || '').trim();
     const line = [id, model.label, model.contextLength ?? ''].join(' | ').replace(/ \| $/, '');
     setConfig(EXTRA_MODEL_KEYS.claude, existing ? `${existing}\n${line}` : line);
+    forgetModelList();
     res.json({ ok: true, added: { id, label: model.label } });
   } catch (err) {
     const message = err instanceof ListingError ? err.message : `Adding the model failed: ${err instanceof Error ? err.message : String(err)}`;
