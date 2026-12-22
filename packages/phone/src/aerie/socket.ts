@@ -490,12 +490,6 @@ function handleMessage(event: MessageEvent): void {
       window.dispatchEvent(new CustomEvent('aerie:toy-command', { detail: msg.command }));
       break;
 
-    // One of us pressed play with nowhere to play, and this is the Aerie app
-    // on their laptop: aerie/spotify-wake.ts starts Spotify here.
-    case 'spotify_wake':
-      window.dispatchEvent(new CustomEvent('aerie:spotify-wake'));
-      break;
-
     case 'unread_update':
       setState((st) => {
         const next: Partial<typeof st> = {

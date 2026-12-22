@@ -109,19 +109,6 @@ async function wakeOnLaptop(bridge: LaptopBridge): Promise<boolean> {
   return after !== null;
 }
 
-// A lane's play found nowhere to play and the house picked this laptop: start
-// Spotify here; the house is watching for it and presses play itself.
-if (typeof window !== 'undefined') {
-  window.addEventListener('aerie:spotify-wake', () => {
-    const bridge = laptopBridge();
-    if (!bridge) return;
-    void bridge.wakeSpotify().then(
-      (answer) => report(`laptop: a lane's wake started Spotify by ${answer?.road ?? 'none'}`),
-      (error) => report(`laptop: a lane's wake failed: ${error instanceof Error ? error.message : String(error)}`),
-    );
-  });
-}
-
 // The installed app pauses Spotify on a full close only when the music was
 // started here; every press the phone makes reports which it was. An older
 // app without the method just says no, and nothing changes.

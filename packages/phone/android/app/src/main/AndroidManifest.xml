@@ -12,7 +12,7 @@
 
         <!-- The app's one push listener. It hands every ordinary push on to
              Capacitor's (removed below so two listeners never race for one
-             message) and acts on the house's silent Spotify wake itself:
+             message) and rings a companion's call itself:
              AerieMessagingService.java. -->
         <service
             android:name=".AerieMessagingService"

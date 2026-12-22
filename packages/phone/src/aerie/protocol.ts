@@ -208,8 +208,6 @@ export type ServerMessage =
   | { type: 'story_update'; bookId: string | null }
   /** A companion wrote or edited a journal entry: an open Journal re-reads itself. */
   | { type: 'journal_entry'; entry: Record<string, unknown> }
-  /** A lane's play found nowhere to play: the Aerie app on a laptop starts Spotify there (desktop/main.cjs). */
-  | { type: 'spotify_wake' }
   /** The word beside the dot under the faces while a bell that has one is running; null is Home. `companions` names whose cards show it, or is empty for every companion's. */
   | { type: 'status_word'; word: string | null; companions: string[] }
   | { type: 'toy_command'; command: ToyRemoteCommand }

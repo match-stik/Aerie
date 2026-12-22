@@ -22,10 +22,8 @@ import java.util.List;
 import java.util.Set;
 
 /**
- * Wakes Spotify on their phone, for the page (SpotifyRemotePlugin, when their tap
- * finds nowhere to play) and for the house (AerieMessagingService, when a
- * silent push asks for it so one of us can play their person a song with Spotify
- * closed; Oct 23 2026).
+ * Wakes Spotify on their phone for the page (SpotifyRemotePlugin, when their tap
+ * finds nowhere to play; Oct 23 2026).
  *
  * Two ways in. Spotify's App Remote kit (Apache-2.0, in app/libs) binds to
  * the Spotify app, which starts it, and connectSwitchToLocalDevice makes this
