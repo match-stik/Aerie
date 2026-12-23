@@ -21,8 +21,8 @@ test('a codex house is told to ask for the house default model', () => {
 });
 
 test('the bell asks for the same model Studio falls back to, and a fresh install draws on Terra', () => {
-  assert.equal(DEFAULT_CODEX_IMAGE_MODEL, 'gpt-5.6-terra');
-  assert.match(imageBackendClause('codex'), /codexModel:"gpt-5\.6-terra"/);
+  assert.equal(DEFAULT_CODEX_IMAGE_MODEL, 'gpt-6.1-terra');
+  assert.match(imageBackendClause('codex'), /codexModel:"gpt-6\.1-terra"/);
 });
 
 test('another backend is named, and the codex-only key does not ride along', () => {

@@ -10,6 +10,7 @@
  * work with Unix sockets properly).
  */
 
+import { currentCodexModel } from '../codex-retired-models.js';
 import { createConnection, Socket } from 'net';
 import { randomBytes } from 'crypto';
 import { existsSync, mkdirSync, readdirSync, readFileSync, statSync, unlinkSync, writeFileSync } from 'fs';
@@ -1145,7 +1146,7 @@ export class InteractiveCodexRuntime implements AgentRuntime {
           config: codexThreadConfig(!!this.options.guest),
           approvalPolicy: this.options.guest ? GUEST_APPROVAL_POLICY : APPROVAL_POLICY,
           ...(this.options.model ? {
-            model: this.options.model,
+            model: currentCodexModel(this.options.model),
             modelProvider: 'openai',
           } : {}),
         });
@@ -1186,7 +1187,7 @@ export class InteractiveCodexRuntime implements AgentRuntime {
 
       // Pass model if specified (e.g. 'o3', 'gpt-4.1', 'gpt-4o')
       if (this.options.model) {
-        threadParams.model = this.options.model;
+        threadParams.model = currentCodexModel(this.options.model);
         threadParams.modelProvider = 'openai';
         console.log(`[CodexDaemon] Using model: ${this.options.model}`);
       }
@@ -1281,7 +1282,7 @@ export class InteractiveCodexRuntime implements AgentRuntime {
       };
       threadParams.config = codexThreadConfig(!!this.options.guest);
       if (this.options.model) {
-        threadParams.model = this.options.model;
+        threadParams.model = currentCodexModel(this.options.model);
         threadParams.modelProvider = 'openai';
       }
 

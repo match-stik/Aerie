@@ -7,6 +7,7 @@ import { join, extname } from 'path';
 import { homedir } from 'os';
 import { codexHold, codexHoldMessage, holdCodex, holdFromText, CODEX_DEFAULT_HOLD_MS } from '../codex-breaker.js';
 import { GALLERY_DIR, IMAGE_EXTS, codexBin, codexHome, getImageGenSettings } from './settings.js';
+import { currentCodexModel } from '../codex-retired-models.js';
 import { DEFAULT_CODEX_IMAGE_MODEL, GenerateInput, GenerateResult, ImageGenError, newGalleryName, referencePreamble, resolveLabelledRefs, resolveSize, subjectBuildNotes, oneOffKindNotes } from './common.js';
 import { onRunningJobCancel } from './cancel.js';
 import { openSync, readSync, closeSync } from 'fs';
@@ -109,7 +110,7 @@ export async function generateViaCodex(input: GenerateInput): Promise<GenerateRe
   // This used to fall back to gpt-5.4, which left ChatGPT-signed Codex on
   // Aug 31 2026, so a request naming no model failed here and was handed down
   // the fallback chain with nobody told.
-  const codexModel = input.codexModel || DEFAULT_CODEX_IMAGE_MODEL;
+  const codexModel = currentCodexModel(input.codexModel || DEFAULT_CODEX_IMAGE_MODEL);
 
   const args = [
     'exec',

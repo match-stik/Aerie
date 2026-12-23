@@ -40,10 +40,10 @@ const FALLBACK_MODELS: ModelChoice[] = [
   { id: 'claude-opus-4-7', label: 'Claude Opus 4.7', routing: 'cli' },
   { id: 'claude-sonnet-4-6', label: 'Claude Sonnet 4.6', routing: 'cli' },
   { id: 'gpt-6-astra', label: 'GPT-6 Astra', routing: 'codex-cli' },
+  { id: 'gpt-6.2-sol', label: 'GPT-6.2 Sol', routing: 'codex-cli' },
+  { id: 'gpt-6.1-terra', label: 'GPT-6.1 Terra', routing: 'codex-cli' },
   { id: 'gpt-6-sol', label: 'GPT-6 Sol', routing: 'codex-cli' },
   { id: 'gpt-6-luna', label: 'GPT-6 Luna', routing: 'codex-cli' },
-  { id: 'gpt-5.6-sol', label: 'GPT-5.6 Sol', routing: 'codex-cli' },
-  { id: 'gpt-5.6-terra', label: 'GPT-5.6 Terra', routing: 'codex-cli' },
   { id: 'gpt-5.6-luna', label: 'GPT-5.6 Luna', routing: 'codex-cli' },
 ];
 

@@ -1,7 +1,7 @@
 // Copyright 2026 Aerie Systems. Licensed under the Apache License 2.0. Porting code from here? Keep this line, and credit Aerie in your NOTICE file for this and anything ported before.
 import { useState, useRef, useEffect, useCallback, type ChangeEvent, type MouseEvent, type TouchEvent } from 'react';
 import { apiFetch } from '../../aerie';
-import { DRAW_CANVAS_BACKGROUND_BY_THEME, clampDimension, PROMPT_DIRECTIVES, LEGACY_SIZE } from './constants';
+import { currentCodexPick, DRAW_CANVAS_BACKGROUND_BY_THEME, clampDimension, PROMPT_DIRECTIVES, LEGACY_SIZE } from './constants';
 import { usePainterOptions } from './use-painter-options';
 import { galleryItemToImage } from './gallery-utils';
 import { saveHref } from '../../lib/download';
@@ -99,7 +99,7 @@ export function useStudioState({
   const [codexModel, setCodexModel] = useState(() => {
     // With nothing saved, start on the house's default image model, the same
     // one the backend uses when a request names none (DEFAULT_CODEX_IMAGE_MODEL).
-    try { return localStorage.getItem('aerie-studio-codex-model') || 'gpt-5.6-terra'; } catch { return 'gpt-5.6-terra'; }
+    try { return currentCodexPick(localStorage.getItem('aerie-studio-codex-model') || 'gpt-6.1-terra'); } catch { return 'gpt-6.1-terra'; }
   });
   // OpenArt model state — holds the picker key (kling appears once per media)
   const [openartModel, setOpenartModel] = useState(() => {

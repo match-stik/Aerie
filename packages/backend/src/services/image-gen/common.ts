@@ -225,7 +225,7 @@ export function referenceKindNotes(
  *  house draws on is a fact about its owner's own plan, and Astra needs Codex
  *  CLI 0.153.0 or later and costs about two to three times Terra per picture.
  *  The Studio picker still sends whatever their person chose. */
-export const DEFAULT_CODEX_IMAGE_MODEL = 'gpt-5.6-terra';
+export const DEFAULT_CODEX_IMAGE_MODEL = 'gpt-6.1-terra';
 
 /** The file in a drawer that holds what its photos cannot. */
 export const BUILD_NOTE_FILE = 'build.txt';

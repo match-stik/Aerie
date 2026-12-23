@@ -12,18 +12,25 @@ export const CODEX_MODELS = [
   // 6.1 Sol, 6.1 Terra and Reserve went in Nov 6 2026 the same way: one test
   // picture each came back from Codex on the model asked for, no fallback (the
   // rollouts name the model). The words are the account's own again.
-  { id: 'gpt-6.1-sol', name: 'GPT-6.1 Sol', desc: 'Latest Workhorse' },
+  { id: 'gpt-6.2-sol', name: 'GPT-6.2 Sol', desc: 'Latest Workhorse' },
+  { id: 'gpt-6.1-sol', name: 'GPT-6.1 Sol', desc: 'Workhorse' },
   { id: 'gpt-6.1-terra', name: 'GPT-6.1 Terra', desc: 'Newest Terra' },
   { id: 'gpt-reserve', name: 'GPT-Reserve', desc: 'Fast & Affordable' },
   { id: 'gpt-6-sol', name: 'GPT-6 Sol', desc: 'Workhorse' },
   { id: 'gpt-6-luna', name: 'GPT-6 Luna', desc: 'Fast' },
-  { id: 'gpt-5.6-sol', name: 'GPT-5.6 Sol', desc: 'New Frontier' },
-  { id: 'gpt-5.6-terra', name: 'GPT-5.6 Terra', desc: 'New Strong' },
   { id: 'gpt-5.6-luna', name: 'GPT-5.6 Luna', desc: 'New Fast' },
   // gpt-5.4 and gpt-5.4-mini left ChatGPT-signed Codex on Aug 31 2026 and
-  // gpt-5.5 retires on Oct 14 2026 (the account names gpt-5.6-sol as its
-  // upgrade), so none of the three is offered here any more.
+  // gpt-5.5 retires on Oct 14 2026 and gpt-5.6 Sol
+  // and Terra on Dec 23 2026, so none of them is offered here any more.
 ];
+
+/** A saved pick of a retired Codex model, moved to the one Codex names in its
+ *  place. The house does the same on its side (codex-retired-models.ts). */
+export function currentCodexPick(id: string): string {
+  if (id === 'gpt-5.6-sol') return 'gpt-6.2-sol';
+  if (id === 'gpt-5.6-terra') return 'gpt-6.1-terra';
+  return id;
+}
 
 // OpenArt models as they were typed by hand. Now the picker reads
 // OpenArt's own live list (use-painter-options.ts); this one only stands in

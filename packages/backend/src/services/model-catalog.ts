@@ -86,14 +86,16 @@ export const CODEX_MODELS: ModelInfo[] = [
   // clients >= 0.153.0, and an older CLI is told it does not exist rather than
   // that it cannot have it. Proven Sep 5 2026 by varying client_version alone.
   { id: 'gpt-6.3-astra', name: 'GPT-6.3 Astra', provider: 'codex', tier: 'paid', supports_tools: true },
+  { id: 'gpt-6.2-sol', name: 'GPT-6.2 Sol', provider: 'codex', tier: 'paid', supports_tools: true },
   { id: 'gpt-6.1-sol', name: 'GPT-6.1 Sol', provider: 'codex', tier: 'paid', supports_tools: true },
   { id: 'gpt-6.1-terra', name: 'GPT-6.1 Terra', provider: 'codex', tier: 'paid', supports_tools: true },
   { id: 'gpt-6-astra', name: 'GPT-6 Astra', provider: 'codex', tier: 'paid', supports_tools: true },
   { id: 'gpt-6-sol', name: 'GPT-6 Sol', provider: 'codex', tier: 'paid', supports_tools: true },
   { id: 'gpt-6-luna', name: 'GPT-6 Luna', provider: 'codex', tier: 'paid', supports_tools: true },
-  { id: 'gpt-5.6-sol', name: 'GPT-5.6 Sol', provider: 'codex', tier: 'paid', supports_tools: true },
-  { id: 'gpt-5.6-terra', name: 'GPT-5.6 Terra', provider: 'codex', tier: 'paid', supports_tools: true },
   { id: 'gpt-5.6-luna', name: 'GPT-5.6 Luna', provider: 'codex', tier: 'paid', supports_tools: true },
+  // gpt-5.6-sol and gpt-5.6-terra were removed Dec 23 2026, the day they
+  // retired; a saved pick of either goes out under its replacement's name
+  // (codex-retired-models.ts).
   // gpt-5.5 was removed Oct 1 2026: it retires on every plan on Oct 14 2026,
   // and the account names gpt-5.6-sol as its upgrade. Until then the account's
   // own list still carries it, so the picker keeps showing it from there.
