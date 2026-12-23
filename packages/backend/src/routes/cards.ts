@@ -1,4 +1,5 @@
 // Copyright 2026 Aerie Systems. Licensed under the Apache License 2.0. Porting code from here? Keep this line, and credit Aerie in your NOTICE file for this and anything ported before.
+import { ROOM_NEVER_RAN, turnNeverRan } from '../services/agent/agent-query-queue.js';
 import { Router } from 'express';
 import { existsSync } from 'fs';
 import { basename, join } from 'path';
@@ -949,9 +950,10 @@ router.post('/chat', (req, res) => {
       void (async () => {
         let failure: string | null = null;
         try {
-          await agentService.processMessage(
+          const answer = await agentService.processMessage(
             turn.threadId, turn.prompt, { name: 'The Card Room', type: 'named' }, { platform: 'api' },
           );
+          if (turnNeverRan(answer)) failure = ROOM_NEVER_RAN;
         } catch (caught) {
           console.error('[CardRoom] Companion turn failed:', caught);
           failure = 'The line to the table dropped. Say something else to call them back.';

@@ -4,6 +4,7 @@
 // a player and a table of their own, so a show on Now showing is never touched.
 // A short one is watched whole the moment it lands; for a longer one, what they
 // say carries where their player is, and the turn gets only what has played.
+import { ROOM_NEVER_RAN, turnNeverRan } from '../services/agent/agent-query-queue.js';
 import crypto from 'crypto';
 import { Router } from 'express';
 import { existsSync } from 'fs';
@@ -67,7 +68,8 @@ function companionTurn(agentService: AgentService, prompt: string): void {
   setImmediate(() => {
     void (async () => {
       try {
-        await agentService.processMessage(videosThreadId(), prompt, { name: 'The Video Room', type: 'named' }, { platform: 'api' });
+        const answer = await agentService.processMessage(videosThreadId(), prompt, { name: 'The Video Room', type: 'named' }, { platform: 'api' });
+        if (turnNeverRan(answer)) talkError = ROOM_NEVER_RAN;
       } catch (caught) {
         console.error('[Videos] Companion turn failed:', caught);
         talkError = 'The line to the room dropped. Say something else to call them back.';

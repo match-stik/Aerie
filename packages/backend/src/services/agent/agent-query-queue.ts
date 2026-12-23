@@ -13,7 +13,27 @@ const QUEUE_TIMEOUT_MS = 90_000;
 // Wakes queue behind live conversation instead of dying at the 90s interactive
 // timeout — a real turn routinely outlives 90s and the wake should wait it out.
 export const AUTONOMOUS_QUEUE_TIMEOUT_MS = 30 * 60_000;
+export const ROOM_QUEUE_TIMEOUT_MS = 10 * 60_000;
 export const QUEUE_TIMEOUT_MESSAGE = '[Request timed out in queue]';
+
+const BUSY_TAIL = 'is busy — please try again in a moment]';
+/** The queue's own 'too many waiting' answer, which is not anybody's reply. */
+export function isQueueBusyReply(text: string): boolean {
+  return text.startsWith('[') && text.endsWith(BUSY_TAIL);
+}
+
+/**
+ * True when what came back is the queue speaking and no turn ever ran: it waited
+ * out its time, or the line was full. The queue answers instead of throwing, so
+ * anything that calls processMessage and only catches errors goes quiet on it.
+ */
+export function turnNeverRan(answer: unknown): boolean {
+  if (typeof answer !== 'string') return false;
+  const said = answer.trim();
+  return said === QUEUE_TIMEOUT_MESSAGE || isQueueBusyReply(said);
+}
+/** What a room says when that happens; the line itself is still in its table talk. */
+export const ROOM_NEVER_RAN = 'They were in the middle of something long and never got to this. Say something to call them back.';
 
 /**
  * How long a message waits in the queue before it is answered with
@@ -27,9 +47,15 @@ export const QUEUE_TIMEOUT_MESSAGE = '[Request timed out in queue]';
  * Oct 22. And since a note of theirs now waits rather than being handed into a
  * bell ringing in another room, a text note would have been dropped the same
  * way. Everyone else keeps the short wait.
+ *
+ * The rooms (Battleship, cards, bingo, films, videos, the Story Shelf)
+ * send their turns as 'api'. A line said there is said by the same
+ * person, so it gets long enough to outlast an ordinary answer, and not so long
+ * that a remark about a film lands half an hour after the scene.
  */
 export function queueTimeoutFor(platform: string): number {
-  return platform === 'web' || platform === 'telegram' ? AUTONOMOUS_QUEUE_TIMEOUT_MS : QUEUE_TIMEOUT_MS;
+  if (platform === 'web' || platform === 'telegram') return AUTONOMOUS_QUEUE_TIMEOUT_MS;
+  return platform === 'api' ? ROOM_QUEUE_TIMEOUT_MS : QUEUE_TIMEOUT_MS;
 }
 
 interface QueueEntry {
@@ -66,7 +92,7 @@ export class QueryQueue {
 
     if (this.queue.length >= MAX_QUEUE_DEPTH) {
       const cfg = getAerieConfig();
-      return `[${cfg.identity.companion_name} is busy — please try again in a moment]`;
+      return `[${cfg.identity.companion_name} ${BUSY_TAIL}`;
     }
 
     return new Promise<string>((resolve, reject) => {

@@ -19,6 +19,7 @@
 //
 // THE SPOILER GUARD STANDS. Everything read here goes through sceneAt() or
 // framesUpTo(), which never return a line or a frame the clock has not reached.
+import { ROOM_NEVER_RAN, turnNeverRan } from '../services/agent/agent-query-queue.js';
 import crypto from 'crypto';
 import { Router } from 'express';
 import type { AgentService } from '../services/agent.js';
@@ -264,7 +265,8 @@ export function screeningTurn(agentService: AgentService, prompt: string): boole
   setImmediate(() => {
     void (async () => {
       try {
-        await agentService.processMessage(screeningThreadId(), prompt, { name: 'The Screening Room', type: 'named' }, { platform: 'api' });
+        const answer = await agentService.processMessage(screeningThreadId(), prompt, { name: 'The Screening Room', type: 'named' }, { platform: 'api' });
+        if (turnNeverRan(answer)) talkError = ROOM_NEVER_RAN;
       } catch (caught) {
         console.error('[Screening] Companion turn failed:', caught);
         talkError = 'The line to the room dropped. Say something else to call them back.';
