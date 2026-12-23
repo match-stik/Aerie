@@ -4,6 +4,7 @@
 import crypto from 'crypto';
 import type { Message as DiscordMessage } from 'discord.js';
 import { composeIncomingContent, stickerTokensFor } from './sticker-content.js';
+import { noticeFor, withGifPictures } from './message-words.js';
 
 /**
  * Sanitize text for safe JSON encoding.
@@ -126,7 +127,7 @@ export function formatChannelHistory(messages: DiscordMessage[], shown: Readonly
     const time = msg.createdAt.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
     const author = msg.author.bot ? `[BOT] ${msg.author.username}` : msg.author.username;
     const stickers = stickerTokensFor([msg]);
-    let rawContent = composeIncomingContent(msg.content, stickers)
+    let rawContent = composeIncomingContent(noticeFor(msg) ?? withGifPictures(msg.content, msg.embeds ?? []), stickers)
       || (msg.attachments.size > 0 ? '[attachment]' : '[embed]');
     // A picture fetched for this turn is said so on its own line, so the
     // reader knows which message it belongs to (roomPictures, below).

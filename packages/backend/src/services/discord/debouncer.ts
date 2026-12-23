@@ -5,6 +5,7 @@ import type { Message } from 'discord.js';
 import type { MessageBatch, QueuedMessage } from './types.js';
 import { DISCORD_CONFIG } from './config.js';
 import { sanitizeForJson } from './utils.js';
+import { noticeFor, withGifPictures } from './message-words.js';
 
 type BatchHandler = (batch: MessageBatch) => Promise<void>;
 
@@ -110,7 +111,8 @@ export class MessageDebouncer {
       // id the phone needs to render the emote image off the Discord CDN, so
       // restore the raw tokens afterwards.
       combinedContent: sanitizeForJson(
-        messages.map(m => restoreEmoteTokens(m.content, m.cleanContent || m.content)).join('\n'),
+        messages.map(m => noticeFor(m)
+          ?? withGifPictures(restoreEmoteTokens(m.content, m.cleanContent || m.content), m.embeds ?? [])).join('\n'),
       ),
       firstMessage,
       lastMessage,
