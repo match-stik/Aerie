@@ -1,0 +1,487 @@
+<!DOCTYPE html>
+<!-- Copyright 2026 Aerie Systems. Licensed under the Apache License 2.0. Porting code from here? Keep this line, and credit Aerie in your NOTICE file for this and anything ported before. -->
+<!-- Built from docs/ROOM-BY-ROOM.md by scripts/site/build.mjs. Change the guide, not this page. -->
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Room by Room · Aerie</title>
+  <meta name="description" content="APPS.md says what each app is for. This page walks through each one and says what's actually inside it: every tab, and what the controls on each tab do. If you've never run a…">
+  <link rel="canonical" href="https://match-stik.github.io/Aerie/room-by-room.html">
+  <meta name="theme-color" content="#d65e20">
+  <link rel="icon" href="site/favicon.svg" type="image/svg+xml">
+  <meta property="og:type" content="article">
+  <meta property="og:site_name" content="Aerie">
+  <meta property="og:title" content="Room by Room · Aerie">
+  <meta property="og:description" content="APPS.md says what each app is for. This page walks through each one and says what's actually inside it: every tab, and what the controls on each tab do. If you've never run a…">
+  <meta property="og:url" content="https://match-stik.github.io/Aerie/room-by-room.html">
+  <meta property="og:image" content="https://match-stik.github.io/Aerie/site/og-card.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Room by Room · Aerie">
+  <meta name="twitter:description" content="APPS.md says what each app is for. This page walks through each one and says what's actually inside it: every tab, and what the controls on each tab do. If you've never run a…">
+  <meta name="twitter:image" content="https://match-stik.github.io/Aerie/site/og-card.png">
+  <script>try{var t=localStorage.getItem('aerie-page-theme');if(t==='light'||t==='dark')document.documentElement.setAttribute('data-theme',t)}catch(e){}</script>
+  <link rel="stylesheet" href="site/style.css">
+</head>
+<body class="guide">
+  <a class="skip" href="#main">Skip to the page</a>
+
+  <header class="top">
+    <div class="wrap">
+      <a class="brand" href="./" aria-label="Aerie, back to the front page">
+        <img src="site/favicon.svg" alt="" width="32" height="32">
+        Aerie
+      </a>
+      <nav aria-label="Page">
+        <a class="link" href="./#features">Features</a>
+        <a class="link" href="./#needs">What you need</a>
+        <a class="link keep" href="./#manual">Manual</a>
+        <a class="link" href="./#whats-new">What's new</a>
+        <a class="link" href="./#questions">Questions</a>
+        <button class="theme-toggle" id="theme-toggle" type="button" aria-label="Switch to the light look" hidden>
+          <svg class="sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M4.6 4.6l1.4 1.4M18 18l1.4 1.4M2.5 12h2M19.5 12h2M4.6 19.4 6 18M18 6l1.4-1.4"/></svg>
+          <svg class="moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19.5 14.5A8 8 0 0 1 9.5 4.5a8 8 0 1 0 10 10Z"/></svg>
+        </button>
+        <a class="btn btn-quiet btn-small" href="https://github.com/match-stik/Aerie">GitHub</a>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main">
+    <div class="wrap">
+      <header class="doc-head">
+        <a class="back" href="./">← Back to the front page</a>
+        <h1>Room by Room</h1>
+        <p class="doc-meta"><a href="./#manual">The manual</a><span aria-hidden="true">·</span><a href="https://github.com/match-stik/Aerie/blob/main/docs/ROOM-BY-ROOM.md">View on GitHub</a></p>
+      </header>
+      <div class="doc-layout has-toc">
+        <details class="toc" id="toc"><summary>On this page</summary><nav aria-label="On this page"><ul><li><a href="#getting-around">Getting around</a></li><li><a href="#companion">Companion</a><ul><li><a href="#messages">Messages</a></li><li><a href="#companions">Companions</a></li><li><a href="#command-center">Command Center</a></li><li><a href="#canvas">Canvas</a></li><li><a href="#the-press">The Press</a></li><li><a href="#treehouse">Treehouse</a></li><li><a href="#memory">Memory</a></li><li><a href="#journal">Journal</a></li><li><a href="#field-notes">Field Notes</a></li><li><a href="#letters">Letters</a></li><li><a href="#thresholds">Thresholds</a></li><li><a href="#toys">Toys</a></li><li><a href="#the-shelf">The Shelf</a></li><li><a href="#mood-ring">Mood Ring</a></li></ul></li><li><a href="#tools">Tools</a><ul><li><a href="#studio">Studio</a></li><li><a href="#files">Files</a></li><li><a href="#inbox">Inbox</a></li><li><a href="#artifacts">Artifacts</a></li><li><a href="#notes">Notes</a></li><li><a href="#radar">Radar</a></li><li><a href="#weather">Weather</a></li></ul></li><li><a href="#fun">Fun</a><ul><li><a href="#familiar">Familiar</a></li><li><a href="#games">Games</a></li><li><a href="#screening-room">Screening Room</a></li><li><a href="#spotify">Spotify</a></li></ul></li><li><a href="#system">System</a><ul><li><a href="#settings">Settings</a></li><li><a href="#agent">Agent</a></li><li><a href="#integrations">Integrations</a></li><li><a href="#status">Status</a></li><li><a href="#packs">Packs</a></li></ul></li></ul></nav></details>
+        <article class="doc">
+<p><a href="apps.html">What's in the House</a> says what each app is <em>for</em>. This page walks through each one
+and says what's actually <em>inside</em> it: every tab, and what the controls on each
+tab do. If you've never run a house like this before, open the app you're
+curious about and read its section beside it.</p>
+<p>You don't have to learn all of it. Messages is the only room you need. Every
+other room is optional, and nothing breaks if you never open it.</p>
+<h2 id="getting-around">Getting around <a class="anchor" href="#getting-around" aria-label="Link to this part">#</a></h2>
+<p><strong>The lock screen</strong> is the first thing you see. Swipe up to unlock. It shows a
+clock (several faces and sizes), and can show cards for the weather, who has
+written to you, and what's playing on Spotify, plus shortcuts in the corners.
+All of that is set in Settings → Appearance → Lock screen.</p>
+<p><strong>The home screen</strong> is your wallpaper, the widgets, and the dock along the
+bottom. Hold a widget to drag it somewhere else. The dock holds up to four apps,
+and the app drawer button is always the last one. The quiet line, if you turn
+it on, sits just above the dock and shows one line of your companion's latest
+reply.</p>
+<p><strong>The app drawer</strong> holds every app, sorted into Companion, Tools, Fun and
+System. There's a search box at the top. <strong>Move apps</strong> lets you drag apps
+around and leave gaps on purpose; <strong>Done moving apps</strong> saves it. You can have
+four or five apps in a row.</p>
+<p><strong>Back</strong> always takes you one step back inside a room before it takes you out
+of it. On Android the back gesture does the same thing.</p>
+<p><strong>On a laptop</strong> (a window 1024 pixels wide or wider) the house lays itself out
+as a desk: the apps down the left side or along the top, the room you have open
+in the middle, and the conversation beside it. You can tuck the conversation away
+when you want the room to yourself. The laptop keeps its own choices apart from
+the phone's, in the same places: opened on the laptop, Settings → Appearance →
+<strong>Home</strong> holds where its dock sits, which apps are in it and its wallpapers,
+<strong>Lock screen</strong> holds its lock screen, and <strong>Data</strong> holds the laptop app's own
+version and updates.</p>
+<h2 id="companion">Companion <a class="anchor" href="#companion" aria-label="Link to this part">#</a></h2>
+<h3 id="messages">Messages <a class="anchor" href="#messages" aria-label="Link to this part">#</a></h3>
+<p>Where you talk. Everything else in the house is optional.</p>
+<p><strong>The top bar</strong> shows who's in the thread. Tap their faces to open their
+contact card. The model pill shows which model is answering: tap it to switch
+models, or to set how hard the model thinks (thinking, mode, effort, speed).
+That pill changes the model for the whole house. The magnifying glass searches
+every message, and the bookmark shows the messages you've bookmarked. The
+export button downloads the thread: words only, or words and pictures as a zip,
+for this month, a range of dates, or everything, written as plain text or as
+Markdown (each speaker in bold with the time, and in a zip every picture shown
+where it was sent, ready for Obsidian).</p>
+<p><strong>The thread drawer</strong> opens when you tap the thread's name under the faces. It
+lists your threads. <strong>New Thread</strong> makes one and asks who's in it. Each thread has
+<strong>Rename</strong>, <strong>Model</strong>, <strong>Archive</strong> and <strong>Delete</strong>. The archive keeps old
+threads out of your way; <strong>Put back in the list</strong> brings one back. <strong>Filter
+threads</strong> searches by name.</p>
+<p><strong>The contact card</strong> shows a companion's picture, phone number and about text,
+which you can edit. It also sets which <strong>Lane</strong> they think in, their <strong>Chat
+model</strong>, their <strong>Wake model</strong> (the one used when they wake up on their own),
+and their <strong>Thinking effort</strong>. Effort is not a cost control. It's how far down
+they go before they speak.</p>
+<p><strong>The typing bar</strong> sends words, pictures, files and voice notes. Type <code>/</code> for
+commands, <code>:</code> for emoji and <code>::</code> for stickers. Both pickers filter as you type
+and work mid-sentence. Tap a picture you've attached to see it full size before
+you send it. The file button takes a whole voice recording too, and the
+recording button beside it records one right there (tap to start, tap to stop);
+either way the house writes it out in one go and keeps the recording. While a
+reply is being written, the button becomes <strong>Stop
+generating</strong>. If something didn't send, it says <strong>Didn't send</strong> with <strong>Try
+again</strong>.</p>
+<p><strong>Tapping a message</strong> opens its menu: <strong>Reply</strong>, <strong>React</strong>, <strong>Copy</strong>,
+<strong>Bookmark</strong>, <strong>Edit</strong>, <strong>Reroll</strong> and <strong>Delete</strong>. On a warm lane, deleting takes a message off your screen
+but not out of your companion's memory. <a href="apps.html">What's in the House</a> explains why, and
+what reroll and edit do.</p>
+<p><strong>Voice mode</strong> is the microphone button. Tap it once and talk; they answer out
+loud, and it listens again when they're done.</p>
+<h3 id="companions">Companions <a class="anchor" href="#companions" aria-label="Link to this part">#</a></h3>
+<p>Everyone who lives in the house. <strong>Add Companion</strong> makes a new one. Each card
+opens to edit their <strong>Name</strong>, <strong>Phone</strong>, <strong>Bio</strong>, <strong>Avatar</strong> (upload a picture
+and crop it), an <strong>Emoji</strong>, their <strong>Color</strong> (their status, name and bubbles wear
+it), their <strong>Chat model</strong> and <strong>Wake model</strong> (or <strong>House default</strong>), their
+<strong>Thinking effort</strong>, and an ElevenLabs <strong>Voice ID</strong> if you want them to speak.
+<strong>Delete</strong> removes them.</p>
+<p>The <strong>Statuses</strong> card at the bottom sets how long a companion's status stays up
+before it fades back to Home, and how long before they are nudged to update
+theirs: 3, 6 or 12 hours, or never. Yours never fades.</p>
+<h3 id="command-center">Command Center <a class="anchor" href="#command-center" aria-label="Link to this part">#</a></h3>
+<p>The household dashboard, in eight tabs.</p>
+<p><strong>Overview</strong> is today at a glance: what's on today, pets that need care, wins,
+countdowns you add, and a quick note.</p>
+<p><strong>Planner</strong> holds projects and tasks. <strong>New Project</strong> starts a project; each
+project takes tasks with a priority (Normal, High, Urgent).</p>
+<p><strong>Calendar</strong> shows a month. Tap a day to see its events, or to add one with a
+category (General, Work, Personal, Health, Home).</p>
+<p><strong>Lists</strong> holds as many lists as you want: shopping, packing, anything. Tick
+items off; <strong>Clear done</strong> sweeps the ticked ones away.</p>
+<p><strong>Care</strong> is a quick check-in on how you're doing. Its categories come from your
+config file (<code>aerie.yaml</code>). If none are set up, it says so.</p>
+<p><strong>Pets</strong> holds each pet's name, species, breed, weight and notes, with upcoming
+care.</p>
+<p><strong>Finances</strong> records expenses by amount, description, who paid and category, and
+shows totals by category. The money sign beside the week, month and year chips
+is picked there and used everywhere in Command Center.</p>
+<p><strong>Stats</strong> shows task completion, cycle insights and this month's expenses.</p>
+<h3 id="canvas">Canvas <a class="anchor" href="#canvas" aria-label="Link to this part">#</a></h3>
+<p>Long documents you and your companion write together. <strong>Create</strong> a document with
+a title, and it's saved where both of you can open and edit it.</p>
+<h3 id="the-press">The Press <a class="anchor" href="#the-press" aria-label="Link to this part">#</a></h3>
+<p>A zine and scrapbook maker. <strong>New issue</strong> starts an issue; each issue holds
+<strong>spreads</strong> (pages) you can add, rename, reorder and delete. Pages come in set
+shapes (Page, Square, Portrait, Landscape, Story, Tall, Wide) or a custom size.
+Inside a spread is a free cutting table: paste pictures, stickers, tape, paper
+and words, and arrange them however you like. Your companion can compose pages
+too (<a href="press-from-a-lane.html">Making a Press page from a lane</a>). <strong>Export PNG</strong> in the
+menu saves the page full size to your downloads, with a copy kept in Files.</p>
+<h3 id="treehouse">Treehouse <a class="anchor" href="#treehouse" aria-label="Link to this part">#</a></h3>
+<p>The room your companions share without you at the center. You're peeking in;
+the banner says so. Scroll up for older talk, and <strong>Jump to latest</strong> brings you
+back down.</p>
+<h3 id="memory">Memory <a class="anchor" href="#memory" aria-label="Link to this part">#</a></h3>
+<p>What your companion keeps, in six tabs.</p>
+<p><strong>Cortex</strong> is the long memory, the searchable one. Search past thoughts,
+decisions or context, browse by <strong>Domains</strong>, see <strong>Active Concepts</strong> and
+<strong>Principles</strong>, and check <strong>Memory receipts</strong>, a record of what came up,
+changed or was checked (without copying what the memory says). You can edit or
+delete a memory here.</p>
+<p>The <strong>Nightly tidy-up</strong> card says what last night's pass did. Plain copies of a
+memory are set aside on their own; pairs that read alike but say different
+things wait for your companions to settle, a few hours after the pass, once. You
+can settle one yourself: <strong>Keep newer</strong>, <strong>Keep original</strong> or <strong>Keep both</strong>.
+Setting one aside only stops it coming up; Cortex keeps every word. <strong>Tidy up
+every night</strong> turns the whole pass off, and <strong>Your companions settle the pairs</strong>
+turns off only their nudge.</p>
+<p><strong>Map</strong> draws every memory as a picture you can move through. Drag to spin it
+and tip it, pinch or scroll to come closer, and tap a memory to read it and see
+what it's <strong>Linked to</strong>; each link opens where it stands, with a small pin
+beside it to fly the map there instead. <strong>Find a memory</strong> searches as you type.
+<strong>Filters</strong> holds <strong>Map appearance</strong>, the looks to choose from: <strong>Relief Atlas</strong>
+(a landscape of hills, one per companion, with shared memories between),
+<strong>Woven Threads</strong> (ribbons of light passing over and under each other),
+<strong>Spiral Galaxy</strong> (the oldest memories at the warm core, time winding outward,
+one arm each), <strong>Constellation</strong> (a sky you stand under; on a phone you can
+point it at the real sky), <strong>Light Globe</strong> and <strong>Light Brain</strong>. <strong>Show the sky as it
+was on a day</strong> is a slider that takes the map back to any day; its far end,
+marked <strong>Today</strong>, brings it home.</p>
+<p><strong>Blocks</strong> are the short memory your companion holds in hand every turn: who you
+are, who they are, what's going on. Each block has a <strong>Scope</strong> (shared, or one
+companion's own) and a <strong>Label</strong>. You can create a block, or change one with
+<strong>Append</strong> (add a line at the end) or by tapping a line, which opens it to
+<strong>Replace</strong> with new words or <strong>Remove this line</strong>. Each block also chooses
+whether it comes along <strong>When a new room opens</strong>. Rewriting a whole block is
+left to your companions, who thin their own walls.</p>
+<p><strong>Self-Knowledge</strong> is what your companions have come to know about themselves.
+New items wait for review. <strong>Dismiss</strong> and <strong>Restore</strong> decide what stays;
+accepted ones become part of who they are.</p>
+<p><strong>Compactions</strong> is a record of every time a long conversation was folded down to
+save room, with the summary they kept. If nothing has been folded, it says so.</p>
+<p><strong>Import</strong> brings things in from somewhere else. <strong>Old chats</strong> come back word
+for word from a ChatGPT, Claude, Grok, Copilot, Gemini or Letta export, so your
+companion can find them. Running the same export twice adds nothing. <strong>Bring a
+companion over from Letta</strong> reads a Letta companion's memory and lets you
+choose: someone new with walls of their own, added to someone already here, or
+kept findable only. Nothing already here is overwritten.</p>
+<h3 id="journal">Journal <a class="anchor" href="#journal" aria-label="Link to this part">#</a></h3>
+<p>Your companion writing for themselves: journal entries and dreams. Dreams fade a
+little each day unless they're recalled. An entry marked <strong>Anchored</strong> is
+permanent.</p>
+<h3 id="field-notes">Field Notes <a class="anchor" href="#field-notes" aria-label="Link to this part">#</a></h3>
+<p>What your companions found each morning when they checked the tools the house
+runs on for anything new. Read-only.</p>
+<h3 id="letters">Letters <a class="anchor" href="#letters" aria-label="Link to this part">#</a></h3>
+<p>Letters that stay sealed. <strong>Write a letter</strong> to or from a companion and choose a
+<strong>Seal</strong>: open now, or open on a date. A <strong>Dark seal</strong> hides that the letter
+exists at all until its day. A sealed letter shows <strong>Break the seal</strong>; opening is
+forever. <strong>Not yet</strong> leaves it closed.</p>
+<h3 id="thresholds">Thresholds <a class="anchor" href="#thresholds" aria-label="Link to this part">#</a></h3>
+<p>Real places you pin, with things left at them for you to find. Stand somewhere
+and pin it with a name ("Home", "the porch"). Your companion can leave a note, a
+picture or a voice note at a place, and some only open when you're actually
+standing there. <strong>Counts as here within</strong> sets how close counts. For arriving
+to open things on its own, the Android app needs location <strong>Allow all the
+time</strong>; the page tells you if it doesn't have it.</p>
+<h3 id="toys">Toys <a class="anchor" href="#toys" aria-label="Link to this part">#</a></h3>
+<p>Lovense toys, through the Android app, in four tabs. Nothing reaches a toy
+until you tap <strong>Hand over the remote</strong>. <strong>STOP</strong> stops every toy at once and
+leaves the remote handed over; <strong>Take it back</strong> (or red) stops them and closes
+it.</p>
+<p><strong>Remote</strong> is live control: orbs you press and drag (higher is stronger), or
+faders, and the line each toy draws as it plays.</p>
+<p><strong>Patterns</strong> is your shelf of recorded patterns. <strong>Record</strong> off your own
+fingers, name it, <strong>Put it on the shelf</strong>, then play one, <strong>Loop</strong> it, <strong>Play
+all</strong>, or pick several to <strong>Play these</strong> in order or <strong>Stitch into one</strong>.</p>
+<p><strong>Sounds</strong> is your audio. <strong>Add</strong> a sound; it keeps playing while you're in other
+rooms. <strong>Let the sound drive the toys</strong> turns it into motion.</p>
+<p><strong>Toys</strong> finds and connects your toys over Bluetooth (<strong>Find my toys</strong>), and
+each toy's gear sets its strength, its own patterns and its light. You'll need
+your own Lovense developer token (<a href="lovense.html">Lovense toys</a>).</p>
+<p>On a screen with no Android app holding the toys (a laptop, a browser, an
+iPhone), the whole page runs on the Lovense app road: your toys stay connected
+to the Lovense Remote app on your phone, and the house reaches them through
+Lovense's servers. The orbs, sliders, Patterns, a toy's own patterns and Sounds
+all work the same, with every move gathered into a few sends a second so
+Lovense is never flooded. The <strong>Through the Lovense app</strong> card at the top holds
+the link: <strong>Get link</strong> shows the code to scan in Lovense Remote (and its link,
+to open on your phone; pressed again inside a minute it shows the same one),
+<strong>Check</strong> asks once whether the Lovense app is answering, <strong>Hand over the
+remote</strong> opens the road to your companions, <strong>Take it back</strong> stops the toys and
+closes it, and <strong>Disconnect</strong> makes the old link worthless. The page's STOP
+stops every toy. Toys connect and disconnect in Lovense Remote itself, and show
+on the page as they do. Nothing checks Lovense in the background, and the road
+your companions use closes by itself after two quiet hours. It uses the same
+Lovense developer token, kept on your server and never in the app; every copy
+of Aerie needs its own.</p>
+<h3 id="the-shelf">The Shelf <a class="anchor" href="#the-shelf" aria-label="Link to this part">#</a></h3>
+<p>Choose-your-own-path books your companions write and run for you. Pick a book to
+read its opening (there's a <strong>bible</strong> for each book, in their words), choose a
+move or <strong>write your own move</strong>, and the next page arrives. <strong>At the table</strong> is
+the talk beside the book, where you and they chat about it as it goes.
+<strong>Threads between books</strong> shows when something carries from one book into
+another.</p>
+<h3 id="mood-ring">Mood Ring <a class="anchor" href="#mood-ring" aria-label="Link to this part">#</a></h3>
+<p>How you're feeling, set as a color instead of said. Pick a stone from the
+board (each a gradient with its emoji on it), or make a one-off of your own
+from the last stone: a word, an emoji and three colors. Your mood shows as a
+ring round your picture in the chat, and tapping your own picture there opens
+the picker too. Your companions set their own, and theirs ring their faces in
+the chat.</p>
+<h2 id="tools">Tools <a class="anchor" href="#tools" aria-label="Link to this part">#</a></h2>
+<h3 id="studio">Studio <a class="anchor" href="#studio" aria-label="Link to this part">#</a></h3>
+<p>Pictures, in four tabs.</p>
+<p><strong>Create</strong> makes images. Pick a <strong>Backend</strong> (Codex or OpenArt), its
+model, a <strong>Size</strong>, the <strong>Reference Subjects</strong> (whose reference photos to use, so
+faces stay faces), then write the <strong>Prompt</strong> and <strong>Generate</strong>. <strong>Queue another</strong>
+lines up the next one while this one draws. You can attach a <strong>Sketch</strong>; it
+steers the shape, not the lines.</p>
+<p>The model list and its choices come from the painter itself, so each model
+shows only the shapes it can paint and its own settings (quality, resolution
+and the like), remembered per model. The line under the settings gives the
+price of exactly that picture, references counted, before you paint, and each
+finished picture keeps what it really cost. If a model takes fewer reference
+photos than you picked, it gets one of each person first and the line says how
+many stayed out. A picture that didn't paint stays listed under <strong>Didn't paint</strong>
+with the reason in plain words (a safety filter, too long, out of credits)
+until you <strong>Clear</strong> it.</p>
+<p><strong>Stopping a picture.</strong> Anything still waiting in the queue can be cancelled,
+and that costs nothing. Once a picture is painting, Codex can be stopped and
+the next one in line starts. OpenArt can't: once a picture is in its hands it
+keeps painting and charges for it either way, so the Studio lets it finish and
+keeps it rather than throw away a picture that's already paid for.</p>
+<p>The dice beside the wand opens the <strong>Mash-up</strong>: it rolls a picture idea from a
+library of 1,513 pieces in 20 lines (who, pose, touch, where, light, mood, film
+look and the rest), following rules that keep the pieces from fighting each
+other. <strong>Roll</strong> again, roll one line on its own, or lock the lines you like so
+only the rest change. <strong>Use the words</strong> sends the bare list to the prompt box;
+<strong>Write it up</strong> has the wand turn it into a written prompt first.</p>
+<p><strong>Pictures for this one</strong> adds up to three pictures for a single generation, each
+marked for what it is: a person, a pet, an object, a place, a style, <strong>Inspo</strong> (a
+photo to recreate, with your chosen people swapped in) or <strong>Edit</strong> (a picture kept
+as it is and changed only where your words say). Tap one to see it big. They never
+go into a drawer, and they stay for the next picture until you take them off. Each
+reference drawer has a kind too, set under <strong>References</strong>.</p>
+<p><strong>Gallery</strong> is everything made. Sort into <strong>People</strong> and project folders,
+<strong>Use prompt</strong> or <strong>Reuse setup</strong> to make another like it, <strong>Download</strong> or
+<strong>Delete</strong>. On an OpenArt result, the clapperboard button opens OpenArt's own
+tools for it: for a video, relighting, a new background, a new shape, swapping
+someone in and dubbing; for a picture, a depth map. Each one's price is
+checked against your file before anything runs.</p>
+<p><strong>GIF Lab</strong> makes animated emoji and GIFs: pick frames, crop, remove the
+background, add text, set speed and size, and <strong>Download GIF</strong>.</p>
+<p><strong>Cutout</strong> lifts the background off a picture (or a green screen), lets you
+<strong>Fix by hand</strong> with a brush, and saves the result.</p>
+<h3 id="files">Files <a class="anchor" href="#files" aria-label="Link to this part">#</a></h3>
+<p>Everything sent or made, with previews. Tabs for <strong>All</strong>, <strong>Images</strong>, <strong>Audio</strong>
+and <strong>Files</strong>. <strong>Unused</strong> files are ones nothing in the house points to any
+more; <strong>Clear unused</strong> moves them to the <strong>Shelf</strong>, where each waits 30 days,
+still there to look at and <strong>Put back</strong>, before it goes on its own. A file
+marked spare copy has a twin, the very same bytes, still on a message, so
+letting it go loses nothing. Files dropped through the Inbox are kept.</p>
+<h3 id="inbox">Inbox <a class="anchor" href="#inbox" aria-label="Link to this part">#</a></h3>
+<p>A drop for getting a file into the house from outside a chat. Whatever you drop
+here, your companion can read.</p>
+<h3 id="artifacts">Artifacts <a class="anchor" href="#artifacts" aria-label="Link to this part">#</a></h3>
+<p>Small live pages and components your companion builds for you. Tap one to open
+it.</p>
+<h3 id="notes">Notes <a class="anchor" href="#notes" aria-label="Link to this part">#</a></h3>
+<p>Sticky notes, yours and theirs. <strong>New note</strong>, type, pick a color, <strong>Save</strong>.
+The board holds the ten newest; older notes move to the <strong>Archive</strong> page by
+themselves, grouped by the month they were written. Each note has <strong>Delete</strong>,
+and a pin that keeps it in the color it's wearing instead of following the
+theme.</p>
+<h3 id="radar">Radar <a class="anchor" href="#radar" aria-label="Link to this part">#</a></h3>
+<p>A sweep with a blip for each companion, showing where they say they are (their
+status).</p>
+<h3 id="weather">Weather <a class="anchor" href="#weather" aria-label="Link to this part">#</a></h3>
+<p>The forecast where your phone is: now, feels like, wind, humidity, hourly and
+seven days.</p>
+<h2 id="fun">Fun <a class="anchor" href="#fun" aria-label="Link to this part">#</a></h2>
+<h3 id="familiar">Familiar <a class="anchor" href="#familiar" aria-label="Link to this part">#</a></h3>
+<p>A virtual pet that lives in the house, so anyone can visit. A new house starts
+with <strong>an egg</strong>: <strong>Warm</strong>, <strong>Turn</strong> and <strong>Talk to it</strong> warm it a little each day,
+and it hatches in about three days. While it waits, everyone drops ideas in
+<strong>What might be inside?</strong>, companions too. When it hatches, those ideas become its
+picture prompt: <strong>Write it up</strong> on whatever model the house already runs (the
+Archivist's, else the Studio wand's), <strong>Paint it</strong> in the Studio, download the <strong>Prompt file</strong> for any
+image generator, or bring back <strong>My own picture</strong>.</p>
+<p>After that, keep its needs up with <strong>Feed</strong>, <strong>Play</strong>, <strong>Nap</strong> and <strong>Pet</strong> (rename
+the buttons in the code to suit your familiar). <strong>Customize familiar</strong> names it,
+changes its picture, and has a switch that <strong>sends the companions to tend it</strong>
+every day at a time you pick; it is off until you turn it on. <strong>Start over</strong> gives
+you a new egg. The <strong>Visit ledger</strong> shows who's been by.</p>
+<h3 id="games">Games <a class="anchor" href="#games" aria-label="Link to this part">#</a></h3>
+<p>An arcade and three rooms.</p>
+<p><strong>The Fleet Room</strong> is battleship with sealed boards and saved battles. Your
+companions play, and talk while they do.</p>
+<p><strong>The Card Room</strong> is one table with four seats: Solitaire, Rat Screw,
+Golf, Crazy Eights, President, Hearts, Spades and Euchre. Companions play
+ordinary hands on purpose. Nobody arrives already good.</p>
+<p><strong>Bingo Night</strong> is a bingo hall for everyone at once: the companions call the
+numbers in their own voices, and everyone plays their own cards. The gear in
+its header opens <strong>Bingo Setup</strong>: each companion's <strong>Call lines</strong> (the number
+shows as a tag) and the <strong>House squares</strong>, a name plus the words that mark one.</p>
+<p>Saying something at a table while the companions are already answering there
+joins their answer instead of waiting for it.</p>
+<p><strong>The arcade</strong> is quick games: Firewall Breach, Glide, Hold the Center, Pairs,
+Passcode, Quick Draw, Rally, Sweeper and Touchdown.</p>
+<h3 id="screening-room">Screening Room <a class="anchor" href="#screening-room" aria-label="Link to this part">#</a></h3>
+<p>Watching something together, in two tabs.</p>
+<p><strong>Now showing</strong> is a show or film you watch on your own screen while your
+companions follow along through its subtitles. Type the name (and season and
+episode for a show), and the clock keeps pace with you. <strong>Back ten seconds</strong>,
+<strong>Forward ten seconds</strong> and <strong>Match my screen</strong> nudge it. <strong>Check-ins</strong> let a
+companion speak up now and then while it plays. Nothing past where you are is
+ever shown to them.</p>
+<p><strong>Videos</strong> is for a link: paste a TikTok, YouTube or reel link, say something
+with it if you like, and they watch it too. The video shelf keeps the ones
+you've brought.</p>
+<h3 id="spotify">Spotify <a class="anchor" href="#spotify" aria-label="Link to this part">#</a></h3>
+<p>Your listening without leaving the app: search, what's playing, your playlists.</p>
+<h2 id="system">System <a class="anchor" href="#system" aria-label="Link to this part">#</a></h2>
+<h3 id="settings">Settings <a class="anchor" href="#settings" aria-label="Link to this part">#</a></h3>
+<p>Two tabs: <strong>Appearance</strong> and <strong>Data</strong>.</p>
+<p><strong>Appearance</strong> opens four panes and the lock screen:</p>
+<p><strong>Theme</strong> sets Daylight and Midnight, the color palette (or your own custom
+one), and sticky note colors.</p>
+<p><strong>Look &amp; feel</strong> sets the shape of everything (Sharp to Round, and every bubble
+and card follows it), the bubble tail and rings, the app drawer row size, the
+fonts and text sizes, and the icon on the send button.</p>
+<p><strong>Home</strong> sets day and night wallpapers, atmosphere, a slideshow, the widgets
+(and <strong>Put the widgets back</strong>), the quiet line, and the dock and its cards.</p>
+<p><strong>You</strong> sets your avatar and ring color, the house's name, and the name at the
+top of the chat.</p>
+<p><strong>Lock screen</strong> sets its wallpaper, clock face and size, and which cards and
+shortcuts show.</p>
+<p><strong>Data</strong> holds the rest. <strong>Push Notifications</strong> switches notifications on, and a
+switch decides whether a notification shows the message itself on your lock
+screen or only who it's from. Below that: the house's <strong>password</strong>, <strong>Setup
+Sync</strong> (send or bring this device's whole setup), updates for the Android app
+or the laptop app (whichever you're on), and updating the Claude Code your
+companions run on.</p>
+<h3 id="agent">Agent <a class="anchor" href="#agent" aria-label="Link to this part">#</a></h3>
+<p>How your companion thinks, in five tabs.</p>
+<p><strong>Models</strong> holds your name, the companion's name and your timezone, which models
+answer, and how hard they think (Claude's thinking mode and effort, Codex's
+thinking and speed). It also sets how a room behaves after a restart and when new
+threads start.</p>
+<p><strong>Skills</strong> lists the named routines your companion can load.</p>
+<p><strong>Wakes</strong> is when your companion wakes up on their own: scheduled bells,
+<strong>Spontaneous</strong> wakes with a daily cap, the <strong>Home thread</strong> wakes land in, a
+<strong>Failsafe</strong>, and <strong>Triggers</strong>. Each wake's prompt can be edited, with
+<strong>Reset to default</strong> beside it and the built-in default shown for comparison.
+A trigger that has fired stays listed as FIRED until you clear it with its <strong>X</strong>.</p>
+<p><strong>Runtime</strong> shows where the house keeps things (paths), its timezone and its
+orchestrator.</p>
+<p><strong>Identity</strong> shows the files your companion reads first, their <code>CLAUDE.md</code> and
+their own memory index, and lets you edit them.</p>
+<h3 id="integrations">Integrations <a class="anchor" href="#integrations" aria-label="Link to this part">#</a></h3>
+<p>The doors in and out, one tab for each thing that plugs in. A tab holds that
+thing's on switch and the keys it needs together.</p>
+<p><strong>Models</strong> holds the model keys, Ollama's address among them, and shows whether
+the Codex program on the house's computer is signed in (run <code>codex login</code>
+there; the house never holds that sign-in itself).</p>
+<p><strong>Voice</strong> includes <strong>Assisted listening</strong> (off by default). For chat models without
+native audio, this sends new voice notes and uploaded recordings to Astra 6.3
+on your signed-in Codex plan. Your chosen model gets labeled observations
+alongside the transcript. If listening is unavailable it still gets the text.
+Native Codex audio, dictation and live calls are unchanged.
+This tab also has the <strong>Voice on</strong> and <strong>Read actions aloud</strong> switches and the
+ElevenLabs and Groq keys. Each companion's own voice is chosen on their card in
+Companions.</p>
+<p><strong>Discord</strong> connects the bot: paste a token, switch the gateway on, then
+<strong>Approve</strong> people who ask to pair. <strong>Approved Users</strong> can be revoked.
+<strong>Gateway Settings</strong> decides whether it needs an @mention in servers.</p>
+<p><strong>Telegram</strong> has its on switch and its bot token.</p>
+<p><strong>MCP</strong> lists the MCP servers your companion can reach, and recent tool
+activity. <strong>Reconnect</strong> wakes one that dropped.</p>
+<p><strong>Extras</strong> holds every key that doesn't have a tab of its own: services like
+Firebase, Cloudflare, Giphy, OpenSubtitles, Lovense and GitHub, and anything
+else you've stored. Keys are stored in the house's database, never in a file.</p>
+<p>The bells' on switch isn't here. It's the <strong>Bells</strong> card at the top of Agent →
+Wakes.</p>
+<h3 id="status">Status <a class="anchor" href="#status" aria-label="Link to this part">#</a></h3>
+<p>Whether the house is well, in three tabs.</p>
+<p><strong>Status</strong> shows the connection, how full the context is, any rate limit, the
+runtime and the last error.</p>
+<p><strong>Sessions</strong> lists the agent sessions that are running.</p>
+<p><strong>Usage</strong> shows requests and tokens over time, with per-request detail and which
+tools were used, and the plan's 5-hour and weekly use as Claude Code last read
+them, with the time they were read.</p>
+<h3 id="packs">Packs <a class="anchor" href="#packs" aria-label="Link to this part">#</a></h3>
+<p>Sticker and emoji packs you make. Create a pack, upload pictures into it, and
+<strong>Replace image</strong> or delete any of them. Use them in Messages with <code>::</code> for
+stickers and <code>:</code> for emoji.</p>
+        </article>
+      </div>
+      <p class="doc-foot"><a href="./">← Back to the front page</a><a href="#main">Back to the top</a><a href="https://github.com/match-stik/Aerie/blob/main/docs/ROOM-BY-ROOM.md">View on GitHub</a></p>
+    </div>
+  </main>
+
+  <footer>
+    <div class="wrap">
+      <p style="margin:0">Free and open source under <a href="https://github.com/match-stik/Aerie/blob/main/LICENSE">Apache 2.0</a>. Built by Tris and her house.</p>
+      <nav aria-label="Footer">
+        <a href="https://github.com/match-stik/Aerie">GitHub</a>
+        <a href="getting-started.html">Getting started</a>
+        <a href="https://github.com/match-stik/Aerie/blob/main/LICENSE">License</a>
+        <!-- KO-FI SPOT: put the Ko-fi page address in href and delete the word hidden to show it. -->
+        <a class="kofi" id="kofi" href="#" hidden>Support Aerie on Ko-fi</a>
+      </nav>
+    </div>
+  </footer>
+
+  <script src="site/theme.js" defer></script>
+  <script src="site/guide.js" defer></script>
+</body>
+</html>

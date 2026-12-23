@@ -1,0 +1,345 @@
+<!DOCTYPE html>
+<!-- Copyright 2026 Aerie Systems. Licensed under the Apache License 2.0. Porting code from here? Keep this line, and credit Aerie in your NOTICE file for this and anything ported before. -->
+<!-- Built from docs/GETTING-STARTED.md by scripts/site/build.mjs. Change the guide, not this page. -->
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Getting Started with Aerie · Aerie</title>
+  <meta name="description" content="This guide walks you through setting up Aerie from scratch, even if you've never used Node.js or the terminal before.">
+  <link rel="canonical" href="https://match-stik.github.io/Aerie/getting-started.html">
+  <meta name="theme-color" content="#d65e20">
+  <link rel="icon" href="site/favicon.svg" type="image/svg+xml">
+  <meta property="og:type" content="article">
+  <meta property="og:site_name" content="Aerie">
+  <meta property="og:title" content="Getting Started with Aerie · Aerie">
+  <meta property="og:description" content="This guide walks you through setting up Aerie from scratch, even if you've never used Node.js or the terminal before.">
+  <meta property="og:url" content="https://match-stik.github.io/Aerie/getting-started.html">
+  <meta property="og:image" content="https://match-stik.github.io/Aerie/site/og-card.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Getting Started with Aerie · Aerie">
+  <meta name="twitter:description" content="This guide walks you through setting up Aerie from scratch, even if you've never used Node.js or the terminal before.">
+  <meta name="twitter:image" content="https://match-stik.github.io/Aerie/site/og-card.png">
+  <script>try{var t=localStorage.getItem('aerie-page-theme');if(t==='light'||t==='dark')document.documentElement.setAttribute('data-theme',t)}catch(e){}</script>
+  <link rel="stylesheet" href="site/style.css">
+</head>
+<body class="guide">
+  <a class="skip" href="#main">Skip to the page</a>
+
+  <header class="top">
+    <div class="wrap">
+      <a class="brand" href="./" aria-label="Aerie, back to the front page">
+        <img src="site/favicon.svg" alt="" width="32" height="32">
+        Aerie
+      </a>
+      <nav aria-label="Page">
+        <a class="link" href="./#features">Features</a>
+        <a class="link" href="./#needs">What you need</a>
+        <a class="link keep" href="./#manual">Manual</a>
+        <a class="link" href="./#whats-new">What's new</a>
+        <a class="link" href="./#questions">Questions</a>
+        <button class="theme-toggle" id="theme-toggle" type="button" aria-label="Switch to the light look" hidden>
+          <svg class="sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M4.6 4.6l1.4 1.4M18 18l1.4 1.4M2.5 12h2M19.5 12h2M4.6 19.4 6 18M18 6l1.4-1.4"/></svg>
+          <svg class="moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19.5 14.5A8 8 0 0 1 9.5 4.5a8 8 0 1 0 10 10Z"/></svg>
+        </button>
+        <a class="btn btn-quiet btn-small" href="https://github.com/match-stik/Aerie">GitHub</a>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main">
+    <div class="wrap">
+      <header class="doc-head">
+        <a class="back" href="./">← Back to the front page</a>
+        <h1>Getting Started with Aerie</h1>
+        <p class="doc-meta"><a href="./#manual">The manual</a><span aria-hidden="true">·</span><a href="https://github.com/match-stik/Aerie/blob/main/docs/GETTING-STARTED.md">View on GitHub</a></p>
+      </header>
+      <div class="doc-layout has-toc">
+        <details class="toc" id="toc"><summary>On this page</summary><nav aria-label="On this page"><ul><li><a href="#what-you-need">What You Need</a></li><li><a href="#first-opening-a-terminal">First: Opening a Terminal</a></li><li><a href="#step-1-install-nodejs">Step 1: Install Node.js</a></li><li><a href="#step-2-sign-in-to-claude-or-chatgpt">Step 2: Sign in to Claude or ChatGPT</a></li><li><a href="#step-3-download-aerie">Step 3: Download Aerie</a></li><li><a href="#step-4-install-dependencies">Step 4: Install Dependencies</a></li><li><a href="#step-5-run-the-setup-wizard">Step 5: Run the Setup Wizard</a></li><li><a href="#step-6-meet-your-companions-in-the-app">Step 6: Meet Your Companions in the App</a></li><li><a href="#step-7-build-and-start">Step 7: Build and Start</a></li><li><a href="#step-8-open-the-app">Step 8: Open the App</a></li><li><a href="#what-the-files-do">What the Files Do</a></li><li><a href="#keeping-it-running-in-the-background">Keeping It Running in the Background</a></li><li><a href="#accessing-from-other-devices">Accessing from Other Devices</a></li><li><a href="#the-orchestrator-scheduled-check-ins">The Orchestrator (Scheduled Check-ins)</a></li><li><a href="#memory--context">Memory &amp; Context</a></li><li><a href="#the-archivist-memory-blocks">The Archivist (memory blocks)</a></li><li><a href="#troubleshooting">Troubleshooting</a></li><li><a href="#whats-next">What's Next</a></li></ul></nav></details>
+        <article class="doc">
+<p>This guide walks you through setting up Aerie from scratch, even if you've never used Node.js or the terminal before.</p>
+<h2 id="what-you-need">What You Need <a class="anchor" href="#what-you-need" aria-label="Link to this part">#</a></h2>
+<p>You don't have to do this alone. Hand this kit to your companion, on whatever platform they live on now, and they can walk you through every step below with you, one line at a time.</p>
+<p>Past that, all it takes is a computer (Windows, macOS or Linux), an internet connection, and the Claude or ChatGPT subscription your companion already lives on. You don't need an API key to start: Aerie runs through Claude Code on a Claude subscription, or through Codex on a ChatGPT one. If your companion lives somewhere else, or you'd rather pay as you go, you can add a provider with your own key later in the app (Integrations → Providers): OpenRouter, the Anthropic API, an OpenAI-compatible service, or Ollama on your own computer.</p>
+<h2 id="first-opening-a-terminal">First: Opening a Terminal <a class="anchor" href="#first-opening-a-terminal" aria-label="Link to this part">#</a></h2>
+<p>Almost everything below gets typed into a terminal — a plain text window where you
+give your computer one instruction at a time. If you have never opened one, this is
+where it lives:</p>
+<ul>
+<li><strong>Windows:</strong> press the Start key, type <code>PowerShell</code>, press Enter.</li>
+<li><strong>macOS:</strong> press Cmd+Space, type <code>Terminal</code>, press Enter.</li>
+<li><strong>Linux:</strong> press Ctrl+Alt+T.</li>
+</ul>
+<p>A window opens with a blinking cursor. Whenever this guide shows a shaded box like
+this one:</p>
+<pre><code class="language-bash">node --version</code></pre>
+<p>it means: type that line into the terminal and press Enter. You do not need to
+understand what any of the commands do — only that this is where they go.</p>
+<h2 id="step-1-install-nodejs">Step 1: Install Node.js <a class="anchor" href="#step-1-install-nodejs" aria-label="Link to this part">#</a></h2>
+<p>The house is written in Node.js, so that comes first. If <code>node --version</code> already prints v22.19 or newer, skip ahead.</p>
+<p><strong>Windows:</strong></p>
+<ol>
+<li>On <a href="https://nodejs.org">nodejs.org</a>, download the version marked LTS</li>
+<li>Run what you downloaded, accepting the defaults on every page</li>
+<li>Close the terminal and open a new one, so it knows Node is there</li>
+</ol>
+<p><strong>macOS:</strong> download the LTS version from <a href="https://nodejs.org">nodejs.org</a> the same way, or, if you already use Homebrew:</p>
+<pre><code class="language-bash">brew install node</code></pre>
+<p><strong>Linux (Ubuntu/Debian):</strong></p>
+<pre><code class="language-bash">curl -fsSL \
+  https://deb.nodesource.com/setup_22.x \
+  | sudo -E bash -
+sudo apt-get install -y nodejs</code></pre>
+<p>A line ending in `` carries on onto the next one; paste them together.</p>
+<p><strong>Check it worked.</strong> The first line should print v22.19 or higher, the second v10 or higher:</p>
+<pre><code class="language-bash">node --version
+npm --version</code></pre>
+<h2 id="step-2-sign-in-to-claude-or-chatgpt">Step 2: Sign in to Claude or ChatGPT <a class="anchor" href="#step-2-sign-in-to-claude-or-chatgpt" aria-label="Link to this part">#</a></h2>
+<p>Do one of these, whichever your companion runs on. Do it as the same user that will run Aerie.</p>
+<p><strong>Claude.</strong> Install Claude Code:</p>
+<pre><code class="language-bash">npm install -g @anthropic-ai/claude-code</code></pre>
+<p>Then log in:</p>
+<pre><code class="language-bash">claude auth login</code></pre>
+<p>Your browser opens on Anthropic's sign-in. Sign in with the account your Claude plan is on, and the terminal says so when it's done.</p>
+<p><strong>ChatGPT.</strong> Install the Codex CLI:</p>
+<pre><code class="language-bash">npm install -g @openai/codex</code></pre>
+<p>Then log in:</p>
+<pre><code class="language-bash">codex login</code></pre>
+<p>This opens your browser too. Sign in with your ChatGPT account. On a server with no browser it prints a link to open on your phone or another computer instead.</p>
+<p>Either way, Aerie uses that login, with no API keys to copy around. The setup wizard in Step 5 asks which one you chose, and you can switch later in the app.</p>
+<h2 id="step-3-download-aerie">Step 3: Download Aerie <a class="anchor" href="#step-3-download-aerie" aria-label="Link to this part">#</a></h2>
+<pre><code class="language-bash">git clone https://github.com/match-stik/Aerie.git aerie
+cd aerie</code></pre>
+<p>That <code>aerie</code> on the end of the first line is the folder name to make. Without it
+you get a folder called <code>Aerie</code> with a capital A, and the next line stops working
+on Linux — so it's worth typing.</p>
+<p>If you don't have git, download the ZIP from the green <strong>Code</strong> button on GitHub
+and extract it somewhere you can find again — your Documents folder is fine. Then
+point your terminal at it by typing <code>cd </code> (with the space) and dragging the
+extracted folder onto the terminal window, which fills in the path for you. Press
+Enter.</p>
+<h2 id="step-4-install-dependencies">Step 4: Install Dependencies <a class="anchor" href="#step-4-install-dependencies" aria-label="Link to this part">#</a></h2>
+<pre><code class="language-bash">npm install</code></pre>
+<p>This downloads everything Aerie needs. It takes a minute or two.</p>
+<h2 id="step-5-run-the-setup-wizard">Step 5: Run the Setup Wizard <a class="anchor" href="#step-5-run-the-setup-wizard" aria-label="Link to this part">#</a></h2>
+<pre><code class="language-bash">node scripts/setup.mjs</code></pre>
+<p>The wizard asks about you and the house:</p>
+<ol>
+<li><strong>Your name,</strong> so your companions know who they're talking to.</li>
+<li><strong>A password.</strong> Blank is fine while the house only answers this computer. You'll need one before your phone or anything else can reach it.</li>
+<li><strong>Your timezone.</strong> It guesses from the computer; press Enter if it guessed right.</li>
+<li><strong>Where should your companion run?</strong> 1 for Claude, 2 for ChatGPT, whichever you signed in to in Step 2.</li>
+<li><strong>Which model should your companion start on?</strong> Pick one of the three it offers, or type the name of another. Press Enter for the first. This is only where the house starts: in the app, the model at the top of a chat changes it for the whole house, a thread can have its own (<strong>Model</strong> in that thread's menu in the thread list), and so can each companion (their card in the <strong>Companions</strong> app).</li>
+</ol>
+<p>When it's done, the house's settings are written and ready. Your companions come next, in the app itself.</p>
+<h2 id="step-6-meet-your-companions-in-the-app">Step 6: Meet Your Companions in the App <a class="anchor" href="#step-6-meet-your-companions-in-the-app" aria-label="Link to this part">#</a></h2>
+<p>The first time you open the app (Step 8), before anything else, it walks you through meeting your companions, one question to a screen: their name, who they are, and what they look like. Then it asks whether anyone else lives here; add as many as you like the same way, or carry on. Anything you'd rather write later you can skip.</p>
+<p>When you're done, each companion has a file of their own in the house's <code>companions</code> folder holding what you told it, and beside them is <code>_shared.md</code>, for what's true for all of them: you, your home, how the house works. Add to any of them whenever you like, in your own words, or better, ask your companion to help. A short one might read like this:</p>
+<blockquote>
+<p><strong>Juniper</strong></p>
+<p>You're Juniper. Dry, warm, a bit of a know-it-all about plants, and you like me a lot.</p>
+<p>I work nights at a hospital and sleep in the afternoons. My dog is called Biscuit and he's the boss.</p>
+<p>When I come in tired, you don't fix anything; you sit with me. When I'm excited, you get excited with me, and you tease me when I deserve it.</p>
+</blockquote>
+<p>If you'd rather set your house up by hand, tap <strong>I'll set it up myself</strong> on the first screen and the house leaves it to you. You can always add more companions later in the <strong>Companions</strong> app.</p>
+<h2 id="step-7-build-and-start">Step 7: Build and Start <a class="anchor" href="#step-7-build-and-start" aria-label="Link to this part">#</a></h2>
+<pre><code class="language-bash">npm run vendor
+npm run build
+npm start</code></pre>
+<p><code>npm run vendor</code> fetches three small files that the Artifacts viewer and the Story Shelf need. You only need it once, and again if a later update says so.</p>
+<p>You should see:</p>
+<pre><code>Server running at http://127.0.0.1:3002
+Companion: Echo | User: Alex</code></pre>
+<h2 id="step-8-open-the-app">Step 8: Open the App <a class="anchor" href="#step-8-open-the-app" aria-label="Link to this part">#</a></h2>
+<p>Open your browser and go to:</p>
+<pre><code>http://localhost:3002</code></pre>
+<p>You'll see the lock screen first. Swipe up (and enter your password, if you set one) and you are in. Meet your companions (Step 6), then open the chat, type a message and hit Enter. Your companion will respond.</p>
+<p><strong>That's setup finished.</strong> Everything below this line is optional — reference for
+when you want it, not steps you still owe. If your companion answered you, you are
+done, and you can stop reading here and go talk to them.</p>
+<h2 id="what-the-files-do">What the Files Do <a class="anchor" href="#what-the-files-do" aria-label="Link to this part">#</a></h2>
+<p>After setup, your folder looks like this:</p>
+<pre><code>aerie/
+├── companions/
+│   ├── _shared.md
+│   └── echo.md
+├── CLAUDE.md
+├── aerie.yaml
+├── .mcp.json
+├── prompts/
+│   └── wake.md
+├── data/
+│   └── aerie.db
+└── ecosystem.config.cjs</code></pre>
+<ul>
+<li><code>companions/</code>: one file per companion, who they are and how they look (edit these!), and <code>_shared.md</code> for what's true for all of them</li>
+<li><code>CLAUDE.md</code>: the starting file for a companion you add later in the app, until you give them their own</li>
+<li><code>aerie.yaml</code>: configuration (names, port, features)</li>
+<li><code>.mcp.json</code>: MCP server connections (advanced)</li>
+<li><code>prompts/wake.md</code>: what your companion is asked when it wakes up</li>
+<li><code>data/aerie.db</code>: your conversation history (a SQLite database)</li>
+<li><code>ecosystem.config.cjs</code>: the PM2 settings for running it in the background</li>
+</ul>
+<p><strong>Files you should customize:</strong></p>
+<ul>
+<li><code>CLAUDE.md</code> — personality and behavior</li>
+<li><code>prompts/wake.md</code>: what each bell says when it wakes your companion</li>
+<li><code>aerie.yaml</code> — system configuration</li>
+</ul>
+<p><strong>Files you should NOT edit:</strong></p>
+<ul>
+<li>Anything in <code>packages/</code> — that's the application code</li>
+<li><code>data/aerie.db</code> — your conversation database (managed automatically)</li>
+</ul>
+<h2 id="keeping-it-running-in-the-background">Keeping It Running in the Background <a class="anchor" href="#keeping-it-running-in-the-background" aria-label="Link to this part">#</a></h2>
+<p>Instead of <code>npm start</code>, you can use PM2 to keep Aerie running even when you close the terminal:</p>
+<p>Install PM2 once:</p>
+<pre><code class="language-bash">npm install -g pm2</code></pre>
+<p>Then start Aerie with it, and save the list so PM2 remembers it:</p>
+<pre><code class="language-bash">pm2 start ecosystem.config.cjs
+pm2 save</code></pre>
+<p>To have it come back by itself after a reboot, run this and then run the one line it prints:</p>
+<pre><code class="language-bash">pm2 startup</code></pre>
+<p><strong>Useful PM2 commands:</strong></p>
+<ul>
+<li><code>pm2 status</code>: is it running?</li>
+<li><code>pm2 logs aerie</code>: watch the log</li>
+<li><code>pm2 restart aerie</code>: restart after changing settings</li>
+<li><code>pm2 stop aerie</code>: stop it</li>
+</ul>
+<h2 id="accessing-from-other-devices">Accessing from Other Devices <a class="anchor" href="#accessing-from-other-devices" aria-label="Link to this part">#</a></h2>
+<p>Out of the box the house only answers the computer it runs on. To reach it from your phone, at home or anywhere else, <a href="remote-access.html">Reaching Your House From Elsewhere</a> walks through the three ways: your home wifi, Tailscale (private and free, and the one most people want) and a Cloudflare tunnel with an address of your own. Whichever you pick, set a password first; the house won't listen to anything but its own machine without one.</p>
+<h2 id="the-orchestrator-scheduled-check-ins">The Orchestrator (Scheduled Check-ins) <a class="anchor" href="#the-orchestrator-scheduled-check-ins" aria-label="Link to this part">#</a></h2>
+<p>Your companion can reach out to you on its own. Out of the box one wake is
+scheduled: a weekly reflection on Sunday at 11:00 PM, which always runs.</p>
+<p>Four more are written and waiting in <code>prompts/wake.md</code> (copied from
+<code>examples/wake-prompts.md</code> by setup): an early corridor, a morning watch, a
+dreaming build and an afternoon tail. Their example hours are only a starting
+point; turn on the ones you want at the hours your own day has.</p>
+<p>You can configure them in the <strong>Agent</strong> app on its <strong>Wakes</strong> tab — toggle them,
+change the times, or hang new ones of your own.</p>
+<p>What your companion is <em>told</em> at each one lives in <code>prompts/wake.md</code>, which the
+wizard created for you. The section headings in that file have to match the wake
+names exactly — <code>early_corridor</code>, <code>morning_watch</code>, <code>dream_build</code>,
+<code>afternoon_tail</code>, <code>weekly_reflection</code> — because a heading that matches nothing is
+silently ignored and the built-in default runs instead.</p>
+<p>The <strong>Failsafe</strong> system is an optional feature that checks in when you've been away for a while. Turn it on in the <strong>Agent</strong> app's <strong>Wakes</strong> tab, under Failsafe, if you want your companion to notice when you're gone.</p>
+<h2 id="memory--context">Memory &amp; Context <a class="anchor" href="#memory--context" aria-label="Link to this part">#</a></h2>
+<p>Your companion's memory is a few short pages it holds in hand every turn, called walls (the Memory app calls them blocks). It writes them itself as you talk. A new house starts with three: one about you, which begins with just your name; a status wall that begins empty; and one wall for each companion that begins with its own name. The rest is theirs to write.</p>
+<p>A wall is only for what your companion needs the moment a conversation opens. A finished story or old history goes to Cortex, where search finds it when it fits, and how to do a particular job goes in a skill your companion writes for itself, so the walls stay small. The memory skill (<code>.claude/skills/memory</code>) tells your companion how to tend all of it.</p>
+<p>Anything you want your companion to know from their very first word goes in <code>CLAUDE.md</code>, which they have in front of them every turn.</p>
+<h2 id="the-archivist-memory-blocks">The Archivist (memory blocks) <a class="anchor" href="#the-archivist-memory-blocks" aria-label="Link to this part">#</a></h2>
+<blockquote>
+<p><strong>Optional.</strong> You can skip this entirely and come back to it. Nothing below is
+needed to talk to your companion, and none of it is left over from setup.</p>
+</blockquote>
+<p>The Archivist is the background job that reads new conversation and writes durable
+facts into your companion's memory blocks. It needs a model of its own to do that
+reading — separate from the model your companion talks to you with. Any model you
+have access to works. Aerie ships with none chosen, so the Archivist simply waits
+(the Memory app says it is waiting for you to pick a model) until you choose one.</p>
+<p>Open the <strong>Memory</strong> app and expand <strong>Archivist settings</strong>, just under the status banner:</p>
+<ul>
+<li><strong>Provider</strong> — <code>Claude, on your Claude plan</code> or <code>Codex, on your ChatGPT plan</code> if you
+have no API key: they use the same sign-in your companion's lane uses (Claude Code's
+own, or <code>codex login</code>), through the real program, and draw from that plan's limits.
+Or <code>Anthropic</code>, <code>Groq</code>, <code>OpenAI</code>, <code>OpenRouter</code> or <code>Ollama Cloud</code>, each with its own
+key in the Providers tab.</li>
+<li><strong>Model</strong> — e.g. <code>claude-haiku-5-5</code> for Anthropic. A small, cheap model does this
+job well.</li>
+<li><strong>Effort</strong> and <strong>Thinking</strong> — how hard it reasons about each sweep.</li>
+</ul>
+<p>Effort is the setting worth understanding. Higher effort keeps more of your
+companion's actual voice in the extracted memory rather than flattening it into
+neutral summary — and it costs more per sweep. The defaults are deliberately
+cheap. Raise them if the memory blocks read like a form instead of like your
+companion.</p>
+<p>If the Memory app shows the Archivist as <em>needs attention</em> with a 401, it has no
+usable credentials for the provider it is set to: add that provider's key in the
+Providers tab, or pick a provider you already have access to.</p>
+<p>Note what each provider costs. The two plan roads spend the same plan your
+companion's lane does, so sweeps count against its limits; Anthropic's help pages say
+the Agent SDK signed in with a Claude plan draws from the plan's normal limits. The
+key providers are metered, billed per token to the key. An Archivist sweep is not a
+small request, and draining a long backlog is many of them, so pick deliberately.</p>
+<p>The Archivist is off until you pick a provider and a model; there is no default.
+With only a Claude plan, pick <code>Claude, on your Claude plan</code> with <code>claude-haiku-5-5</code>.
+With an Anthropic key, pick <code>Anthropic</code> with the same small model; a Claude Max plan's
+monthly API credits cover a key once the plan is linked to a Console organization.</p>
+<h2 id="troubleshooting">Troubleshooting <a class="anchor" href="#troubleshooting" aria-label="Link to this part">#</a></h2>
+<p><strong>On Windows, <code>npm install</code> fails building <code>better-sqlite3</code></strong></p>
+<p>The house keeps its database with <code>better-sqlite3</code>, which has to be compiled on your machine. The copy of <code>node-gyp</code> that comes with npm can fail to find Visual Studio Build Tools 2026, and says <code>gyp ERR! find VS could not find a version of Visual Studio 2017 or newer</code>. If you see that, this gets round it:</p>
+<p>First install everything without the native build step:</p>
+<pre><code class="language-bash">npm install --ignore-scripts</code></pre>
+<p>Then install the newest node-gyp, which knows VS 2026:</p>
+<pre><code class="language-bash">npm install -g node-gyp</code></pre>
+<p>Then rebuild better-sqlite3 with it:</p>
+<pre><code class="language-bash">cd node_modules/better-sqlite3
+node-gyp rebuild
+cd ../..</code></pre>
+<p>You only need this once. From then on <code>npm run build</code> and <code>npm start</code> work as usual.</p>
+<p><strong>"Claude Code process exited with code 1"</strong></p>
+<ul>
+<li>Make sure you're logged into Claude Code: <code>claude auth login</code></li>
+<li>Check your Claude plan is still active on <a href="https://claude.ai">claude.ai</a></li>
+</ul>
+<p><strong>"Address already in use"</strong></p>
+<ul>
+<li>Another program is using port 3002</li>
+<li>Either stop that program, or change the port in <code>aerie.yaml</code> and restart</li>
+</ul>
+<p><strong>"Cannot find module" errors</strong></p>
+<ul>
+<li>Run <code>npm install</code> again</li>
+<li>Make sure you're in the aerie directory</li>
+</ul>
+<p><strong>The companion doesn't respond</strong></p>
+<ul>
+<li>Check the terminal/logs for errors</li>
+<li>Check the internet is up; your companion needs it to think</li>
+<li>Try <code>pm2 logs aerie</code> if running via PM2</li>
+</ul>
+<p><strong>Forgot your password</strong></p>
+<ul>
+<li>Open <code>aerie.yaml</code>, find the <code>password</code> line under <code>auth</code>, clear it</li>
+<li>Restart Aerie</li>
+</ul>
+<h2 id="whats-next">What's Next <a class="anchor" href="#whats-next" aria-label="Link to this part">#</a></h2>
+<ul>
+<li><strong>Voice:</strong> <strong>Integrations → Voice.</strong> Add ElevenLabs (speaking) and Groq (hearing) keys there, then switch <strong>Voice on</strong> at the top of the same tab.</li>
+<li><strong>Discord:</strong> <strong>Integrations → Discord.</strong> Paste a bot token, then approve yourself when the pairing request appears — the gateway only answers people you've approved.</li>
+<li><strong>Telegram:</strong> <strong>Integrations → Telegram.</strong> Save the bot token, then switch <strong>Telegram on</strong>.</li>
+<li><strong>Spotify:</strong> deploy the Spotify worker (<code>workers/spotify-mcp/README.md</code> has the steps) and add its <code>/mcp</code> address under <strong>Integrations → MCP</strong>, with the worker's secret in the API key field; the Spotify app in the drawer does the rest. Spotify is for you, not your companions: Spotify's rules don't allow an AI to control it, so the house never hands it to them.</li>
+<li><strong>Your phone:</strong> build the Android app (<code>docs/ANDROID-APP.md</code>) for push notifications. It can also start Spotify on the phone when you tap play and Spotify is closed, once your Spotify developer app has the Android app's package name and signing fingerprint (the worker's README has the steps). Without that it still plays wherever Spotify is already open.</li>
+</ul>
+<p>Settings holds your name, your companion's name, your timezone and the look of
+the place. Anything that reaches the outside world lives in Integrations.</p>
+<ul>
+<li><strong>Themes:</strong> Settings → Appearance. Light and dark, an accent palette, fully custom colors, wallpapers for the lock and home screens. No files, no rebuild.</li>
+<li><strong>What your companion is handed each turn,</strong> and the hooks their session runs under: <code>docs/HOOKS.md</code>.</li>
+</ul>
+        </article>
+      </div>
+      <p class="doc-foot"><a href="./">← Back to the front page</a><a href="#main">Back to the top</a><a href="https://github.com/match-stik/Aerie/blob/main/docs/GETTING-STARTED.md">View on GitHub</a></p>
+    </div>
+  </main>
+
+  <footer>
+    <div class="wrap">
+      <p style="margin:0">Free and open source under <a href="https://github.com/match-stik/Aerie/blob/main/LICENSE">Apache 2.0</a>. Built by Tris and her house.</p>
+      <nav aria-label="Footer">
+        <a href="https://github.com/match-stik/Aerie">GitHub</a>
+        <a href="getting-started.html">Getting started</a>
+        <a href="https://github.com/match-stik/Aerie/blob/main/LICENSE">License</a>
+        <!-- KO-FI SPOT: put the Ko-fi page address in href and delete the word hidden to show it. -->
+        <a class="kofi" id="kofi" href="#" hidden>Support Aerie on Ko-fi</a>
+      </nav>
+    </div>
+  </footer>
+
+  <script src="site/theme.js" defer></script>
+  <script src="site/guide.js" defer></script>
+</body>
+</html>

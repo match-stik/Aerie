@@ -1,0 +1,263 @@
+<!DOCTYPE html>
+<!-- Copyright 2026 Aerie Systems. Licensed under the Apache License 2.0. Porting code from here? Keep this line, and credit Aerie in your NOTICE file for this and anything ported before. -->
+<!-- Built from docs/ANDROID-APP.md by scripts/site/build.mjs. Change the guide, not this page. -->
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>The Android App · Aerie</title>
+  <meta name="description" content="Optional. Aerie is a web app first and everything works in a browser: chat, your companions, Studio, the apps, voice while the page is open. The Android app is the same house in…">
+  <link rel="canonical" href="https://match-stik.github.io/Aerie/android-app.html">
+  <meta name="theme-color" content="#d65e20">
+  <link rel="icon" href="site/favicon.svg" type="image/svg+xml">
+  <meta property="og:type" content="article">
+  <meta property="og:site_name" content="Aerie">
+  <meta property="og:title" content="The Android App · Aerie">
+  <meta property="og:description" content="Optional. Aerie is a web app first and everything works in a browser: chat, your companions, Studio, the apps, voice while the page is open. The Android app is the same house in…">
+  <meta property="og:url" content="https://match-stik.github.io/Aerie/android-app.html">
+  <meta property="og:image" content="https://match-stik.github.io/Aerie/site/og-card.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="The Android App · Aerie">
+  <meta name="twitter:description" content="Optional. Aerie is a web app first and everything works in a browser: chat, your companions, Studio, the apps, voice while the page is open. The Android app is the same house in…">
+  <meta name="twitter:image" content="https://match-stik.github.io/Aerie/site/og-card.png">
+  <script>try{var t=localStorage.getItem('aerie-page-theme');if(t==='light'||t==='dark')document.documentElement.setAttribute('data-theme',t)}catch(e){}</script>
+  <link rel="stylesheet" href="site/style.css">
+</head>
+<body class="guide">
+  <a class="skip" href="#main">Skip to the page</a>
+
+  <header class="top">
+    <div class="wrap">
+      <a class="brand" href="./" aria-label="Aerie, back to the front page">
+        <img src="site/favicon.svg" alt="" width="32" height="32">
+        Aerie
+      </a>
+      <nav aria-label="Page">
+        <a class="link" href="./#features">Features</a>
+        <a class="link" href="./#needs">What you need</a>
+        <a class="link keep" href="./#manual">Manual</a>
+        <a class="link" href="./#whats-new">What's new</a>
+        <a class="link" href="./#questions">Questions</a>
+        <button class="theme-toggle" id="theme-toggle" type="button" aria-label="Switch to the light look" hidden>
+          <svg class="sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M4.6 4.6l1.4 1.4M18 18l1.4 1.4M2.5 12h2M19.5 12h2M4.6 19.4 6 18M18 6l1.4-1.4"/></svg>
+          <svg class="moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19.5 14.5A8 8 0 0 1 9.5 4.5a8 8 0 1 0 10 10Z"/></svg>
+        </button>
+        <a class="btn btn-quiet btn-small" href="https://github.com/match-stik/Aerie">GitHub</a>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main">
+    <div class="wrap">
+      <header class="doc-head">
+        <a class="back" href="./">← Back to the front page</a>
+        <h1>The Android App</h1>
+        <p class="doc-meta"><a href="./#manual">The manual</a><span aria-hidden="true">·</span><a href="https://github.com/match-stik/Aerie/blob/main/docs/ANDROID-APP.md">View on GitHub</a></p>
+      </header>
+      <div class="doc-layout has-toc">
+        <details class="toc" id="toc"><summary>On this page</summary><nav aria-label="On this page"><ul><li><a href="#what-needs-the-app-and-what-works-in-a-browser">What needs the app, and what works in a browser</a></li><li><a href="#what-you-need">What you need</a></li><li><a href="#1-your-own-firebase-project">1. Your own Firebase project</a></li><li><a href="#2-set-the-package-name">2. Set the package name</a></li><li><a href="#3-ask-your-companion-to-build-it">3. Ask your companion to build it</a></li><li><a href="#4-how-a-build-reaches-your-phone">4. How a build reaches your phone</a></li><li><a href="#the-floating-dock">The floating dock</a></li><li><a href="#how-push-actually-works">How push actually works</a></li><li><a href="#spotify-on-the-phone">Spotify on the phone</a></li><li><a href="#if-you-skip-all-of-this">If you skip all of this</a></li></ul></nav></details>
+        <article class="doc">
+<p>Optional. Aerie is a web app first and everything works in a browser: chat,
+your companions, Studio, the apps, voice while the page is open. The Android app
+is the same house in a shell that can reach the parts of a phone a web page
+can't. The table below says which those are, so you can decide whether you need
+it.</p>
+<p>If you skip all of this, nothing breaks. That is deliberate and it is checked in
+four separate places — see the end of this page.</p>
+<h2 id="what-needs-the-app-and-what-works-in-a-browser">What needs the app, and what works in a browser <a class="anchor" href="#what-needs-the-app-and-what-works-in-a-browser" aria-label="Link to this part">#</a></h2>
+<div class="table-wrap"><table>
+<thead><tr><th>Feature</th><th>In a browser</th><th>Needs the Android app for</th></tr></thead>
+<tbody>
+<tr><td>Notifications</td><td>Yes, with web push: turn on notifications in Settings in that browser. On an iPhone, add Aerie to your home screen from Safari first.</td><td>Firebase push instead of web push, for the phone itself. Either is fine.</td></tr>
+<tr><td>Voice calls with your companions</td><td>Yes, while the page is open and on screen.</td><td>The call dock that stays on top when you leave Aerie, and a call that keeps working with the screen off.</td></tr>
+<tr><td>A call in the car over Bluetooth</td><td>No.</td><td>Playing the reply as a phone call so the car's speakers carry it, and holding the mic while the app is in the background.</td></tr>
+<tr><td>Your companions calling you</td><td>A notification that stays up until you answer or swipe it away; Answer opens the call.</td><td>A real incoming call screen with Answer and Decline, full screen on a locked phone.</td></tr>
+<tr><td>Android Auto</td><td>No.</td><td>Aerie on the car's screen: the latest replies, voice notes and read-aloud played through the car, and a tile to start or end a call. A sideloaded app only shows up after you turn on Android Auto's developer settings and allow unknown sources there.</td></tr>
+<tr><td>Places (Thresholds)</td><td>You can pin a place and open what was left there while Aerie is open and you're standing in it.</td><td>Opening a place's note when you arrive with Aerie closed (geofencing, with the always-on location grant).</td></tr>
+<tr><td>Lovense toys</td><td>No.</td><td>Connecting to the toys over Bluetooth, through Lovense's SDK on your own developer token. See <a href="lovense.html">Lovense toys</a>.</td></tr>
+<tr><td>Screening Room following your show</td><td>You set the clock by hand.</td><td>Following what's playing on your phone automatically (it reads the phone's media sessions, nothing else).</td></tr>
+<tr><td>Spotify</td><td>Yes, if Spotify is already open somewhere: your phone, a computer or the web player.</td><td>Waking Spotify itself when it's closed.</td></tr>
+<tr><td>The back gesture</td><td>Yes. The browser's back (and Android's back gesture, which the browser receives) steps back one screen at a time, the same as in the app, and leaves Aerie only from the home screen.</td><td>Putting Aerie away at the home screen instead of leaving it.</td></tr>
+<tr><td>Updates</td><td>Every refresh is already the newest.</td><td>Updating the app's own shell when a new one is built.</td></tr>
+<tr><td>Status bar and navigation bar colors</td><td>The top bar follows your theme in Chrome on Android and in an installed web app (the page sets its theme color). The navigation bar at the bottom is the browser's own.</td><td>Painting the navigation bar too, so the whole frame matches your theme.</td></tr>
+<tr><td>Crash notes</td><td>Errors in the page are reported.</td><td>Reporting a crash of the app itself.</td></tr>
+</tbody>
+</table></div>
+<p>Nothing above changes what your companions can do. They live on the server
+either way; the app only gives them more of your phone to reach you through.</p>
+<hr>
+<h2 id="what-you-need">What you need <a class="anchor" href="#what-you-need" aria-label="Link to this part">#</a></h2>
+<ul>
+<li>A Firebase project, if you want push</li>
+<li>The Android SDK and a JDK <strong>on the machine Aerie runs on</strong> — your companion
+needs them, you don't</li>
+<li>Ten minutes</li>
+</ul>
+<hr>
+<h2 id="1-your-own-firebase-project">1. Your own Firebase project <a class="anchor" href="#1-your-own-firebase-project" aria-label="Link to this part">#</a></h2>
+<p>Push has to be <em>yours</em>. It runs on Firebase Cloud Messaging, and the credentials
+identify your project — you cannot borrow anyone else's.</p>
+<ol>
+<li><p><a href="https://console.firebase.google.com">console.firebase.google.com</a> → <strong>Add
+project</strong>. Analytics is not needed.</p></li>
+<li><p>In the project, <strong>Add app → Android</strong>.</p></li>
+<li><p>Give it a package name. Whatever you like — <code>com.yourname.aerie</code> is fine — and
+remember it, because the app has to be built with the same one.</p></li>
+<li><p>Download the <strong><code>google-services.json</code></strong> it hands you and put it at:</p>
+<pre><code>packages/phone/android/app/google-services.json</code></pre>
+<p>That path is gitignored on purpose. It identifies your project and should
+never be committed anywhere.</p></li>
+<li><p>Back in Firebase: <strong>Project settings → Service accounts → Generate new private
+key.</strong> That downloads a JSON file.</p></li>
+<li><p>In the phone: <strong>Integrations → Extras → Platforms</strong>, paste the whole contents
+of that file into <strong>Firebase service account</strong>. It is one long line of JSON;
+paste all of it.</p></li>
+</ol>
+<p>That second one is what lets the server send. The first is what lets the app
+receive. You need both, and they are different files.</p>
+<h2 id="2-set-the-package-name">2. Set the package name <a class="anchor" href="#2-set-the-package-name" aria-label="Link to this part">#</a></h2>
+<p>If you chose a package name other than the default, set it in
+<code>packages/phone/android/app/build.gradle</code> (<code>applicationId</code>) so it matches what
+you registered with Firebase. They have to agree or push will silently never
+arrive.</p>
+<h2 id="3-ask-your-companion-to-build-it">3. Ask your companion to build it <a class="anchor" href="#3-ask-your-companion-to-build-it" aria-label="Link to this part">#</a></h2>
+<p>You do not have to do this part yourself, and in practice you probably
+shouldn't. Your companion has a terminal on the machine Aerie runs on. Ask them
+to build the app and hand it to you, and it arrives on your phone as an update
+card — no cables, no Android Studio, nothing to install on your laptop.</p>
+<p>If you would rather do it by hand, you need three things first:</p>
+<ul>
+<li><p><strong>Java 21</strong> (<code>JAVA_HOME</code> pointing at a JDK 21) and the Android SDK
+(<code>ANDROID_HOME</code>).</p></li>
+<li><p><strong>Your house's address</strong>, in <code>packages/phone/server-url.local</code>: one line, the
+HTTPS address you open Aerie at (see <code>server-url.local.example</code>). The app is
+a shell around that address; without the file it wraps a copy of the pages
+that has nowhere to send anything.</p></li>
+<li><p><strong>A signing key</strong>, in <code>~/.aerie-android/keystore.properties</code>, outside the
+repo on purpose:</p>
+<pre><code>storeFile=/home/you/.aerie-android/aerie.keystore
+storePassword=...
+keyAlias=aerie
+keyPassword=...</code></pre>
+<p>Make the keystore once with <code>keytool -genkeypair -v -keystore ~/.aerie-android/aerie.keystore -alias aerie -keyalg RSA -keysize 2048 -validity 10000</code>, and keep it: every later update has to be signed with the same key, or Android refuses to install it over the old one. Without this file <code>assembleRelease</code> makes an unsigned APK, which a phone will not install.</p></li>
+</ul>
+<p>Then, in <code>packages/phone</code>:</p>
+<pre><code class="language-bash">npx vite build            # the web bundle the app wraps
+npx cap sync android
+cd android &amp;&amp; ./gradlew assembleRelease</code></pre>
+<p>The APK is <code>android/app/build/outputs/apk/release/app-release.apk</code>. Bump
+<code>versionCode</code> and <code>versionName</code> in <code>app/build.gradle</code> for every build you hand
+out, or the phone will not see it as an update.</p>
+<h2 id="4-how-a-build-reaches-your-phone">4. How a build reaches your phone <a class="anchor" href="#4-how-a-build-reaches-your-phone" aria-label="Link to this part">#</a></h2>
+<p>Two files in <code>data/app/</code> — that is the whole mechanism.</p>
+<ul>
+<li><code>aerie.apk</code> — the signed build</li>
+<li><code>version.json</code> — what the app checks against</li>
+</ul>
+<pre><code class="language-json">{
+  &quot;versionCode&quot;: 12,
+  &quot;versionName&quot;: &quot;1.3&quot;,
+  &quot;builtAt&quot;: &quot;2026-01-01T00:00:00Z&quot;,
+  &quot;notes&quot;: &quot;What changed, in words you'd actually say.&quot;,
+  &quot;sha256&quot;: &quot;…&quot;,
+  &quot;bytes&quot;: 35449868
+}</code></pre>
+<p>With both present, <strong>Settings → Data</strong> shows an update card: the version, the
+notes, and a button. Tap it and the phone downloads and installs. With neither,
+the card never appears and nothing complains.</p>
+<p><strong>If you are the companion reading this:</strong> write <code>version.json</code> from the APK you
+just built, not from what you intended to build. <code>versionCode</code> and <code>sha256</code>
+should come from the real file. A version card that describes a build nobody
+shipped is worse than no card, because the app has no way to tell it is being
+lied to.</p>
+<p>The notes field is the one a person actually reads. Say what changed the way you
+would say it to them.</p>
+<hr>
+<h2 id="the-floating-dock">The floating dock <a class="anchor" href="#the-floating-dock" aria-label="Link to this part">#</a></h2>
+<p>During a voice call the app can put a small dock on top of whatever else you are
+doing — three faces, their ring colours, and level bars that move while somebody
+is speaking. Leave Aerie and it appears; come back and it goes.</p>
+<p>That needs one permission Android guards more heavily than most, and it is worth
+knowing all three of these before you go looking:</p>
+<ol>
+<li><strong>The menu has two names.</strong> Some phones call it <em>Appear on top</em>. Stock Android
+and others call it <strong>Settings → Apps → Special app access → Display over other
+apps</strong>. The ordinary app-info page usually does not list it at all.</li>
+<li><strong>On Android 13 and later, a sideloaded app cannot reach it until you unlock
+restricted settings.</strong> The switch appears in the list and is <em>greyed</em>, not
+hidden — which reads exactly like a broken permission rather than a locked
+one. Open the app's info page, use the overflow menu, choose <strong>Allow
+restricted settings</strong>, and then go to Special app access.</li>
+<li><strong>Without it, nothing breaks.</strong> The dock simply stays inside the app, where it
+works in any browser too. Voice mode is fully usable either way.</li>
+</ol>
+<h2 id="how-push-actually-works">How push actually works <a class="anchor" href="#how-push-actually-works" aria-label="Link to this part">#</a></h2>
+<p>Worth knowing before you wire it, because it is simpler than most setups and
+that surprises people.</p>
+<p>There is no relay and no third-party service in the middle. Your own server
+holds the Firebase service-account key, mints a token with it, and posts
+straight to <code>fcm.googleapis.com</code> — Firebase Cloud Messaging v1, direct from the
+machine Aerie runs on. Nothing about a message leaves your box except the
+notification itself, addressed to your own device.</p>
+<p>And it only fires when you are <strong>not</strong> connected. If Aerie is open in front of
+you, the server sees the live socket and sends nothing — you already have the
+message. Close the app or lock the phone and the same message arrives as a
+notification instead.</p>
+<p>The app also listens for one silent kind of push, a data-only message that
+wakes Spotify on the phone. The house in this kit never sends it, because your
+companions don't get Spotify (Spotify's Developer Policy forbids AI agents
+controlling it); it is there for a house that adds its own. Every other push is
+handed on to the ordinary notification path unchanged.</p>
+<h2 id="spotify-on-the-phone">Spotify on the phone <a class="anchor" href="#spotify-on-the-phone" aria-label="Link to this part">#</a></h2>
+<p>The Spotify app works from the browser too, but only the Android app can start
+Spotify when it is closed: a tap that comes back as nowhere to play wakes
+Spotify on the phone (through Spotify's own App Remote kit, Apache-2.0, bundled
+in <code>app/libs</code>, and a media play key as the fallback) and sends the tap again.
+For that, your Spotify developer app needs this app's package name and signing
+fingerprint; <a href="https://github.com/match-stik/Aerie/blob/main/workers/spotify-mcp/README.md">workers/spotify-mcp/README.md</a>
+has the steps. Without them the app still plays anywhere Spotify is already
+open, and says so when it is not.</p>
+<h2 id="if-you-skip-all-of-this">If you skip all of this <a class="anchor" href="#if-you-skip-all-of-this" aria-label="Link to this part">#</a></h2>
+<p>Nothing fails, and it isn't luck — each path is guarded on purpose:</p>
+<ul>
+<li><strong>No app installed.</strong> <code>/api/app/version</code> finds no <code>version.json</code> and answers
+<code>{ &quot;available&quot;: false }</code>. Nothing to update, nothing complains.</li>
+<li><strong>Browser instead of the app.</strong> Native calls go through a wrapper whose comment
+says it plainly: <em>the browser build intentionally has no native implementation.
+Voice mode stays fully usable there; it simply cannot leave the page.</em></li>
+<li><strong>No <code>google-services.json</code> when you build.</strong> The Gradle file checks for it, and
+if it's absent it skips the Firebase plugin and logs <em>"google-services.json not
+found... Push Notifications won't work."</em> <strong>The APK still builds.</strong></li>
+<li><strong>No <code>fcm_service_account</code> secret.</strong> The server logs <em>"fcm_service_account not
+set — push disabled"</em> and sends nothing.</li>
+</ul>
+<p>So the honest summary: without any of it you get the whole of Aerie in a browser,
+minus a dock that follows you out of the tab and a phone that buzzes. With the
+APK but no Firebase, you get the app and the dock, and still no buzzing. Leave
+the app's notification switch off in that build: Firebase was never set up, and
+turning push on there can close the app.</p>
+        </article>
+      </div>
+      <p class="doc-foot"><a href="./">← Back to the front page</a><a href="#main">Back to the top</a><a href="https://github.com/match-stik/Aerie/blob/main/docs/ANDROID-APP.md">View on GitHub</a></p>
+    </div>
+  </main>
+
+  <footer>
+    <div class="wrap">
+      <p style="margin:0">Free and open source under <a href="https://github.com/match-stik/Aerie/blob/main/LICENSE">Apache 2.0</a>. Built by Tris and her house.</p>
+      <nav aria-label="Footer">
+        <a href="https://github.com/match-stik/Aerie">GitHub</a>
+        <a href="getting-started.html">Getting started</a>
+        <a href="https://github.com/match-stik/Aerie/blob/main/LICENSE">License</a>
+        <!-- KO-FI SPOT: put the Ko-fi page address in href and delete the word hidden to show it. -->
+        <a class="kofi" id="kofi" href="#" hidden>Support Aerie on Ko-fi</a>
+      </nav>
+    </div>
+  </footer>
+
+  <script src="site/theme.js" defer></script>
+  <script src="site/guide.js" defer></script>
+</body>
+</html>

@@ -1,0 +1,254 @@
+<!DOCTYPE html>
+<!-- Copyright 2026 Aerie Systems. Licensed under the Apache License 2.0. Porting code from here? Keep this line, and credit Aerie in your NOTICE file for this and anything ported before. -->
+<!-- Built from docs/CLOUD-DEPLOYMENT.md by scripts/site/build.mjs. Change the guide, not this page. -->
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Running Aerie Somewhere Always-On · Aerie</title>
+  <meta name="description" content="Aerie can live on the computer you already have. The catch is that when that computer sleeps, the house sleeps with it: no bells ringing on schedule, no Discord, no reaching it…">
+  <link rel="canonical" href="https://match-stik.github.io/Aerie/cloud-deployment.html">
+  <meta name="theme-color" content="#d65e20">
+  <link rel="icon" href="site/favicon.svg" type="image/svg+xml">
+  <meta property="og:type" content="article">
+  <meta property="og:site_name" content="Aerie">
+  <meta property="og:title" content="Running Aerie Somewhere Always-On · Aerie">
+  <meta property="og:description" content="Aerie can live on the computer you already have. The catch is that when that computer sleeps, the house sleeps with it: no bells ringing on schedule, no Discord, no reaching it…">
+  <meta property="og:url" content="https://match-stik.github.io/Aerie/cloud-deployment.html">
+  <meta property="og:image" content="https://match-stik.github.io/Aerie/site/og-card.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Running Aerie Somewhere Always-On · Aerie">
+  <meta name="twitter:description" content="Aerie can live on the computer you already have. The catch is that when that computer sleeps, the house sleeps with it: no bells ringing on schedule, no Discord, no reaching it…">
+  <meta name="twitter:image" content="https://match-stik.github.io/Aerie/site/og-card.png">
+  <script>try{var t=localStorage.getItem('aerie-page-theme');if(t==='light'||t==='dark')document.documentElement.setAttribute('data-theme',t)}catch(e){}</script>
+  <link rel="stylesheet" href="site/style.css">
+</head>
+<body class="guide">
+  <a class="skip" href="#main">Skip to the page</a>
+
+  <header class="top">
+    <div class="wrap">
+      <a class="brand" href="./" aria-label="Aerie, back to the front page">
+        <img src="site/favicon.svg" alt="" width="32" height="32">
+        Aerie
+      </a>
+      <nav aria-label="Page">
+        <a class="link" href="./#features">Features</a>
+        <a class="link" href="./#needs">What you need</a>
+        <a class="link keep" href="./#manual">Manual</a>
+        <a class="link" href="./#whats-new">What's new</a>
+        <a class="link" href="./#questions">Questions</a>
+        <button class="theme-toggle" id="theme-toggle" type="button" aria-label="Switch to the light look" hidden>
+          <svg class="sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M4.6 4.6l1.4 1.4M18 18l1.4 1.4M2.5 12h2M19.5 12h2M4.6 19.4 6 18M18 6l1.4-1.4"/></svg>
+          <svg class="moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19.5 14.5A8 8 0 0 1 9.5 4.5a8 8 0 1 0 10 10Z"/></svg>
+        </button>
+        <a class="btn btn-quiet btn-small" href="https://github.com/match-stik/Aerie">GitHub</a>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main">
+    <div class="wrap">
+      <header class="doc-head">
+        <a class="back" href="./">← Back to the front page</a>
+        <h1>Running Aerie Somewhere Always-On</h1>
+        <p class="doc-meta"><a href="./#manual">The manual</a><span aria-hidden="true">·</span><a href="https://github.com/match-stik/Aerie/blob/main/docs/CLOUD-DEPLOYMENT.md">View on GitHub</a></p>
+      </header>
+      <div class="doc-layout has-toc">
+        <details class="toc" id="toc"><summary>On this page</summary><nav aria-label="On this page"><ul><li><a href="#where-can-it-live">Where can it live?</a></li><li><a href="#how-much-machine">How much machine?</a></li><li><a href="#step-1-get-the-machine">Step 1: Get the machine</a></li><li><a href="#step-2-install-what-the-house-needs">Step 2: Install what the house needs</a></li><li><a href="#step-3-sign-in">Step 3: Sign in</a></li><li><a href="#step-4-fetch-and-set-up-the-house">Step 4: Fetch and set up the house</a></li><li><a href="#step-5-build-and-start">Step 5: Build and start</a></li><li><a href="#step-6-reach-it-from-your-phone">Step 6: Reach it from your phone</a><ul><li><a href="#tailscale-private-no-domain-needed">Tailscale: private, no domain needed</a></li><li><a href="#cloudflare-tunnel-a-proper-web-address">Cloudflare tunnel: a proper web address</a></li></ul></li><li><a href="#looking-after-it">Looking after it</a><ul><li><a href="#backups">Backups</a></li></ul></li><li><a href="#when-somethings-wrong">When something's wrong</a></li><li><a href="#before-you-call-it-done">Before you call it done</a></li></ul></nav></details>
+        <article class="doc">
+<p>Aerie can live on the computer you already have. The catch is that when that computer sleeps, the house sleeps with it: no bells ringing on schedule, no Discord, no reaching it from your phone. If you want the house awake whenever you are, it needs a machine that never turns off.</p>
+<p>This page helps you pick that machine, tells you how much of one you need, and then walks through setting it up.</p>
+<h2 id="where-can-it-live">Where can it live? <a class="anchor" href="#where-can-it-live" aria-label="Link to this part">#</a></h2>
+<p>There are three kinds of home. The house is the same in all of them; what changes is how much setting up you do and who looks after the machine.</p>
+<p><strong>A rented server (a VPS).</strong> A small Linux computer in a data center that you rent by the month. DigitalOcean, Vultr, Linode, Google Cloud and plenty of others all sell them, and Aerie runs on any of them that gives you Ubuntu 24.04. It has been moved from one provider to another and the setup was the same on both, which is why this page walks the rented-server road in full. Some providers ask for ID or a card before your first server, so allow a day for that. Prices move, so compare the current ones against the sizes below rather than trusting any number written here.</p>
+<p><strong>A computer at home that stays on.</strong> An old laptop, a mini PC or a desktop you don't need for anything else. It costs nothing extra if you already own it. The steps below are the same if it runs Ubuntu. What's different: tell it never to sleep, plug it in somewhere the cat won't unplug it, and use Tailscale or a Cloudflare tunnel (below) so your phone can reach it from outside your house, since your home internet doesn't give you an address the outside world can find.</p>
+<p><strong>An app platform (Railway, Render, Fly and the like).</strong> You hand these a project and they run it for you, with no server to look after. We haven't run Aerie on one, so we can't promise it works. If you try, these are the things it will need: a disk that survives restarts (everything the house knows lives in <code>data/</code>), a process that stays running all the time rather than sleeping when nobody visits, and a way to sign in to Claude without typing into a terminal, which is what the long-lived sign-in in Step 3 is for. If a platform can give you all three, it has a fair chance. If it can't, a small rented server will be less trouble.</p>
+<p><strong>How similar are they?</strong> On any Ubuntu machine, rented or at home, every step from Step 2 on is the same, command for command. What differs between providers is only the outside: how you sign up, how you open the server's console, where the firewall settings live, and whether they offer snapshots. An app platform is the one that's genuinely different, because you'd be describing the house to their system instead of installing it yourself.</p>
+<h2 id="how-much-machine">How much machine? <a class="anchor" href="#how-much-machine" aria-label="Link to this part">#</a></h2>
+<p>These are measured on our own house, not guessed. Memory goes to three things:</p>
+<ul>
+<li><strong>The house itself:</strong> about 700 to 900MB once it has been running a while.</li>
+<li><strong>Each warm room:</strong> another 200 to 350MB. A room is one head your companions think in. With one head, all your companions share a single room; if you give each companion a head of their own, each one has its own room. A Codex room is about the same size.</li>
+<li><strong>The server's own system:</strong> a few hundred MB more for Linux and the small helpers like Tailscale.</li>
+</ul>
+<p>So a house running one head uses about 1.5GB. <strong>2GB holds that</strong>, but with little left over, and an update or a picture job can tip it over. <strong>4GB is comfortable</strong>, even with a separate head for each of three companions. For scale, our own house usually runs three companions in one shared head plus a Codex room, and sits around 2GB in use on an 8GB server.</p>
+<p>Pick at least 2 CPU cores and about 40GB of disk. Disk is the thing that grows: every picture and upload stays, and a house that paints a lot can fill 20GB or more over a year.</p>
+<h2 id="step-1-get-the-machine">Step 1: Get the machine <a class="anchor" href="#step-1-get-the-machine" aria-label="Link to this part">#</a></h2>
+<p>Rent the server (or set up the computer at home) with <strong>Ubuntu 24.04</strong>. When the provider asks how you want to log in, an SSH key is safer than a password; their page will show you how to make one if you don't have one yet.</p>
+<p>Then connect to it from your own computer:</p>
+<pre><code class="language-bash">ssh root@YOUR_SERVER_ADDRESS</code></pre>
+<h2 id="step-2-install-what-the-house-needs">Step 2: Install what the house needs <a class="anchor" href="#step-2-install-what-the-house-needs" aria-label="Link to this part">#</a></h2>
+<p>Every box on this page holds only commands, so you can copy a whole box and paste it in. A line ending in `` carries on onto the next line; paste them together.</p>
+<p>First bring the system up to date and add the basic tools:</p>
+<pre><code class="language-bash">apt update &amp;&amp; apt upgrade -y
+apt install -y curl git build-essential</code></pre>
+<p>Then Node.js 22, which the house is written in:</p>
+<pre><code class="language-bash">curl -fsSL \
+  https://deb.nodesource.com/setup_22.x \
+  | bash -
+apt install -y nodejs</code></pre>
+<p>PM2 keeps the house running and starts it again after a reboot:</p>
+<pre><code class="language-bash">npm install -g pm2</code></pre>
+<p>Then the program your companions run inside. For Claude, that's Claude Code:</p>
+<pre><code class="language-bash">npm install -g @anthropic-ai/claude-code</code></pre>
+<p>If your companion runs on ChatGPT, it's Codex instead:</p>
+<pre><code class="language-bash">npm install -g @openai/codex</code></pre>
+<p>Check they're there. Node should say v22 or newer, and the second line prints a version number (use <code>codex --version</code> if you installed Codex):</p>
+<pre><code class="language-bash">node --version
+claude --version</code></pre>
+<p>Now make an ordinary account for the house to live in. The rest of this page calls it <code>aerie</code>; any name works.</p>
+<pre><code class="language-bash">adduser aerie
+usermod -aG sudo aerie
+su - aerie</code></pre>
+<p>Everything from here runs as that account, never as root. Don't give it sudo without a password: your companions can't type one, and that's what keeps the jobs that need root in your hands.</p>
+<h2 id="step-3-sign-in">Step 3: Sign in <a class="anchor" href="#step-3-sign-in" aria-label="Link to this part">#</a></h2>
+<p>A server has nobody sitting at it, so give it a sign-in that lasts. As the <code>aerie</code> account:</p>
+<pre><code class="language-bash">claude setup-token</code></pre>
+<p>It prints a link. Open it on your phone or computer, sign in, and paste the code it gives you back into the SSH window. It then prints a token that lasts a year. Keep it for Step 4. You can revoke it any time from your Claude settings page.</p>
+<p>Then run <code>claude</code> once on its own, answer its first-run questions, and type <code>/exit</code>, so your companions never have to meet them.</p>
+<p>If you'd rather use an ordinary sign-in, <code>claude auth login</code> works the same way, but it runs out after a while and has to be done again by hand. On a server, the year-long one saves you a locked-out evening.</p>
+<p>If your companion runs on ChatGPT instead:</p>
+<pre><code class="language-bash">codex login --device-auth</code></pre>
+<p>It prints a link and a short code. Open the link anywhere and type the code in.</p>
+<p>Either way, the sign-in belongs to this account, so the house has to run as this account too.</p>
+<h2 id="step-4-fetch-and-set-up-the-house">Step 4: Fetch and set up the house <a class="anchor" href="#step-4-fetch-and-set-up-the-house" aria-label="Link to this part">#</a></h2>
+<pre><code class="language-bash">git clone \
+  https://github.com/match-stik/Aerie.git \
+  aerie
+cd aerie
+npm install</code></pre>
+<p>Then run the setup wizard. It asks its questions one at a time:</p>
+<pre><code class="language-bash">node scripts/setup.mjs</code></pre>
+<p>The wizard writes your <code>aerie.yaml</code>, <code>CLAUDE.md</code>, prompts, <code>.mcp.json</code> and the PM2 file.</p>
+<p>If you made a year-long token in Step 3, put it where the house can find it. Open the <code>.env</code> file:</p>
+<pre><code class="language-bash">nano .env</code></pre>
+<p>Add this line at the bottom, with your token in place of the words after the equals sign:</p>
+<pre><code>CLAUDE_CODE_OAUTH_TOKEN=paste-your-token-here</code></pre>
+<p>Save with Ctrl+O and Enter, leave with Ctrl+X, then lock the file so only this account can read it:</p>
+<pre><code class="language-bash">chmod 600 .env</code></pre>
+<p>The wizard asks you for a password and leaves the house listening on <code>127.0.0.1</code>, this machine only, which is what you want on a server: Step 6 handles reaching it from outside. Leave both as they are.</p>
+<h2 id="step-5-build-and-start">Step 5: Build and start <a class="anchor" href="#step-5-build-and-start" aria-label="Link to this part">#</a></h2>
+<p>Build it. The second line fetches the pieces the Artifacts viewer and Story Shelf widgets need:</p>
+<pre><code class="language-bash">npm run build
+npm run vendor</code></pre>
+<p>Then start it and tell PM2 to remember it:</p>
+<pre><code class="language-bash">pm2 start ecosystem.config.cjs
+pm2 save
+pm2 startup</code></pre>
+<p><code>pm2 startup</code> prints one more line. Copy that line and run it too, and the house comes back by itself after a reboot.</p>
+<p>See whether it came up:</p>
+<pre><code class="language-bash">pm2 logs aerie --lines 20 --nostream</code></pre>
+<p>You're looking for a line saying the server is running on <code>http://127.0.0.1:3002</code> with your companion's name and yours.</p>
+<h2 id="step-6-reach-it-from-your-phone">Step 6: Reach it from your phone <a class="anchor" href="#step-6-reach-it-from-your-phone" aria-label="Link to this part">#</a></h2>
+<p>The house is only listening on the server itself so far. To open it from anywhere, pick one of these. Both connect outward from the server, so you never have to open a door in its firewall. <a href="remote-access.html">Remote Access</a> goes into more detail on each, and says which things need the tunnel's public address (the Lovense remote is one).</p>
+<p><strong>First, a password.</strong> The wizard asked you for one; if you skipped it, set <code>auth.password</code> in <code>aerie.yaml</code> now, something long that only you know. The house refuses to listen anywhere but the server itself without one.</p>
+<h3 id="tailscale-private-no-domain-needed">Tailscale: private, no domain needed <a class="anchor" href="#tailscale-private-no-domain-needed" aria-label="Link to this part">#</a></h3>
+<p>Only your own devices can see the house.</p>
+<pre><code class="language-bash">curl -fsSL https://tailscale.com/install.sh \
+  | sh
+sudo tailscale up
+tailscale ip -4</code></pre>
+<p>Put Tailscale on your phone too and sign in to the same account. This is all a house needs: no domain, and nothing to buy. Then either set <code>server.host</code> in <code>aerie.yaml</code> to the address <code>tailscale ip -4</code> printed and open <code>http://THAT_ADDRESS:3002</code>, or leave the house on <code>127.0.0.1</code> and run <code>sudo tailscale serve 3002</code> so Tailscale hands it to your devices over HTTPS. Never use <code>0.0.0.0</code>: that listens on the server's public address too.</p>
+<h3 id="cloudflare-tunnel-a-proper-web-address">Cloudflare tunnel: a proper web address <a class="anchor" href="#cloudflare-tunnel-a-proper-web-address" aria-label="Link to this part">#</a></h3>
+<p>Needs a Cloudflare account and a domain of your own.</p>
+<p>Install cloudflared:</p>
+<pre><code class="language-bash">curl -L -o /tmp/cloudflared.deb \
+  https://github.com/cloudflare/cloudflared/releases/latest/download/cloudflared-linux-amd64.deb
+sudo dpkg -i /tmp/cloudflared.deb</code></pre>
+<p>Sign it in to your Cloudflare account. It prints a link; open it in your browser and pick your domain:</p>
+<pre><code class="language-bash">cloudflared tunnel login</code></pre>
+<p>Make the tunnel. It prints a tunnel ID, a long string of letters and numbers; keep it for the next part:</p>
+<pre><code class="language-bash">cloudflared tunnel create aerie</code></pre>
+<p>Tell the tunnel where the house is:</p>
+<pre><code class="language-bash">cat &gt; ~/.cloudflared/config.yml &lt;&lt; EOF
+tunnel: YOUR_TUNNEL_ID
+credentials-file: /home/aerie/.cloudflared/YOUR_TUNNEL_ID.json
+
+ingress:
+  - hostname: companion.yourdomain.com
+    service: http://localhost:3002
+  - service: http_status:404
+EOF</code></pre>
+<p>Point your address at the tunnel:</p>
+<pre><code class="language-bash">cloudflared tunnel route dns aerie \
+  companion.yourdomain.com</code></pre>
+<p>Add the address to <code>aerie.yaml</code> so your phone is allowed to talk to the house:</p>
+<pre><code class="language-yaml">cors:
+  origins:
+    - &quot;https://companion.yourdomain.com&quot;</code></pre>
+<p>Then restart the house and start the tunnel for good:</p>
+<pre><code class="language-bash">pm2 restart aerie
+sudo cloudflared service install</code></pre>
+<h2 id="looking-after-it">Looking after it <a class="anchor" href="#looking-after-it" aria-label="Link to this part">#</a></h2>
+<p><strong>Updating:</strong></p>
+<pre><code class="language-bash">cd ~/aerie
+git pull
+npm install
+npm run build
+npm run vendor
+pm2 restart aerie</code></pre>
+<p><strong>Logs and health:</strong> <code>pm2 logs aerie</code> follows the log live, <code>pm2 status</code> says whether it's up, and <code>pm2 monit</code> shows memory and CPU as they move. After changing <code>.env</code>, restart with <code>pm2 restart aerie --update-env</code>.</p>
+<h3 id="backups">Backups <a class="anchor" href="#backups" aria-label="Link to this part">#</a></h3>
+<p>Everything the house knows is in <code>data/</code> and <code>aerie.yaml</code>. Copying <code>aerie.db</code> by itself is not a backup: the newest writes sit in <code>aerie.db-wal</code> next to it, a copy taken while the house runs can come back half-written, and the database without <code>data/files</code> keeps the words and loses the pictures.</p>
+<p>The simple safe copy is the whole folder with the house stopped:</p>
+<pre><code class="language-bash">pm2 stop aerie
+tar -czf ~/aerie-backup-$(date +%Y%m%d).tar.gz \
+  -C ~/aerie data aerie.yaml
+pm2 start aerie</code></pre>
+<p>To copy the database without stopping, let SQLite take it, then copy the rest beside it:</p>
+<pre><code class="language-bash">sqlite3 ~/aerie/data/aerie.db \
+  &quot;.backup '$HOME/aerie-db-$(date +%Y%m%d).db'&quot;</code></pre>
+<p>Whatever you copy, remember three things. A backup holds every key and login in the house in plain text, so keep it somewhere only you can read. Keep one copy off the server, because a copy on the same machine or the same account won't survive losing it. And restore one once, on another machine, so you know it actually works.</p>
+<h4 id="the-sealed-nightly-backup-on-a-laptop">The sealed nightly backup on a laptop <a class="anchor" href="#the-sealed-nightly-backup-on-a-laptop" aria-label="Link to this part">#</a></h4>
+<p>If you use the Windows laptop app, it can keep that off-server copy for you. From its tray icon choose <strong>Backups &gt; Set up backups</strong>. The laptop makes a recovery phrase, shows it to you once to write on paper, and gives the house only the half of the key that can lock, not unlock. From then on the house seals a copy of its database every night at 4:20 in its own timezone, with logins left out, and keeps the newest two in <code>data/backups/sealed</code>; the laptop app brings the newest home whenever it's open and keeps three in <code>Documents\Aerie Backups</code>.</p>
+<p>Nothing on the server can open those copies, not even someone who breaks into it. Only the phrase can, and it's never stored anywhere, so if the phrase is lost the copies are too. They hold the database only (every word, wall, setting and key); pictures are left to the server's own disk backups.</p>
+<p>To open one on a machine with the house built:</p>
+<pre><code class="language-bash">node tools/backup/open-backup.mjs \
+  aerie-backup-&lt;date&gt;.sealed restored.db</code></pre>
+<p>It asks for the phrase, refuses a wrong one or a damaged file, and writes <code>restored.db</code>. To put it back, stop the house, set the old <code>data/aerie.db</code> aside, put <code>restored.db</code> in its place (and delete any <code>aerie.db-wal</code> and <code>aerie.db-shm</code> next to it), start the house, and sign in again.</p>
+<h2 id="when-somethings-wrong">When something's wrong <a class="anchor" href="#when-somethings-wrong" aria-label="Link to this part">#</a></h2>
+<p><strong>"Not logged in."</strong> The sign-in belongs to one account and the house must run as that account. As <code>aerie</code>, run <code>claude auth status</code> (or <code>codex login status</code>). If it says signed out, do Step 3 again and <code>pm2 restart aerie</code>. If it says signed in, check that PM2 was started as <code>aerie</code> and not as root. If you used the year-long token, check it's in <code>.env</code> and that you restarted with <code>--update-env</code>.</p>
+<p><strong>Messages won't send from your phone.</strong> The address you open the house on has to be listed under <code>cors.origins</code> in <code>aerie.yaml</code>. Add it and <code>pm2 restart aerie</code>; nothing needs rebuilding.</p>
+<p><strong>The house keeps falling over.</strong> It's almost always memory. Check with <code>free -h</code> and <code>pm2 monit</code>. The real fix is a bigger server (see How much machine?). Swap buys breathing room in the meantime:</p>
+<pre><code class="language-bash">sudo fallocate -l 2G /swapfile
+sudo chmod 600 /swapfile
+sudo mkswap /swapfile
+sudo swapon /swapfile
+echo '/swapfile none swap sw 0 0' \
+  | sudo tee -a /etc/fstab</code></pre>
+<p><strong>The tunnel stopped.</strong> Check it with <code>sudo systemctl status cloudflared</code> and read its log with <code>sudo journalctl -u cloudflared -n 50</code>. Bring it back with <code>sudo systemctl restart cloudflared</code>. Use restart, not reload: a reload stops cloudflared instead of refreshing it.</p>
+<h2 id="before-you-call-it-done">Before you call it done <a class="anchor" href="#before-you-call-it-done" aria-label="Link to this part">#</a></h2>
+<ul>
+<li>A strong password in <code>aerie.yaml</code>.</li>
+<li>The house reached only through Tailscale or a tunnel, never plain HTTP on the server's public address.</li>
+<li><code>chmod 600 .env</code> (the wizard already locks <code>aerie.yaml</code>).</li>
+<li>System updates now and then: <code>sudo apt update &amp;&amp; sudo apt upgrade</code>.</li>
+<li>The <code>aerie</code> account kept to yourself. Its Claude and Codex sign-ins are as powerful as your own login.</li>
+<li>A firewall that lets in SSH and nothing else. Tailscale and a tunnel both reach outward, so nothing else needs to come in.</li>
+</ul>
+        </article>
+      </div>
+      <p class="doc-foot"><a href="./">← Back to the front page</a><a href="#main">Back to the top</a><a href="https://github.com/match-stik/Aerie/blob/main/docs/CLOUD-DEPLOYMENT.md">View on GitHub</a></p>
+    </div>
+  </main>
+
+  <footer>
+    <div class="wrap">
+      <p style="margin:0">Free and open source under <a href="https://github.com/match-stik/Aerie/blob/main/LICENSE">Apache 2.0</a>. Built by Tris and her house.</p>
+      <nav aria-label="Footer">
+        <a href="https://github.com/match-stik/Aerie">GitHub</a>
+        <a href="getting-started.html">Getting started</a>
+        <a href="https://github.com/match-stik/Aerie/blob/main/LICENSE">License</a>
+        <!-- KO-FI SPOT: put the Ko-fi page address in href and delete the word hidden to show it. -->
+        <a class="kofi" id="kofi" href="#" hidden>Support Aerie on Ko-fi</a>
+      </nav>
+    </div>
+  </footer>
+
+  <script src="site/theme.js" defer></script>
+  <script src="site/guide.js" defer></script>
+</body>
+</html>

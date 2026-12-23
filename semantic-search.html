@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<!-- Copyright 2026 Aerie Systems. Licensed under the Apache License 2.0. Porting code from here? Keep this line, and credit Aerie in your NOTICE file for this and anything ported before. -->
+<!-- Built from docs/semantic-search.md by scripts/site/build.mjs. Change the guide, not this page. -->
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Searching by Meaning · Aerie</title>
+  <meta name="description" content="Your companion can search every conversation you've had by what was meant, not only by the exact words. Ask for &quot;the night we talked about moving somewhere warmer&quot; and it finds…">
+  <link rel="canonical" href="https://match-stik.github.io/Aerie/semantic-search.html">
+  <meta name="theme-color" content="#d65e20">
+  <link rel="icon" href="site/favicon.svg" type="image/svg+xml">
+  <meta property="og:type" content="article">
+  <meta property="og:site_name" content="Aerie">
+  <meta property="og:title" content="Searching by Meaning · Aerie">
+  <meta property="og:description" content="Your companion can search every conversation you've had by what was meant, not only by the exact words. Ask for &quot;the night we talked about moving somewhere warmer&quot; and it finds…">
+  <meta property="og:url" content="https://match-stik.github.io/Aerie/semantic-search.html">
+  <meta property="og:image" content="https://match-stik.github.io/Aerie/site/og-card.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Searching by Meaning · Aerie">
+  <meta name="twitter:description" content="Your companion can search every conversation you've had by what was meant, not only by the exact words. Ask for &quot;the night we talked about moving somewhere warmer&quot; and it finds…">
+  <meta name="twitter:image" content="https://match-stik.github.io/Aerie/site/og-card.png">
+  <script>try{var t=localStorage.getItem('aerie-page-theme');if(t==='light'||t==='dark')document.documentElement.setAttribute('data-theme',t)}catch(e){}</script>
+  <link rel="stylesheet" href="site/style.css">
+</head>
+<body class="guide">
+  <a class="skip" href="#main">Skip to the page</a>
+
+  <header class="top">
+    <div class="wrap">
+      <a class="brand" href="./" aria-label="Aerie, back to the front page">
+        <img src="site/favicon.svg" alt="" width="32" height="32">
+        Aerie
+      </a>
+      <nav aria-label="Page">
+        <a class="link" href="./#features">Features</a>
+        <a class="link" href="./#needs">What you need</a>
+        <a class="link keep" href="./#manual">Manual</a>
+        <a class="link" href="./#whats-new">What's new</a>
+        <a class="link" href="./#questions">Questions</a>
+        <button class="theme-toggle" id="theme-toggle" type="button" aria-label="Switch to the light look" hidden>
+          <svg class="sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M4.6 4.6l1.4 1.4M18 18l1.4 1.4M2.5 12h2M19.5 12h2M4.6 19.4 6 18M18 6l1.4-1.4"/></svg>
+          <svg class="moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19.5 14.5A8 8 0 0 1 9.5 4.5a8 8 0 1 0 10 10Z"/></svg>
+        </button>
+        <a class="btn btn-quiet btn-small" href="https://github.com/match-stik/Aerie">GitHub</a>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main">
+    <div class="wrap">
+      <header class="doc-head">
+        <a class="back" href="./">← Back to the front page</a>
+        <h1>Searching by Meaning</h1>
+        <p class="doc-meta"><a href="./#manual">The manual</a><span aria-hidden="true">·</span><a href="https://github.com/match-stik/Aerie/blob/main/docs/semantic-search.md">View on GitHub</a></p>
+      </header>
+      <div class="doc-layout has-toc">
+        <details class="toc" id="toc"><summary>On this page</summary><nav aria-label="On this page"><ul><li><a href="#how-it-works">How it works</a></li><li><a href="#setting-it-up">Setting it up</a></li><li><a href="#adding-your-history">Adding your history</a></li><li><a href="#searching">Searching</a></li><li><a href="#for-your-own-scripts">For your own scripts</a></li><li><a href="#the-details">The details</a></li><li><a href="#when-somethings-off">When something's off</a></li></ul></nav></details>
+        <article class="doc">
+<p>Your companion can search every conversation you've had by what was meant, not only by the exact words. Ask for "the night we talked about moving somewhere warmer" and it finds it even if neither of you said "warmer". It all runs on your own computer: nothing is sent to any outside service.</p>
+<h2 id="how-it-works">How it works <a class="anchor" href="#how-it-works" aria-label="Link to this part">#</a></h2>
+<p>Every message is turned into a list of 384 numbers that stand for what it means, by a small model called all-MiniLM-L6-v2 running inside the house. Messages that mean similar things get similar numbers. A search turns your question into numbers the same way and finds the messages closest to it.</p>
+<p>New messages are added as they're written, quietly, without holding up the chat.</p>
+<h2 id="setting-it-up">Setting it up <a class="anchor" href="#setting-it-up" aria-label="Link to this part">#</a></h2>
+<p>There's nothing to install. The house runs the model itself, with no Python and nothing extra.</p>
+<p>The first time anything is searched, the house downloads the model's weights from Hugging Face, about 90MB, into <code>data/models/all-MiniLM-L6-v2/</code>. They stay there afterwards. They're kept out of <code>node_modules</code> on purpose, because that folder is wiped and rebuilt whenever a dependency changes. On a machine with no internet, copy that folder over from another install, or download <code>onnx/model.onnx</code> from huggingface.co/sentence-transformers/all-MiniLM-L6-v2 and put it in the folder yourself.</p>
+<p>The other half of the model, the tokenizer that splits text into pieces, ships with the house in <code>packages/backend/assets/</code>. It's kept with the code because it has to keep matching every message already stored; if it changed, the old numbers would stop lining up with the new ones.</p>
+<h2 id="adding-your-history">Adding your history <a class="anchor" href="#adding-your-history" aria-label="Link to this part">#</a></h2>
+<p>Messages written before search was set up need adding once. From the house's folder, start the backfill and let it work through them in the background, 50 at a time, every 5 seconds, until it's done:</p>
+<pre><code class="language-bash">node tools/sc.mjs backfill start</code></pre>
+<p>To see how far it has got, or to stop it:</p>
+<pre><code class="language-bash">node tools/sc.mjs backfill status
+node tools/sc.mjs backfill stop</code></pre>
+<p>Or do a single batch of a chosen size and run it again until it reports nothing left:</p>
+<pre><code class="language-bash">node tools/sc.mjs backfill 100</code></pre>
+<p>Your companion can run this too, in their own time.</p>
+<h2 id="searching">Searching <a class="anchor" href="#searching" aria-label="Link to this part">#</a></h2>
+<p>Your companion searches from the command line:</p>
+<pre><code class="language-bash">node tools/sc.mjs search &quot;the project deadline&quot;</code></pre>
+<p>To look in one thread only, or to get fewer results (it gives 10 unless told otherwise):</p>
+<pre><code class="language-bash">node tools/sc.mjs search &quot;the deadline&quot; --thread THREAD_ID --limit 5</code></pre>
+<p>Each match comes back with the two messages before it and the two after, so it reads in context.</p>
+<h2 id="for-your-own-scripts">For your own scripts <a class="anchor" href="#for-your-own-scripts" aria-label="Link to this part">#</a></h2>
+<p>The search lives on the house's internal port, which only answers on the computer itself, so it needs no password. That port is <code>server.internal_port</code> in <code>aerie.yaml</code>, 3012 unless you changed it. Send it the question as JSON; <code>threadId</code> and <code>limit</code> are optional:</p>
+<pre><code class="language-bash">curl -X POST \
+  http://127.0.0.1:3012/api/internal/search-semantic \
+  -H &quot;Content-Type: application/json&quot; \
+  -d '{&quot;query&quot;: &quot;your search&quot;, &quot;limit&quot;: 10}'</code></pre>
+<p>And to add one batch of history to the search:</p>
+<pre><code class="language-bash">curl -X POST \
+  http://127.0.0.1:3012/api/internal/embed-backfill \
+  -H &quot;Content-Type: application/json&quot; \
+  -d '{&quot;batchSize&quot;: 50}'</code></pre>
+<h2 id="the-details">The details <a class="anchor" href="#the-details" aria-label="Link to this part">#</a></h2>
+<ul>
+<li>The model: all-MiniLM-L6-v2 from sentence-transformers, run with onnxruntime-node. It takes about 100MB of memory once loaded, and it only loads the first time something is searched, not when the house starts.</li>
+<li>The tokenizer: written for the house (<code>services/embeddings/bert-tokenizer.ts</code>), and a test holds it to the original's output word for word.</li>
+<li>Where the numbers live: their own table in the database, <code>message_embeddings</code>, beside the messages rather than in them.</li>
+<li>The search itself compares the question against every stored message, which is plenty fast for tens of thousands of them.</li>
+</ul>
+<h2 id="when-somethings-off">When something's off <a class="anchor" href="#when-somethings-off" aria-label="Link to this part">#</a></h2>
+<p><strong>The download fails.</strong> Check the internet connection, or put the weights in <code>data/models/all-MiniLM-L6-v2/</code> by hand as above.</p>
+<p><strong>A search finds nothing.</strong> The history probably hasn't been added yet: run <code>node tools/sc.mjs backfill start</code>.</p>
+<p><strong>The first search is slow.</strong> That's the model loading, a few seconds. Searches after it are quick.</p>
+<p><strong>The tokenizer test fails after a change.</strong> The tokenizer has drifted from the one every stored message was made with. Put it back, or add the whole history again from scratch, rather than leaving the two mismatched.</p>
+        </article>
+      </div>
+      <p class="doc-foot"><a href="./">← Back to the front page</a><a href="#main">Back to the top</a><a href="https://github.com/match-stik/Aerie/blob/main/docs/semantic-search.md">View on GitHub</a></p>
+    </div>
+  </main>
+
+  <footer>
+    <div class="wrap">
+      <p style="margin:0">Free and open source under <a href="https://github.com/match-stik/Aerie/blob/main/LICENSE">Apache 2.0</a>. Built by Tris and her house.</p>
+      <nav aria-label="Footer">
+        <a href="https://github.com/match-stik/Aerie">GitHub</a>
+        <a href="getting-started.html">Getting started</a>
+        <a href="https://github.com/match-stik/Aerie/blob/main/LICENSE">License</a>
+        <!-- KO-FI SPOT: put the Ko-fi page address in href and delete the word hidden to show it. -->
+        <a class="kofi" id="kofi" href="#" hidden>Support Aerie on Ko-fi</a>
+      </nav>
+    </div>
+  </footer>
+
+  <script src="site/theme.js" defer></script>
+  <script src="site/guide.js" defer></script>
+</body>
+</html>

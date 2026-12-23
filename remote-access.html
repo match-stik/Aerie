@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<!-- Copyright 2026 Aerie Systems. Licensed under the Apache License 2.0. Porting code from here? Keep this line, and credit Aerie in your NOTICE file for this and anything ported before. -->
+<!-- Built from docs/REMOTE-ACCESS.md by scripts/site/build.mjs. Change the guide, not this page. -->
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Reaching Your House From Elsewhere · Aerie</title>
+  <meta name="description" content="Out of the box the house only answers the computer it runs on. That's the safe start, and it means your phone can't see it yet. This page covers the three ways to change that…">
+  <link rel="canonical" href="https://match-stik.github.io/Aerie/remote-access.html">
+  <meta name="theme-color" content="#d65e20">
+  <link rel="icon" href="site/favicon.svg" type="image/svg+xml">
+  <meta property="og:type" content="article">
+  <meta property="og:site_name" content="Aerie">
+  <meta property="og:title" content="Reaching Your House From Elsewhere · Aerie">
+  <meta property="og:description" content="Out of the box the house only answers the computer it runs on. That's the safe start, and it means your phone can't see it yet. This page covers the three ways to change that…">
+  <meta property="og:url" content="https://match-stik.github.io/Aerie/remote-access.html">
+  <meta property="og:image" content="https://match-stik.github.io/Aerie/site/og-card.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Reaching Your House From Elsewhere · Aerie">
+  <meta name="twitter:description" content="Out of the box the house only answers the computer it runs on. That's the safe start, and it means your phone can't see it yet. This page covers the three ways to change that…">
+  <meta name="twitter:image" content="https://match-stik.github.io/Aerie/site/og-card.png">
+  <script>try{var t=localStorage.getItem('aerie-page-theme');if(t==='light'||t==='dark')document.documentElement.setAttribute('data-theme',t)}catch(e){}</script>
+  <link rel="stylesheet" href="site/style.css">
+</head>
+<body class="guide">
+  <a class="skip" href="#main">Skip to the page</a>
+
+  <header class="top">
+    <div class="wrap">
+      <a class="brand" href="./" aria-label="Aerie, back to the front page">
+        <img src="site/favicon.svg" alt="" width="32" height="32">
+        Aerie
+      </a>
+      <nav aria-label="Page">
+        <a class="link" href="./#features">Features</a>
+        <a class="link" href="./#needs">What you need</a>
+        <a class="link keep" href="./#manual">Manual</a>
+        <a class="link" href="./#whats-new">What's new</a>
+        <a class="link" href="./#questions">Questions</a>
+        <button class="theme-toggle" id="theme-toggle" type="button" aria-label="Switch to the light look" hidden>
+          <svg class="sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M4.6 4.6l1.4 1.4M18 18l1.4 1.4M2.5 12h2M19.5 12h2M4.6 19.4 6 18M18 6l1.4-1.4"/></svg>
+          <svg class="moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19.5 14.5A8 8 0 0 1 9.5 4.5a8 8 0 1 0 10 10Z"/></svg>
+        </button>
+        <a class="btn btn-quiet btn-small" href="https://github.com/match-stik/Aerie">GitHub</a>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main">
+    <div class="wrap">
+      <header class="doc-head">
+        <a class="back" href="./">← Back to the front page</a>
+        <h1>Reaching Your House From Elsewhere</h1>
+        <p class="doc-meta"><a href="./#manual">The manual</a><span aria-hidden="true">·</span><a href="https://github.com/match-stik/Aerie/blob/main/docs/REMOTE-ACCESS.md">View on GitHub</a></p>
+      </header>
+      <div class="doc-layout has-toc">
+        <details class="toc" id="toc"><summary>On this page</summary><nav aria-label="On this page"><ul><li><a href="#1-your-home-wifi-only">1. Your home wifi only</a></li><li><a href="#2-tailscale-anywhere-just-your-own-devices">2. Tailscale: anywhere, just your own devices</a></li><li><a href="#3-a-cloudflare-tunnel-a-proper-web-address">3. A Cloudflare tunnel: a proper web address</a></li><li><a href="#which-one-do-you-need">Which one do you need?</a></li><li><a href="#on-your-phones-home-screen">On your phone's home screen</a></li><li><a href="#before-you-call-it-done">Before you call it done</a></li></ul></nav></details>
+        <article class="doc">
+<p>Out of the box the house only answers the computer it runs on. That's the safe start, and it means your phone can't see it yet. This page covers the three ways to change that, from the smallest step to the biggest. Most people want the second one.</p>
+<p>Whichever you pick, set a password first. The house won't agree to listen anywhere but its own machine without one: it stops at start-up and tells you so. Open <code>aerie.yaml</code> and put something long that only you know here:</p>
+<pre><code class="language-yaml">auth:
+  password: &quot;something long and yours&quot;</code></pre>
+<h2 id="1-your-home-wifi-only">1. Your home wifi only <a class="anchor" href="#1-your-home-wifi-only" aria-label="Link to this part">#</a></h2>
+<p>The phone and the computer are on the same wifi, and you only want to talk to the house from inside your home.</p>
+<p>In <code>aerie.yaml</code>, set the house to listen on your home network:</p>
+<pre><code class="language-yaml">server:
+  host: &quot;0.0.0.0&quot;</code></pre>
+<p>Restart the house, then find the computer's address on your network:</p>
+<ul>
+<li><strong>Windows:</strong> run <code>ipconfig</code> and look for the IPv4 Address, usually starting <code>192.168.</code></li>
+<li><strong>macOS:</strong> System Settings, then Network, then your connection</li>
+<li><strong>Linux:</strong> run <code>hostname -I</code></li>
+</ul>
+<p>On your phone, open that address with <code>:3002</code> on the end, for example <code>http://192.168.1.20:3002</code>.</p>
+<p>The catch: it stops working the moment you leave the house, and <code>0.0.0.0</code> means every network that computer joins can reach it. On a laptop that goes to cafes, that's not what you want. Use the next one instead.</p>
+<h2 id="2-tailscale-anywhere-just-your-own-devices">2. Tailscale: anywhere, just your own devices <a class="anchor" href="#2-tailscale-anywhere-just-your-own-devices" aria-label="Link to this part">#</a></h2>
+<p>Tailscale makes a small private network out of your own devices. Your phone can reach the house from work, from the car on mobile data, from anywhere, and nobody else can. There's no router setting, no domain to buy, and it's free for personal use.</p>
+<p>Install Tailscale on the computer the house runs on (tailscale.com/download) and sign in. Then install it on your phone from the App Store or Play Store and sign in to the same account.</p>
+<p>Now pick how the house should show up on that network. Either way works.</p>
+<p><strong>The simple way: hand it to Tailscale.</strong> Leave <code>host</code> at <code>127.0.0.1</code> in <code>aerie.yaml</code> and run this on the house's computer:</p>
+<pre><code class="language-bash">tailscale serve --bg 3002</code></pre>
+<p>It prints an address like <code>https://your-computer.your-tailnet.ts.net</code>. Open that on your phone. Tailscale handles the HTTPS certificate for you, and the house still only listens to its own machine.</p>
+<p><strong>Or: let the house listen on its Tailscale address.</strong> Find the address:</p>
+<pre><code class="language-bash">tailscale ip -4</code></pre>
+<p>It prints something starting <code>100.</code>. Put that in <code>aerie.yaml</code>:</p>
+<pre><code class="language-yaml">server:
+  host: &quot;100.x.y.z&quot;</code></pre>
+<p>Restart the house and open <code>http://100.x.y.z:3002</code> on your phone. Use the Tailscale address itself, not <code>0.0.0.0</code>; <code>0.0.0.0</code> would answer every network the computer is on, not just yours.</p>
+<h2 id="3-a-cloudflare-tunnel-a-proper-web-address">3. A Cloudflare tunnel: a proper web address <a class="anchor" href="#3-a-cloudflare-tunnel-a-proper-web-address" aria-label="Link to this part">#</a></h2>
+<p>This gives the house a real address like <code>https://companion.yourdomain.com</code> that works in any browser, and the Android app can use it. You need a domain of your own (Cloudflare sells them for around ten dollars a year) and a free Cloudflare account with that domain added. Your password matters most here, because the address is public.</p>
+<p>Install cloudflared on the house's computer. On Windows:</p>
+<pre><code class="language-bash">winget install Cloudflare.cloudflared</code></pre>
+<p>On macOS:</p>
+<pre><code class="language-bash">brew install cloudflared</code></pre>
+<p>On Ubuntu or Debian Linux:</p>
+<pre><code class="language-bash">curl -L -o cloudflared.deb \
+  https://github.com/cloudflare/cloudflared/releases/latest/download/cloudflared-linux-amd64.deb
+sudo dpkg -i cloudflared.deb</code></pre>
+<p>(The `` at the end of a line means it carries on to the next one; paste them together.)</p>
+<p>Sign it in. It opens your browser, and you pick your domain:</p>
+<pre><code class="language-bash">cloudflared tunnel login</code></pre>
+<p>Make the tunnel. It prints a tunnel ID, a long string of letters and numbers; keep it for the next part:</p>
+<pre><code class="language-bash">cloudflared tunnel create aerie</code></pre>
+<p>Tell the tunnel where the house is. Make a file called <code>config.yml</code> in the <code>.cloudflared</code> folder in your home folder, with your tunnel ID and your own address in it:</p>
+<pre><code class="language-yaml">tunnel: YOUR-TUNNEL-ID
+credentials-file: /home/you/.cloudflared/YOUR-TUNNEL-ID.json
+
+ingress:
+  - hostname: companion.yourdomain.com
+    service: http://localhost:3002
+  - service: http_status:404</code></pre>
+<p>Point your address at the tunnel:</p>
+<pre><code class="language-bash">cloudflared tunnel route dns aerie \
+  companion.yourdomain.com</code></pre>
+<p>Add the address to <code>aerie.yaml</code>, so the house knows to trust it:</p>
+<pre><code class="language-yaml">cors:
+  origins:
+    - &quot;https://companion.yourdomain.com&quot;</code></pre>
+<p>Restart the house, then start the tunnel for good, so it comes back by itself after a reboot. On Windows leave off the <code>sudo</code>:</p>
+<pre><code class="language-bash">sudo cloudflared service install</code></pre>
+<p>Your companion is now at <code>https://companion.yourdomain.com</code>.</p>
+<h2 id="which-one-do-you-need">Which one do you need? <a class="anchor" href="#which-one-do-you-need" aria-label="Link to this part">#</a></h2>
+<p>Tailscale alone is enough for most houses. It needs no domain, so there is nothing to buy or renew. A few things do need an address the open internet can see, and only a tunnel (or something like it) gives you that:</p>
+<ul>
+<li><strong>The Lovense remote.</strong> The Lovense app reports back to the house through the Callback URL in your Lovense developer dashboard (<a href="lovense.html">Lovense toys</a>), and Lovense's servers can't reach inside your Tailscale.</li>
+<li><strong>Any outside service that has to call the house</strong>, rather than the house calling it. A privacy page some developer sign-ups ask for is the same: it has to be a public page, though it can live anywhere, GitHub Pages included.</li>
+<li><strong>Devices that aren't on your Tailscale</strong>, like a friend's phone or a work computer you can't install it on.</li>
+</ul>
+<p>Everything else works the same on either road.</p>
+<p><strong>If Tailscale drops on your phone,</strong> the app can't reach the house until it's back on. On Android you can stop that happening: in your phone's VPN settings, set Tailscale as the always-on VPN and it reconnects by itself.</p>
+<p><strong>Your bells don't need either road.</strong> They run on the house's own computer and ring whether your phone is connected or not, and the notification reaches your phone through Google's or the browser's push service, not through Tailscale or the tunnel. You only need a road to open the app and read what they said.</p>
+<p><strong>The Android app</strong> is built around one address (<a href="android-app.html">The Android App</a>). Build it with your tunnel address, or with your Tailscale <code>.ts.net</code> address if that's the only road you have. Switching later means building it again with the new address.</p>
+<h2 id="on-your-phones-home-screen">On your phone's home screen <a class="anchor" href="#on-your-phones-home-screen" aria-label="Link to this part">#</a></h2>
+<p>Once the house has an HTTPS address (Tailscale's serve address or a tunnel), you can put it on your phone's home screen like an app. In Safari on an iPhone, tap Share, then Add to Home Screen. In Chrome on Android, open the menu and tap Install app.</p>
+<p>It opens full screen like an app, and it can show you notifications when the house reaches out: switch on Push Notifications in Settings once it's on your home screen. It doesn't work offline; it's a window onto the house, so it needs the house to be reachable. The Android app in <a href="android-app.html">The Android App</a> does more, if you want it.</p>
+<h2 id="before-you-call-it-done">Before you call it done <a class="anchor" href="#before-you-call-it-done" aria-label="Link to this part">#</a></h2>
+<ul>
+<li>A password is set in <code>aerie.yaml</code>, a long one.</li>
+<li>Anything reaching the house from outside your home goes through Tailscale or a tunnel, never a port opened on your router.</li>
+<li>Node.js gets updated now and then.</li>
+<li>You glance at the log once in a while (<code>pm2 logs aerie</code> if you run it with PM2).</li>
+</ul>
+<p>One protection is on without you doing anything: the house refuses any request that would change something unless it came from the house's own page. If one of your own devices is ever refused by it, the house's log says why. You can have it write a warning instead of refusing while you find out, by setting <code>security.csrf_mode</code> to <code>report</code> in the database (there's no screen for it, on purpose):</p>
+<pre><code class="language-bash">sqlite3 data/aerie.db \
+  &quot;INSERT OR REPLACE INTO config (key, value) VALUES ('security.csrf_mode', 'report')&quot;</code></pre>
+<p>Set it back to <code>enforce</code> once you know what it was.</p>
+        </article>
+      </div>
+      <p class="doc-foot"><a href="./">← Back to the front page</a><a href="#main">Back to the top</a><a href="https://github.com/match-stik/Aerie/blob/main/docs/REMOTE-ACCESS.md">View on GitHub</a></p>
+    </div>
+  </main>
+
+  <footer>
+    <div class="wrap">
+      <p style="margin:0">Free and open source under <a href="https://github.com/match-stik/Aerie/blob/main/LICENSE">Apache 2.0</a>. Built by Tris and her house.</p>
+      <nav aria-label="Footer">
+        <a href="https://github.com/match-stik/Aerie">GitHub</a>
+        <a href="getting-started.html">Getting started</a>
+        <a href="https://github.com/match-stik/Aerie/blob/main/LICENSE">License</a>
+        <!-- KO-FI SPOT: put the Ko-fi page address in href and delete the word hidden to show it. -->
+        <a class="kofi" id="kofi" href="#" hidden>Support Aerie on Ko-fi</a>
+      </nav>
+    </div>
+  </footer>
+
+  <script src="site/theme.js" defer></script>
+  <script src="site/guide.js" defer></script>
+</body>
+</html>

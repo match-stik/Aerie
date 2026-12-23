@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<!-- Copyright 2026 Aerie Systems. Licensed under the Apache License 2.0. Porting code from here? Keep this line, and credit Aerie in your NOTICE file for this and anything ported before. -->
+<!-- Built from docs/MODELS-AND-SETTINGS.md by scripts/site/build.mjs. Change the guide, not this page. -->
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Models and where their settings live · Aerie</title>
+  <meta name="description" content="Aerie runs a companion on whichever model you pick, and different models need different settings. This page says where each one lives, by the kind of lane the model runs in…">
+  <link rel="canonical" href="https://match-stik.github.io/Aerie/models-and-settings.html">
+  <meta name="theme-color" content="#d65e20">
+  <link rel="icon" href="site/favicon.svg" type="image/svg+xml">
+  <meta property="og:type" content="article">
+  <meta property="og:site_name" content="Aerie">
+  <meta property="og:title" content="Models and where their settings live · Aerie">
+  <meta property="og:description" content="Aerie runs a companion on whichever model you pick, and different models need different settings. This page says where each one lives, by the kind of lane the model runs in…">
+  <meta property="og:url" content="https://match-stik.github.io/Aerie/models-and-settings.html">
+  <meta property="og:image" content="https://match-stik.github.io/Aerie/site/og-card.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Models and where their settings live · Aerie">
+  <meta name="twitter:description" content="Aerie runs a companion on whichever model you pick, and different models need different settings. This page says where each one lives, by the kind of lane the model runs in…">
+  <meta name="twitter:image" content="https://match-stik.github.io/Aerie/site/og-card.png">
+  <script>try{var t=localStorage.getItem('aerie-page-theme');if(t==='light'||t==='dark')document.documentElement.setAttribute('data-theme',t)}catch(e){}</script>
+  <link rel="stylesheet" href="site/style.css">
+</head>
+<body class="guide">
+  <a class="skip" href="#main">Skip to the page</a>
+
+  <header class="top">
+    <div class="wrap">
+      <a class="brand" href="./" aria-label="Aerie, back to the front page">
+        <img src="site/favicon.svg" alt="" width="32" height="32">
+        Aerie
+      </a>
+      <nav aria-label="Page">
+        <a class="link" href="./#features">Features</a>
+        <a class="link" href="./#needs">What you need</a>
+        <a class="link keep" href="./#manual">Manual</a>
+        <a class="link" href="./#whats-new">What's new</a>
+        <a class="link" href="./#questions">Questions</a>
+        <button class="theme-toggle" id="theme-toggle" type="button" aria-label="Switch to the light look" hidden>
+          <svg class="sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M4.6 4.6l1.4 1.4M18 18l1.4 1.4M2.5 12h2M19.5 12h2M4.6 19.4 6 18M18 6l1.4-1.4"/></svg>
+          <svg class="moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19.5 14.5A8 8 0 0 1 9.5 4.5a8 8 0 1 0 10 10Z"/></svg>
+        </button>
+        <a class="btn btn-quiet btn-small" href="https://github.com/match-stik/Aerie">GitHub</a>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main">
+    <div class="wrap">
+      <header class="doc-head">
+        <a class="back" href="./">← Back to the front page</a>
+        <h1>Models and where their settings live</h1>
+        <p class="doc-meta"><a href="./#manual">The manual</a><span aria-hidden="true">·</span><a href="https://github.com/match-stik/Aerie/blob/main/docs/MODELS-AND-SETTINGS.md">View on GitHub</a></p>
+      </header>
+      <div class="doc-layout has-toc">
+        <details class="toc" id="toc"><summary>On this page</summary><nav aria-label="On this page"><ul><li><a href="#where-you-pick-a-model">Where you pick a model</a></li><li><a href="#which-lane-is-the-model-in">Which lane is the model in?</a></li><li><a href="#claude-code-lanes">Claude Code lanes</a></li><li><a href="#codex-lanes">Codex lanes</a></li><li><a href="#a-provider-aerie-doesnt-know-yet">A provider Aerie doesn't know yet</a></li><li><a href="#api-router-lanes">API router lanes</a></li><li><a href="#discord">Discord</a></li><li><a href="#on-windows">On Windows</a></li></ul></nav></details>
+        <article class="doc">
+<p>Aerie runs a companion on whichever model you pick, and different models need different settings. This page says where each one lives, by the kind of lane the model runs in. Nothing here has to match anybody else's house; set what suits yours.</p>
+<h2 id="where-you-pick-a-model">Where you pick a model <a class="anchor" href="#where-you-pick-a-model" aria-label="Link to this part">#</a></h2>
+<p>There are three places, from the widest to the narrowest:</p>
+<ul>
+<li><strong>The whole house.</strong> The model shown at the top of a chat. Tap it to change it everywhere that doesn't have its own. The setup wizard picks the first one.</li>
+<li><strong>One thread.</strong> In the thread list, open a thread's menu and choose <strong>Model</strong>. That thread runs on its own model and every other thread keeps the house's. Pick <strong>House model</strong> to put it back.</li>
+<li><strong>One companion.</strong> Their card in the <strong>Companions</strong> app has a model and a wake model of their own. A companion with their own model uses it in every thread, so it wins over a thread's model and the house's. Leave it empty to follow the others.</li>
+</ul>
+<p>Scheduled wakes use the wake model (the companion's own, or the house's), never a thread's.</p>
+<p>Every setting below named like <code>heartbeat.autocompact_tokens</code> is changed with <code>PUT /api/settings {&quot;key&quot;: &quot;...&quot;, &quot;value&quot;: &quot;...&quot;}</code> (signed in), and most of them also have a place in the app's Settings. Values are always strings.</p>
+<h2 id="which-lane-is-the-model-in">Which lane is the model in? <a class="anchor" href="#which-lane-is-the-model-in" aria-label="Link to this part">#</a></h2>
+<p>There are three kinds of lane, and they hold a conversation in different ways.</p>
+<p><strong>Claude Code lane</strong> (a Claude model on your subscription, through the <code>claude</code> CLI). One long-lived room per lane. The room holds the whole conversation and squashes itself (compacts) when it gets full. When a room is rebuilt from scratch, it is handed the last 30 messages of the thread.</p>
+<p><strong>Codex lane</strong> (an OpenAI model through the <code>codex</code> CLI on your ChatGPT login). Also a long-lived room that compacts itself. A new Codex room is handed the last 50 messages.</p>
+<p><strong>API router lane</strong> (OpenRouter, DeepSeek, Gemini's API, an Ollama cloud model, or any API key in Integrations → Providers). No room at all: every turn sends the companion's instructions plus the last 50 messages, so nothing builds up and nothing compacts.</p>
+<h2 id="claude-code-lanes">Claude Code lanes <a class="anchor" href="#claude-code-lanes" aria-label="Link to this part">#</a></h2>
+<p><strong>Which model.</strong> The picker lists the models your Claude account offers, read from Anthropic with the same sign-in Claude Code uses, at most once an hour. If it can't read them (signed out, offline), it shows the last list it read. <code>agent.model</code> is for messages and <code>agent.model_autonomous</code> for scheduled wakes. Keep them the same: a wake on a different model than the chat restarts the lane at every bell and back again.</p>
+<p><strong>Which road.</strong> Each Claude model is listed once. A house signed in to Claude Code runs it there; a house with only an Anthropic key runs it on the key, billed to that key. A house with both picks with the <strong>Claude</strong> card in Providers.</p>
+<p><strong>How big the room can get.</strong> The 4-series Claude models (Opus, Sonnet and Haiku 4.x) have a 200k window. Add <code>[1m]</code> to the model id (for example <code>claude-opus-4-6[1m]</code>) for the 1M window where your plan offers it. The 5-series models and Fable open with the large window already.</p>
+<p><strong>When the room squashes.</strong> <code>heartbeat.autocompact_tokens</code>, any number from 100000 to 1000000. Unset, a 200k model squashes at 140000 and every other model uses the CLI's own default, which runs nearly to the top of the window.
+Leave room under the window. Reopening a room adds the instructions back on top of the conversation, often about 30k, so a room that went to sleep near the top of its window can fail to reopen with "Prompt is too long". As a rough guide: 140000 for a 200k model, 400000 to 900000 for a 1M one.
+The flag is read when a lane launches, so a change reaches a lane at its next restart.</p>
+<p><strong>How hard it thinks.</strong> <code>agent.claude_effort</code> (low, medium, high, xhigh, max, or adaptive) and <code>agent.claude_thinking</code> (disabled, adaptive or enabled), both also in the model pill in the chat header. A Codex lane has its own, <code>agent.codex_effort</code> and <code>agent.codex_speed</code>. The older <code>agent.effort</code> and <code>agent.thinking</code> are only read when the per-lane ones were never set.</p>
+<p><strong>What happens to a flagged reply.</strong> <code>heartbeat.refusal_fallback</code> set to <code>off</code> stops Claude Code from quietly retrying a safety-flagged reply on a different, older model. On by default.</p>
+<p><strong>Extra prompt sections.</strong> <code>heartbeat.prompt_sections</code> turns on sections Claude Code otherwise gives only to some models (for example <code>corrections,delivering_work</code>). Section names can change between CLI versions.</p>
+<h2 id="codex-lanes">Codex lanes <a class="anchor" href="#codex-lanes" aria-label="Link to this part">#</a></h2>
+<p><strong>Which model.</strong> Pick it from the models your OpenAI account actually offers; the picker reads that list (<code>~/.codex/models_cache.json</code>). A model in the list is one your account can run.</p>
+<p><strong>How big the room can get, and when it squashes.</strong> Codex sizes the room from the model's context window in that same list and compacts on its own. Aerie does not set this; if you want to change it, it is Codex's own configuration (<code>~/.codex/config.toml</code>), described in Codex's docs.</p>
+<p><strong>Whose instructions win.</strong> <code>codex.instructions_slot</code>: <code>base</code> (the default) puts your companion's identity in place of OpenAI's per-model instructions; <code>developer</code> keeps OpenAI's and lays yours on top. A resumed Codex room keeps the slot it started with, so test a change in a fresh room.</p>
+<h2 id="a-provider-aerie-doesnt-know-yet">A provider Aerie doesn't know yet <a class="anchor" href="#a-provider-aerie-doesnt-know-yet" aria-label="Link to this part">#</a></h2>
+<p>If you want a companion on something not listed here, it can usually come in one of two ways. If it offers an OpenAI-compatible API (most hosted providers do), point the <code>openai</code> provider at it in <code>aerie.yaml</code> (<code>providers.openai.base_url</code> set to its address, <code>api_key</code> to your key); it then runs as an API router lane, described next. If it only comes as its own CLI on a subscription, the way Claude Code and Codex do, it needs a lane of its own written for it; the two in <code>packages/backend/src/services/runtimes/</code> show what one has to do (keep a conversation, hand over what's new, return the reply and the card, refuse what a guest may not do).</p>
+<h2 id="api-router-lanes">API router lanes <a class="anchor" href="#api-router-lanes" aria-label="Link to this part">#</a></h2>
+<p><strong>Which model.</strong> Pick the provider and model in Integrations → Providers, with your own key. Keys go in the secrets store, never in a file.</p>
+<p><strong>How big the room can get.</strong> There is no room. Each turn is the instructions plus the last 50 messages, so the model's window only has to fit that. A small model (8k or 32k) may run out on long messages or very long instructions; if a router model starts cutting off or refusing for length, it is the window, and a model with a bigger one is the fix.</p>
+<p><strong>Images.</strong> Some providers can't see pictures (DeepSeek, for one), so a companion on one of those can't look at an image you send.</p>
+<h2 id="discord">Discord <a class="anchor" href="#discord" aria-label="Link to this part">#</a></h2>
+<p><code>discord.history_limit</code> in <code>aerie.yaml</code> (default 10) is how many recent channel messages ride along with a Discord turn so a companion knows what the room is talking about. Raise it for busy servers, but every extra message is read on every Discord turn.</p>
+<h2 id="on-windows">On Windows <a class="anchor" href="#on-windows" aria-label="Link to this part">#</a></h2>
+<p>The house's own command-line helper is <code>tools/sc.mjs</code>. Always call it as <code>node &lt;your house&gt;/tools/sc.mjs ...</code> (the companions' injected tool list already does). A bare <code>sc</code> on Windows runs Windows' own service-control program instead, which is a different tool entirely.</p>
+        </article>
+      </div>
+      <p class="doc-foot"><a href="./">← Back to the front page</a><a href="#main">Back to the top</a><a href="https://github.com/match-stik/Aerie/blob/main/docs/MODELS-AND-SETTINGS.md">View on GitHub</a></p>
+    </div>
+  </main>
+
+  <footer>
+    <div class="wrap">
+      <p style="margin:0">Free and open source under <a href="https://github.com/match-stik/Aerie/blob/main/LICENSE">Apache 2.0</a>. Built by Tris and her house.</p>
+      <nav aria-label="Footer">
+        <a href="https://github.com/match-stik/Aerie">GitHub</a>
+        <a href="getting-started.html">Getting started</a>
+        <a href="https://github.com/match-stik/Aerie/blob/main/LICENSE">License</a>
+        <!-- KO-FI SPOT: put the Ko-fi page address in href and delete the word hidden to show it. -->
+        <a class="kofi" id="kofi" href="#" hidden>Support Aerie on Ko-fi</a>
+      </nav>
+    </div>
+  </footer>
+
+  <script src="site/theme.js" defer></script>
+  <script src="site/guide.js" defer></script>
+</body>
+</html>
