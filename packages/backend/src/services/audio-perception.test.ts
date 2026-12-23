@@ -105,3 +105,10 @@ test('a call turn goes to Astra as a private temp file that is gone afterwards; 
   assert.equal(await transcribeCallWithAstra(audio, 'audio/webm', new AbortController().signal, async () => { asked = true; return 'x'; }, () => false), '');
   assert.equal(asked, false);
 });
+
+test('the wait for a call turn grows with the recording, and stops growing at three minutes', async () => {
+  const { callListenTimeoutMs } = await import('./audio-perception.js');
+  assert.equal(callListenTimeoutMs(0), 30_000);
+  assert.ok(callListenTimeoutMs(10 * 1024 * 1024) >= 120_000, 'ten minutes of talk gets two minutes');
+  assert.equal(callListenTimeoutMs(500 * 1024 * 1024), 180_000);
+});

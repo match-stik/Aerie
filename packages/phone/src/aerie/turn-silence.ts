@@ -8,6 +8,18 @@
 // reply. So the wait grows with how long they have been speaking, from the base
 // silence up to a ceiling, and a quick turn still ends as fast as before.
 
+/**
+ * How long one turn on a call may run. It was ninety seconds, which sent a
+ * longer story off mid-word every time (Dec 23 2026). A pause is what ends a turn; this is only here so a noisy line cannot
+ * hold one open forever.
+ */
+export const CALL_MAX_UTTERANCE_MS = 10 * 60_000;
+/** How long a call listens for a first word before it counts the turn as quiet. */
+export const CALL_WAIT_FOR_SPEECH_MS = 10_000;
+/** The hard stop behind both. It throws the recording away, so it must never
+ *  come before the limit above, which sends it. */
+export const CALL_MAX_CAPTURE_MS = CALL_MAX_UTTERANCE_MS + 60_000;
+
 export interface TurnSilenceOptions {
   /** The silence that ends a short turn. */
   baseMs: number;

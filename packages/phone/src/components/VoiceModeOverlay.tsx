@@ -1,4 +1,5 @@
 // Copyright 2026 Aerie Systems. Licensed under the Apache License 2.0. Porting code from here? Keep this line, and credit Aerie in your NOTICE file for this and anything ported before.
+import { CALL_MAX_CAPTURE_MS, CALL_MAX_UTTERANCE_MS, CALL_WAIT_FOR_SPEECH_MS } from '../aerie/turn-silence';
 import { setHandsFreeCall } from '../aerie/mic-hold';
 import { keepHoldingForMore } from '../lib/voice-hold';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
@@ -492,9 +493,9 @@ export function VoiceModeOverlay({
         longTurnSilenceMs: 3000,
         minSpeechMs: 250,
         minVoicedMs: 320,
-        maxUtteranceMs: 90_000,
-        maxWaitForSpeechMs: 10_000,
-        maxCaptureMs: 120_000,
+        maxUtteranceMs: CALL_MAX_UTTERANCE_MS,
+        maxWaitForSpeechMs: CALL_WAIT_FOR_SPEECH_MS,
+        maxCaptureMs: CALL_MAX_CAPTURE_MS,
         onLevel: (nextLevel) => {
           if (activeRef.current && epochRef.current === epoch) setLevel(nextLevel);
         },

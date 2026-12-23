@@ -20,3 +20,12 @@ test('no ceiling, or a ceiling at or under the base, keeps the base', () => {
   assert.equal(requiredSilenceMs(60_000, { baseMs: 1750 }), 1750);
   assert.equal(requiredSilenceMs(60_000, { baseMs: 1750, longTurnSilenceMs: 1500 }), 1750);
 });
+
+test('a call turn can run for minutes, and the stop that discards never beats the one that sends', async () => {
+  const { CALL_MAX_CAPTURE_MS, CALL_MAX_UTTERANCE_MS, CALL_WAIT_FOR_SPEECH_MS } = await import('./turn-silence.js');
+  assert.ok(CALL_MAX_UTTERANCE_MS >= 5 * 60_000, 'a ramble on the drive in fits');
+  assert.ok(CALL_MAX_CAPTURE_MS > CALL_WAIT_FOR_SPEECH_MS + CALL_MAX_UTTERANCE_MS);
+  // The house takes 3,000 one-second pieces and 25 MB; a call runs about 16 KB a second.
+  assert.ok(CALL_MAX_CAPTURE_MS / 1000 < 3000);
+  assert.ok((CALL_MAX_CAPTURE_MS / 1000) * 17_000 < 25 * 1024 * 1024);
+});

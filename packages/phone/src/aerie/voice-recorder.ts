@@ -4,6 +4,7 @@
 // over the existing WebSocket; optional local VAD ends a conversation turn
 // after the speaker stops.
 
+import { createVoiceGate } from './voice-gate';
 import { send } from './socket';
 import { setState } from './store';
 import { VAD_WORKLET_SOURCE } from './vad-worklet';
@@ -185,7 +186,20 @@ function beginVoiceActivityDetection(
     analyser = audioContext.createAnalyser();
     analyser.fftSize = 1024;
     analyser.smoothingTimeConstant = 0.25;
-    source.connect(analyser);
+    // The detector listens through a high-pass so the low rumble of a car on
+    // the road stops reading as a voice and holding the turn open. Speech sits well above it; only the detector
+    // hears through this, the recording itself takes the microphone untouched.
+    let listenFrom: AudioNode = source;
+    try {
+      const rumble = audioContext.createBiquadFilter();
+      rumble.type = 'highpass';
+      rumble.frequency.value = 200;
+      source.connect(rumble);
+      listenFrom = rumble;
+    } catch {
+      /* Without a filter the detector hears the plain microphone, as before. */
+    }
+    listenFrom.connect(analyser);
   } catch {
     stopAnalyser();
     return false;
@@ -200,7 +214,7 @@ function beginVoiceActivityDetection(
   const maxWaitForSpeechMs = options.maxWaitForSpeechMs;
   const minVoicedMs = options.minVoicedMs ?? 0;
   let noiseFloor = 0.006;
-  let speechFrames = 0;
+  const gate = createVoiceGate();
   let speechStartedAt = 0;
   let lastSpeechAt = 0;
   let heardSpeech = false;
@@ -246,18 +260,19 @@ function beginVoiceActivityDetection(
     const frameMs = Math.min(100, Math.max(0, now - lastTickAt));
     lastTickAt = now;
 
-    if (rms >= threshold) {
-      speechFrames += 1;
+    // A loud frame only counts once its stretch has lasted long enough to be a
+    // word, so a blinker's tick never pushes the end of the turn back
+    // (voice-gate.ts).
+    const added = gate.frame(rms >= threshold, frameMs);
+    if (gate.speaking) {
       lastSpeechAt = now;
-      voicedMs += frameMs;
+      voicedMs += added;
       activeVoicedMs = voicedMs;
-      if (!heardSpeech && speechFrames >= 3) {
+      if (!heardSpeech) {
         heardSpeech = true;
         speechStartedAt = now;
         options.onSpeechStart?.();
       }
-    } else {
-      speechFrames = Math.max(0, speechFrames - 1);
     }
 
     if (

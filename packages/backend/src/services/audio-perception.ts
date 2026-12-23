@@ -84,6 +84,12 @@ export async function transcribeWithAstra(fileId: string,
   }
 }
 
+/** How long to wait for Astra on a call turn. Ninety seconds of talk (about 1.4 MB) comes back in
+ *  about eight seconds, so a flat half minute was plenty until a turn could run for ten minutes. */
+export function callListenTimeoutMs(bytes: number): number {
+  return Math.min(180_000, 30_000 + Math.round((bytes / (1024 * 1024)) * 10_000));
+}
+
 /** A call turn written out by Astra (hers, Dec 16 2026: the house's own transcriber heard pre-sort as
  *  freezer, and she asked for the call to use the same ears as her voice notes). The turn arrives as a
  *  buffer, so it goes to a private temp file for the length of the listen and is deleted after.
@@ -91,7 +97,7 @@ export async function transcribeWithAstra(fileId: string,
 export async function transcribeCallWithAstra(audio: Buffer, mimeType: string, signal: AbortSignal,
   listen: (files: AudioFiles, signal: AbortSignal) => Promise<string> = async (files, sig) => {
     const daemon = await import('./runtimes/codex-daemon.js');
-    return daemon.listenOnCodexPlan(AUDIO_MODEL, files, sig, 30_000, daemon.LISTEN_TRANSCRIPT_ASK);
+    return daemon.listenOnCodexPlan(AUDIO_MODEL, files, sig, callListenTimeoutMs(audio.length), daemon.LISTEN_TRANSCRIPT_ASK);
   },
   hearsAudio: (model: string) => boolean = (model) => codexAudioInputs(model, ['x'], () => ({ mimeType: 'audio/webm', path: '' } as never)).length > 0,
 ): Promise<string> {
