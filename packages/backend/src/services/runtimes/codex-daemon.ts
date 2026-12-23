@@ -1382,6 +1382,19 @@ export class InteractiveCodexRuntime implements AgentRuntime {
       if (!lastTurn) {
         continue;
       }
+      // A lagging read can still show the previous turn as the last one; its
+      // 'completed' must not end this turn with yesterday's answer.
+      if (activeTurnId && lastTurn.id && lastTurn.id !== activeTurnId) {
+        continue;
+      }
+      // A turn that failed or was interrupted is over too; waiting the full
+      // window for a 'completed' that will never come held the turn 20 minutes.
+      if (lastTurn.status === 'failed' || lastTurn.status === 'interrupted') {
+        console.warn(`[CodexDaemon] Turn ended ${lastTurn.status}`);
+        this.activeTurnId = null;
+        yield { type: 'error', message: `Codex ended the turn as ${lastTurn.status}.` };
+        return;
+      }
 
       // Some app-server-native tools arrive as dynamic items without the
       // lifecycle notification shapes the original adapter knew. Treat any

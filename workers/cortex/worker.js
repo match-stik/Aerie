@@ -5,7 +5,7 @@
 // handshake both read it, so they cannot disagree again.
 // 2026-06-30: v2.4.0 - Added tags support + hybrid Active Concepts (auto-extract + manual tags)
 
-const VERSION = "2.7.1";
+const VERSION = "2.8.0";
 
 export default {
   async fetch(request, env) {
@@ -42,7 +42,7 @@ export default {
         name: "Cortex Brain MCP",
         version: VERSION,
         status: "online",
-        build: "tidy-1",
+        build: "2.8.0",
         oauth: oauthOn
           ? "on"
           : (oauthVar === undefined || oauthVar === null || oauthVar === ""
@@ -432,8 +432,9 @@ export default {
     // List memories with pagination
     if (request.method === "GET" && url.pathname === "/api/memories") {
       await initDb(env.DB);
-      const limit = parseInt(url.searchParams.get("limit") || "50");
-      const offset = parseInt(url.searchParams.get("offset") || "0");
+      // Clamped, so a typo can't ask for the whole brain in one answer.
+      const limit = Math.min(500, Math.max(1, parseInt(url.searchParams.get("limit") || "50") || 50));
+      const offset = Math.max(0, parseInt(url.searchParams.get("offset") || "0") || 0);
       const domain = url.searchParams.get("domain");
       let query = "SELECT * FROM memories ORDER BY created_at DESC LIMIT ? OFFSET ?";
       let params = [limit, offset];
@@ -442,7 +443,10 @@ export default {
         params = [domain, limit, offset];
       }
       const results = await env.DB.prepare(query).bind(...params).all();
-      const count = await env.DB.prepare("SELECT COUNT(*) as total FROM memories").first("total");
+      // The total counts what the filter counts, not the whole table.
+      const count = domain
+        ? await env.DB.prepare("SELECT COUNT(*) as total FROM memories WHERE LOWER(domain) = LOWER(?)").bind(domain).first("total")
+        : await env.DB.prepare("SELECT COUNT(*) as total FROM memories").first("total");
       return new Response(JSON.stringify({ results: results.results, total: count }), {
         headers: { ...corsHeaders, "Content-Type": "application/json" }
       });
@@ -463,7 +467,14 @@ export default {
     if (request.method === "DELETE" && url.pathname.startsWith("/api/memory/")) {
       await initDb(env.DB);
       const id = url.pathname.split("/api/memory/")[1];
-      await env.DB.prepare("DELETE FROM memories WHERE id = ?").bind(id).run();
+      const gone = await env.DB.prepare("DELETE FROM memories WHERE id = ?").bind(id).run();
+      // An id that was never there is a 404, not a success the house relays as Deleted.
+      if (!gone.meta?.changes) {
+        return new Response(JSON.stringify({ error: "No memory with that id" }), {
+          status: 404,
+          headers: { ...corsHeaders, "Content-Type": "application/json" }
+        });
+      }
       return new Response(JSON.stringify({ success: true }), {
         headers: { ...corsHeaders, "Content-Type": "application/json" }
       });
@@ -499,7 +510,13 @@ export default {
         });
       }
       params.push(id);
-      await env.DB.prepare(`UPDATE memories SET ${sets.join(", ")} WHERE id = ?`).bind(...params).run();
+      const changed = await env.DB.prepare(`UPDATE memories SET ${sets.join(", ")} WHERE id = ?`).bind(...params).run();
+      if (!changed.meta?.changes) {
+        return new Response(JSON.stringify({ error: "No memory with that id" }), {
+          status: 404,
+          headers: { ...corsHeaders, "Content-Type": "application/json" }
+        });
+      }
       const updated = await env.DB.prepare("SELECT * FROM memories WHERE id = ?").bind(id).first();
       return new Response(JSON.stringify({ success: true, memory: updated }), {
         headers: { ...corsHeaders, "Content-Type": "application/json" }
@@ -613,7 +630,16 @@ export default {
 // Database Initialization
 // ============================================================================
 
+// The tables are made once per isolate, not on every request: initDb ran its
+// CREATE statements before each answer. A failed attempt is forgotten so the
+// next request tries again.
+let dbReady = null;
 async function initDb(db) {
+  if (!dbReady) dbReady = createTables(db).catch((err) => { dbReady = null; throw err; });
+  return dbReady;
+}
+
+async function createTables(db) {
   await db.prepare(`
     CREATE TABLE IF NOT EXISTS memories (
       id TEXT PRIMARY KEY,
@@ -1237,10 +1263,12 @@ async function handleToolCall(name, args, db) {
 
   // --- List All Memories ---
   if (name === "list_all_memories") {
-    const limit = args.limit || 100;
-    const offset = args.offset || 0;
+    // Clamped, and ordered with the id as a tiebreaker: created_at is to the
+    // second, so rows saved the same second could swap places between pages.
+    const limit = Math.min(500, Math.max(1, Number(args.limit) || 100));
+    const offset = Math.max(0, Number(args.offset) || 0);
     const results = await db.prepare(
-      "SELECT * FROM memories ORDER BY created_at DESC LIMIT ? OFFSET ?"
+      "SELECT * FROM memories ORDER BY created_at DESC, id DESC LIMIT ? OFFSET ?"
     ).bind(limit, offset).all();
     const total = await db.prepare("SELECT COUNT(*) as c FROM memories").first("c");
     return {
@@ -1253,10 +1281,12 @@ async function handleToolCall(name, args, db) {
 
   // --- List Domain Memories ---
   if (name === "list_domain_memories") {
-    const limit = args.limit || 100;
-    const offset = args.offset || 0;
+    // Clamped, and ordered with the id as a tiebreaker: created_at is to the
+    // second, so rows saved the same second could swap places between pages.
+    const limit = Math.min(500, Math.max(1, Number(args.limit) || 100));
+    const offset = Math.max(0, Number(args.offset) || 0);
     const results = await db.prepare(
-      "SELECT * FROM memories WHERE LOWER(domain) = LOWER(?) ORDER BY created_at DESC LIMIT ? OFFSET ?"
+      "SELECT * FROM memories WHERE LOWER(domain) = LOWER(?) ORDER BY created_at DESC, id DESC LIMIT ? OFFSET ?"
     ).bind(args.domain, limit, offset).all();
     const total = await db.prepare(
       "SELECT COUNT(*) as c FROM memories WHERE LOWER(domain) = LOWER(?)"
@@ -1283,18 +1313,7 @@ async function handleToolCall(name, args, db) {
     ).bind(id, args.content, args.domain || "general", tags).run();
 
     if (args.domain) {
-      const existing = await db.prepare(
-        "SELECT id FROM tunnels WHERE LOWER(domain) = LOWER(?)"
-      ).bind(args.domain).first();
-      if (existing) {
-        await db.prepare(
-          "UPDATE tunnels SET last_active = CURRENT_TIMESTAMP WHERE LOWER(domain) = LOWER(?)"
-        ).bind(args.domain).run();
-      } else {
-        await db.prepare(
-          "INSERT INTO tunnels (id, domain) VALUES (?, ?)"
-        ).bind(crypto.randomUUID(), args.domain).run();
-      }
+      await touchTunnel(db, args.domain);
     }
 
     return {
@@ -1552,14 +1571,7 @@ async function handleToolCall(name, args, db) {
 
   // --- Set Tunnel State (the only writer of stage/open_questions/decisions) ---
   if (name === "set_tunnel_state") {
-    const existing = await db.prepare(
-      "SELECT * FROM tunnels WHERE LOWER(domain) = LOWER(?)"
-    ).bind(args.domain).first();
-    if (!existing) {
-      await db.prepare(
-        "INSERT INTO tunnels (id, domain) VALUES (?, ?)"
-      ).bind(crypto.randomUUID(), args.domain).run();
-    }
+    await addTunnelIfMissing(db, args.domain);
 
     // Only touch what was actually passed. A caller updating open questions
     // must not silently wipe the decisions beside them — an omitted field is
@@ -1840,14 +1852,19 @@ async function handleToolCall(name, args, db) {
 
   // --- Thinking Trajectory ---
   if (name === "thinking_trajectory") {
+    // An empty topic became 1=1 and handed back every memory and conversation
+    // there is; and even a real topic is capped, the newest 200 of each kept.
+    if (!String(args.topic ?? "").trim()) {
+      return { content: [{ type: "text", text: "thinking_trajectory needs a topic." }], isError: true };
+    }
     const { conditions: mc, params: mp } = buildMultiWordQuery(args.topic, "content");
     const { conditions: cc, params: cp } = buildMultiWordQuery(args.topic, "content");
     const { conditions: sc, params: sp } = buildMultiWordQuery(args.topic, "summary");
     const memories = await db.prepare(
-      `SELECT content, domain, created_at FROM memories WHERE (${mc}) ORDER BY created_at ASC`
+      `SELECT * FROM (SELECT content, domain, created_at FROM memories WHERE (${mc}) ORDER BY created_at DESC LIMIT 200) ORDER BY created_at ASC`
     ).bind(...mp).all();
     const convos = await db.prepare(
-      `SELECT title, summary, created_at FROM conversations WHERE (${cc}) OR (${sc}) ORDER BY created_at ASC`
+      `SELECT * FROM (SELECT title, summary, created_at FROM conversations WHERE (${cc}) OR (${sc}) ORDER BY created_at DESC LIMIT 200) ORDER BY created_at ASC`
     ).bind(...cp, ...sp).all();
     return {
       content: [{
@@ -1895,18 +1912,7 @@ async function handleToolCall(name, args, db) {
     ).bind(id, args.title, args.content, args.domain || "general", args.summary || null).run();
 
     if (args.domain) {
-      const existing = await db.prepare(
-        "SELECT id FROM tunnels WHERE LOWER(domain) = LOWER(?)"
-      ).bind(args.domain).first();
-      if (existing) {
-        await db.prepare(
-          "UPDATE tunnels SET last_active = CURRENT_TIMESTAMP WHERE LOWER(domain) = LOWER(?)"
-        ).bind(args.domain).run();
-      } else {
-        await db.prepare(
-          "INSERT INTO tunnels (id, domain) VALUES (?, ?)"
-        ).bind(crypto.randomUUID(), args.domain).run();
-      }
+      await touchTunnel(db, args.domain);
     }
 
     return { content: [{ type: "text", text: `Saved conversation '${args.title}' with ID ${id}` }] };
@@ -2085,33 +2091,9 @@ async function handleUpload(request, env, corsHeaders) {
   }
 
   const docId = crypto.randomUUID();
-  await env.DB.prepare(
-    "INSERT INTO docs (id, title, content, domain, source) VALUES (?, ?, ?, ?, ?)"
-  ).bind(docId, title, content, domain, source).run();
+  const count = await writeDocWithChunks(env.DB, { docId, title, content, domain, source });
 
-  const chunks = content.split(/\n\n+/);
-  let count = 0;
-  for (const chunk of chunks) {
-    if (chunk.trim().length > 10) {
-      await env.DB.prepare(
-        "INSERT INTO memories (id, content, domain, category) VALUES (?, ?, ?, ?)"
-      ).bind(crypto.randomUUID(), chunk.trim(), domain, "doc_chunk").run();
-      count++;
-    }
-  }
-
-  const existing = await env.DB.prepare(
-    "SELECT id FROM tunnels WHERE LOWER(domain) = LOWER(?)"
-  ).bind(domain).first();
-  if (existing) {
-    await env.DB.prepare(
-      "UPDATE tunnels SET last_active = CURRENT_TIMESTAMP WHERE LOWER(domain) = LOWER(?)"
-    ).bind(domain).run();
-  } else {
-    await env.DB.prepare(
-      "INSERT INTO tunnels (id, domain) VALUES (?, ?)"
-    ).bind(crypto.randomUUID(), domain).run();
-  }
+  await touchTunnel(env.DB, domain);
 
   return new Response(JSON.stringify({ success: true, doc_id: docId, chunks: count }), {
     headers: { ...corsHeaders, "Content-Type": "application/json" }
@@ -2130,38 +2112,55 @@ async function handleBulkUpload(request, env, corsHeaders) {
     const docId = crypto.randomUUID();
     const domain = file.domain || "general";
 
-    await env.DB.prepare(
-      "INSERT INTO docs (id, title, content, domain, source) VALUES (?, ?, ?, ?, ?)"
-    ).bind(docId, file.title || "Untitled", file.content, domain, file.source || "bulk_upload").run();
+    totalChunks += await writeDocWithChunks(env.DB, {
+      docId, title: file.title || "Untitled", content: file.content, domain, source: file.source || "bulk_upload",
+    });
     totalDocs++;
 
-    const chunks = file.content.split(/\n\n+/);
-    for (const chunk of chunks) {
-      if (chunk.trim().length > 10) {
-        await env.DB.prepare(
-          "INSERT INTO memories (id, content, domain, category) VALUES (?, ?, ?, ?)"
-        ).bind(crypto.randomUUID(), chunk.trim(), domain, "doc_chunk").run();
-        totalChunks++;
-      }
-    }
-
-    const existing = await env.DB.prepare(
-      "SELECT id FROM tunnels WHERE LOWER(domain) = LOWER(?)"
-    ).bind(domain).first();
-    if (existing) {
-      await env.DB.prepare(
-        "UPDATE tunnels SET last_active = CURRENT_TIMESTAMP WHERE LOWER(domain) = LOWER(?)"
-      ).bind(domain).run();
-    } else {
-      await env.DB.prepare(
-        "INSERT INTO tunnels (id, domain) VALUES (?, ?)"
-      ).bind(crypto.randomUUID(), domain).run();
-    }
+    await touchTunnel(env.DB, domain);
   }
 
   return new Response(JSON.stringify({ success: true, docs: totalDocs, chunks: totalChunks }), {
     headers: { ...corsHeaders, "Content-Type": "application/json" }
   });
+}
+
+// A document and its paragraphs go in as one batch, which D1 runs as one
+// transaction: a big file that hit the per-request query cap used to stop
+// halfway, and the retry then wrote every chunk it had already written again.
+async function writeDocWithChunks(db, { docId, title, content, domain, source }) {
+  const chunks = String(content).split(/\n\n+/).map((c) => c.trim()).filter((c) => c.length > 10);
+  await db.batch([
+    db.prepare("INSERT INTO docs (id, title, content, domain, source) VALUES (?, ?, ?, ?, ?)")
+      .bind(docId, title, content, domain, source),
+    ...chunks.map((chunk) => db.prepare("INSERT INTO memories (id, content, domain, category) VALUES (?, ?, ?, ?)")
+      .bind(crypto.randomUUID(), chunk, domain, "doc_chunk")),
+  ]);
+  return chunks.length;
+}
+
+// ============================================================================
+// Tunnels
+// ============================================================================
+
+// One statement each, so two saves to a new domain at the same moment can't
+// both decide it is missing and make two rows (four places used to check and
+// then insert, separately).
+function addTunnelStatement(db, domain) {
+  return db.prepare(
+    "INSERT INTO tunnels (id, domain) SELECT ?, ? WHERE NOT EXISTS (SELECT 1 FROM tunnels WHERE LOWER(domain) = LOWER(?))"
+  ).bind(crypto.randomUUID(), domain, domain);
+}
+
+async function addTunnelIfMissing(db, domain) {
+  await addTunnelStatement(db, domain).run();
+}
+
+async function touchTunnel(db, domain) {
+  await db.batch([
+    addTunnelStatement(db, domain),
+    db.prepare("UPDATE tunnels SET last_active = CURRENT_TIMESTAMP WHERE LOWER(domain) = LOWER(?)").bind(domain),
+  ]);
 }
 
 // ============================================================================

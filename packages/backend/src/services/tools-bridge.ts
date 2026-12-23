@@ -136,8 +136,8 @@ const inProcessTools: InProcessTool[] = [
     },
     handler: async (args) => {
       try {
-        const recent = getMessages({ threadId: args.threadId as string, limit: 200 });
-        const chrono = [...recent].reverse();
+        // getMessages already answers oldest first; a second reverse anchored 'latest' on the oldest.
+        const chrono = getMessages({ threadId: args.threadId as string, limit: 200 });
         let idx: number;
         if (args.anchorMessageId === 'latest') {
           idx = chrono.length - 1;
@@ -177,8 +177,7 @@ const inProcessTools: InProcessTool[] = [
     },
     handler: async (args) => {
       try {
-        const rows = getMessages({ threadId: args.threadId as string, limit: (args.limit as number) ?? 20 });
-        const chrono = [...rows].reverse();
+        const chrono = getMessages({ threadId: args.threadId as string, limit: (args.limit as number) ?? 20 });
         return {
           ok: true,
           result: JSON.stringify({

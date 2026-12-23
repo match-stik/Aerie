@@ -272,11 +272,25 @@ export function StudioGalleryView({
     if (!selectionMode || selectedIds.size === 0) setShowBulkFolderPicker(false);
   }, [selectionMode, selectedIds]);
 
+  // A refresh (after a move, a delete, a folder change) reloads from the top,
+  // which clamped back to page one or two; hold the page that was open and go
+  // back to it once enough has come in again.
+  const restorePageRef = useRef<number | null>(null);
+  useEffect(() => {
+    const want = restorePageRef.current;
+    if (want === null) return;
+    if (!loading && (imagesPage.pageCount >= want || !hasMore)) {
+      restorePageRef.current = null;
+      imagesPage.setPage(Math.min(want, imagesPage.pageCount));
+    }
+  }, [imagesPage.pageCount, hasMore, loading]); // eslint-disable-line react-hooks/exhaustive-deps
+
   const refresh = useCallback(async () => {
+    if (imagesPage.page > 1) restorePageRef.current = imagesPage.page;
     setNextCursor(null);
     await Promise.all([loadGroups(), loadPage(false)]);
     onGalleryChanged();
-  }, [loadGroups, loadPage, onGalleryChanged]);
+  }, [loadGroups, loadPage, onGalleryChanged, imagesPage.page]);
 
   const toggleSelected = (id: string) => {
     setSelectedIds((current) => {

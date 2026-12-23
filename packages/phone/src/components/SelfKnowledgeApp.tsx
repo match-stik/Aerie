@@ -82,6 +82,9 @@ export function SelfKnowledgeApp({ onClose, themeConfig, themeMode, embedded }: 
 
   useEffect(() => {
     load();
+    const onUpdate = () => { void load(); };
+    window.addEventListener('aerie:self-knowledge-update', onUpdate);
+    return () => window.removeEventListener('aerie:self-knowledge-update', onUpdate);
   }, []);
 
   async function review(entry: SelfKnowledgeEntry, status: 'accepted' | 'dismissed') {

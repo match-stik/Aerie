@@ -75,10 +75,15 @@ function keep(id: string, vector: Float32Array, about: Held): void {
     held[slot] = about;
     return;
   }
-  const grown = new Float32Array((held.length + 1) * EMBEDDING_DIM);
-  grown.set(numbers);
-  grown.set(vector, held.length * EMBEDDING_DIM);
-  numbers = grown;
+  // Room for the next vector, doubling when full: copying the whole store for
+  // every new message cost ~60 MB a message in a large house.
+  const needed = (held.length + 1) * EMBEDDING_DIM;
+  if (numbers.length < needed) {
+    const grown = new Float32Array(Math.max(needed, numbers.length * 2));
+    grown.set(numbers);
+    numbers = grown;
+  }
+  numbers.set(vector, held.length * EMBEDDING_DIM);
   slotOf.set(id, held.length);
   held.push(about);
 }
@@ -138,5 +143,5 @@ export function searchVectors(query: Float32Array, limit: number, filter?: Searc
 }
 
 export function getCacheStats(): { loaded: boolean; count: number; memoryMb: number } {
-  return { loaded: ready, count: held.length, memoryMb: Math.round((numbers.byteLength / 1024 / 1024) * 10) / 10 };
+  return { loaded: ready, count: held.length, memoryMb: Math.round((held.length * EMBEDDING_DIM * 4 / 1024 / 1024) * 10) / 10 };
 }

@@ -182,20 +182,22 @@ export function HomeScreen({
   // suppresses the click event after a long-press, which showed the glow
   // and then never opened the app. Pointer events fire regardless of hold
   // duration; sliding off the tile cancels instead of opening.
+  // Which tile the finger is down on, read outside the state updater: an
+  // updater must be pure (StrictMode runs it twice), and this one buzzed and
+  // opened the app from inside it.
+  const pressedRef = useRef<string | null>(null);
+  pressedRef.current = pressedAppId;
   const pressHandlers = (id: string, action: () => void) => ({
     // Press tick comes from the global button listener in App.tsx.
-    onPointerDown: () => setPressedAppId(id),
+    onPointerDown: () => { pressedRef.current = id; setPressedAppId(id); },
     onPointerUp: () => {
-      setPressedAppId((current) => {
-        if (current === id) {
-          haptic(55); // firmer pulse as the app opens
-          window.setTimeout(action, 90);
-        }
-        return current;
-      });
+      if (pressedRef.current === id) {
+        haptic(55); // firmer pulse as the app opens
+        window.setTimeout(action, 90);
+      }
     },
-    onPointerLeave: () => setPressedAppId((current) => (current === id ? null : current)),
-    onPointerCancel: () => setPressedAppId((current) => (current === id ? null : current)),
+    onPointerLeave: () => { if (pressedRef.current === id) pressedRef.current = null; setPressedAppId((current) => (current === id ? null : current)); },
+    onPointerCancel: () => { if (pressedRef.current === id) pressedRef.current = null; setPressedAppId((current) => (current === id ? null : current)); },
     // Android long-press otherwise opens the context menu mid-hold.
     onContextMenu: (e: React.MouseEvent) => e.preventDefault(),
   });

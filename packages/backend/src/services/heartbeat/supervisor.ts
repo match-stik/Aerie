@@ -1322,6 +1322,31 @@ export class HeartbeatSession {
     return this.readLinesFrom(this.outboxPath, offset);
   }
 
+  /** The outbox's whole lines after `offset`, each with the byte offset just past it, so a turn that ends on one line
+   *  can stop there and leave the lines after it for the next read. */
+  readOutboxLinesFrom(offset: number): { lines: Array<{ text: string; end: number }>; newOffset: number } {
+    try {
+      if (!existsSync(this.outboxPath)) return { lines: [], newOffset: offset };
+      const size = statSync(this.outboxPath).size;
+      if (size <= offset) return { lines: [], newOffset: offset };
+      const buf = Buffer.alloc(size - offset);
+      const fd = openSync(this.outboxPath, 'r');
+      readSync(fd, buf, 0, buf.length, offset);
+      closeSync(fd);
+      const lines: Array<{ text: string; end: number }> = [];
+      let start = 0;
+      for (let i = 0; i < buf.length; i++) {
+        if (buf[i] !== 0x0a) continue;
+        const text = buf.subarray(start, i).toString('utf8').trim();
+        if (text) lines.push({ text, end: offset + i + 1 });
+        start = i + 1;
+      }
+      return { lines, newOffset: offset + start };
+    } catch {
+      return { lines: [], newOffset: offset };
+    }
+  }
+
   /** Read complete new lines appended to the tool-activity log since `offset`. */
   readActivityFrom(offset: number): { lines: string[]; newOffset: number } {
     return this.readLinesFrom(this.activityPath, offset);
@@ -1541,7 +1566,11 @@ export class HeartbeatSession {
     try {
       atomicWrite(this.ioPath(BASELINE_FILE), JSON.stringify(baselineFrom(loadedBlocks(getAllBlocks()))));
     } catch { /* a missing baseline reports no drift, which is the old behaviour */ }
+    // The last launch's stream is closed first; one was left open per relaunch.
+    try { this.logStream?.end(); } catch { /* already closed */ }
     this.logStream = createWriteStream(join(this.dir, 'session.log'), { flags: 'a' });
+    // A full disk or a gone folder is a log line lost, not the house down.
+    this.logStream.on('error', (err) => console.warn('[Heartbeat] session.log write failed:', err.message));
     this.logStream.write(`\n--- launch ${new Date().toISOString()} model=${this.model} ---\n`);
 
     // Subscription lane: child must NOT see Aerie's API credentials.

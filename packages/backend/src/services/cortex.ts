@@ -104,9 +104,11 @@ export async function probeCortex(timeoutMs = 4000): Promise<CortexProbe> {
   }
 }
 
-async function callTool(name: string, args: Record<string, unknown> = {}): Promise<string> {
+async function callTool(name: string, args: Record<string, unknown> = {}, timeoutMs = 30_000): Promise<string> {
   const cortexUrl = getCortexUrl();
+  // Every call has an end: with none, a hung worker held a fresh turn for minutes before the message went in.
   const response = await fetch(`${cortexUrl}/mcp`, {
+    signal: AbortSignal.timeout(timeoutMs),
     method: 'POST',
     headers: { 'Content-Type': 'application/json', ...cortexAuthHeaders() },
     body: JSON.stringify({
@@ -140,6 +142,7 @@ async function callTool(name: string, args: Record<string, unknown> = {}): Promi
 async function callRest(path: string, init: RequestInit = {}): Promise<string> {
   const cortexUrl = getCortexUrl();
   const response = await fetch(`${cortexUrl}${path}`, {
+    signal: AbortSignal.timeout(30_000),
     ...init,
     headers: { 'Content-Type': 'application/json', ...cortexAuthHeaders(), ...(init.headers || {}) },
   });
@@ -358,8 +361,8 @@ export async function listDomainMemories(domain: string, limit = 500, offset = 0
   return JSON.parse(raw) as ListMemoriesResponse;
 }
 
-export async function listAllMemories(limit = 500, offset = 0): Promise<ListMemoriesResponse> {
-  const raw = await callTool('list_all_memories', { limit, offset, full: true });
+export async function listAllMemories(limit = 500, offset = 0, timeoutMs = 30_000): Promise<ListMemoriesResponse> {
+  const raw = await callTool('list_all_memories', { limit, offset, full: true }, timeoutMs);
   return JSON.parse(raw) as ListMemoriesResponse;
 }
 
@@ -368,7 +371,7 @@ export async function listAllMemories(limit = 500, offset = 0): Promise<ListMemo
 export async function ping(): Promise<boolean> {
   try {
     const cortexUrl = getCortexUrl();
-    const response = await fetch(cortexUrl);
+    const response = await fetch(cortexUrl, { signal: AbortSignal.timeout(5_000) });
     return response.ok;
   } catch {
     return false;

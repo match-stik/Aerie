@@ -44,6 +44,9 @@ export function looksLikeImageFile(path: string): boolean {
   }
 }
 
+/** Pictures already handed to a job, so two jobs running together never both take the newest one. */
+const claimedCodexImages = new Set<string>();
+
 async function findNewestCodexImage(since: number): Promise<string | null> {
   const root = join(codexHome(), 'generated_images');
   if (!existsSync(root)) return null;
@@ -64,11 +67,15 @@ async function findNewestCodexImage(since: number): Promise<string | null> {
       const p = join(dir, f);
       try {
         const st = await fs.stat(p);
-        if (st.mtimeMs >= since - 1000 && (!best || st.mtimeMs > best.t)) {
+        if (!claimedCodexImages.has(p) && st.mtimeMs >= since - 1000 && (!best || st.mtimeMs > best.t)) {
           best = { path: p, t: st.mtimeMs };
         }
       } catch { /* skip */ }
     }
+  }
+  if (best) {
+    claimedCodexImages.add(best.path);
+    if (claimedCodexImages.size > 500) claimedCodexImages.delete(claimedCodexImages.values().next().value as string);
   }
   return best?.path ?? null;
 }

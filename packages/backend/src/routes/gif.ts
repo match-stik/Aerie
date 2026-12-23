@@ -1210,6 +1210,7 @@ router.post('/gif/create', async (req, res) => {
     await new Promise<void>((resolve, reject) => {
       const proc = spawn('gifsicle', gifsicleArgs);
       let stderr = '';
+      proc.on('error', reject); // a missing gifsicle is an answer, not a crash
       proc.stderr.on('data', (d) => stderr += d.toString());
       proc.on('close', (code) => {
         if (code === 0) resolve();
@@ -1230,7 +1231,7 @@ router.post('/gif/create', async (req, res) => {
       let info = '';
       infoProc.stdout.on('data', d => info += d.toString());
       infoProc.stderr.on('data', d => info += d.toString());
-      await new Promise<void>((resolve) => infoProc.on('close', resolve));
+      await new Promise<void>((resolve) => { infoProc.on('close', resolve); infoProc.on('error', () => resolve()); });
 
       const delayMatch = info.match(/delay (\d+\.?\d*)s/);
       const currentDelay = delayMatch ? parseFloat(delayMatch[1]) : 0.1;
@@ -1305,6 +1306,7 @@ function runGifsicle(args: string[]): Promise<string> {
     const proc = spawn('gifsicle', args);
     let out = '';
     let err = '';
+    proc.on('error', reject);
     proc.stdout.on('data', d => out += d.toString());
     proc.stderr.on('data', d => err += d.toString());
     proc.on('close', (code) => {

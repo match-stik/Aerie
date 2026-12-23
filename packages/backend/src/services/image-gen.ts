@@ -17,6 +17,7 @@
  * Ported from Sidney's thornvale-resonant with love.
  */
 
+import { atomicWrite } from './heartbeat/atomic-write.js';
 import { existsSync, readFileSync, writeFileSync } from 'fs';
 import crypto from 'crypto';
 import { getDb } from './db/state.js';
@@ -169,7 +170,7 @@ let generationQueue: Promise<void> = Promise.resolve();
 
 function persistJobs(): void {
   try {
-    writeFileSync(JOBS_FILE, JSON.stringify([...jobs.values()], null, 2));
+    atomicWrite(JOBS_FILE, JSON.stringify([...jobs.values()], null, 2));
   } catch (error) {
     console.warn('[image-gen] could not persist job status:', error);
   }

@@ -997,7 +997,7 @@ export class InteractiveCliRuntime implements AgentRuntime {
           const recent: CortexMemory[] = [];
           let total = 0;
           for (let offset = 0; recent.length < ORIENTATION_RECENT && offset < ORIENTATION_MAX_SCAN; offset += ORIENTATION_PAGE) {
-            const res = await cortex.listAllMemories(ORIENTATION_PAGE, offset);
+            const res = await cortex.listAllMemories(ORIENTATION_PAGE, offset, 4_000);
             const page = res.results;
             total = res.total || total;
             if (!Array.isArray(page) || page.length === 0) break;
@@ -1015,7 +1015,7 @@ export class InteractiveCliRuntime implements AgentRuntime {
             const span = total - ORIENTATION_PAGE;
             const offset = ORIENTATION_MAX_SCAN + Math.floor(Math.random() * Math.max(1, span - ORIENTATION_MAX_SCAN));
             try {
-              const { results: page } = await cortex.listAllMemories(ORIENTATION_PAGE, offset);
+              const { results: page } = await cortex.listAllMemories(ORIENTATION_PAGE, offset, 4_000);
               if (Array.isArray(page)) older.push(...page.filter(m => !isArchiveRecord(m)));
             } catch {
               // A missing deep page just means recent-only this time
@@ -1649,8 +1649,11 @@ export class InteractiveCliRuntime implements AgentRuntime {
         }
       }
 
-      const { lines, newOffset } = session.readOutboxFrom(offset);
-      offset = newOffset;
+      const read = session.readOutboxLinesFrom
+        ? session.readOutboxLinesFrom(offset)
+        : (() => { const r = session.readOutboxFrom(offset); return { lines: r.lines.map((text) => ({ text, end: r.newOffset })), newOffset: r.newOffset }; })();
+      const lines = read.lines;
+      offset = read.newOffset;
       let fallback: { content: string; thinking: string | null; more: boolean; payload: any | null } | null = null;
       let currentTurnPassedSilently = false;
 
@@ -1658,8 +1661,8 @@ export class InteractiveCliRuntime implements AgentRuntime {
       // its newline — that used to throw and take BOTH replies with it — and reports
       // anything genuinely unreadable instead of swallowing it. A dropped reply and a
       // slow one look identical from their person's side, so silence here is the expensive kind.
-      const parsedLines: { parsed: any; line: string }[] = [];
-      for (const line of lines) {
+      const parsedLines: { parsed: any; line: string; end: number }[] = [];
+      for (const { text: line, end: lineEnd } of lines) {
         const objs = parseOutboxLine(line, (fragment, error) => {
           console.error(`[InteractiveCli] UNREADABLE OUTBOX LINE (a reply may be lost): ${error} :: ${fragment.slice(0, 160)}`);
         });
@@ -1669,10 +1672,10 @@ export class InteractiveCliRuntime implements AgentRuntime {
           if (chunks === 0) fallback = { content: line, thinking: null, more: false, payload: null };
           continue;
         }
-        for (const parsed of objs) parsedLines.push({ parsed, line });
+        for (const parsed of objs) parsedLines.push({ parsed, line, end: lineEnd });
       }
 
-      for (const { parsed } of parsedLines) {
+      for (const { parsed, end: lineEnd } of parsedLines) {
         const words = typeof parsed.content === 'string' ? parsed.content : null;
         if (!words && !outboxCarriesAttachment(parsed)) continue;
         const content = words ?? '';
@@ -1707,7 +1710,9 @@ export class InteractiveCliRuntime implements AgentRuntime {
             deadline = Date.now() + REPLY_TIMEOUT_MS; // every chunk re-arms the window
             continue;
           }
-          state.consumedOffset = offset;
+          // Stop just past this final line: anything after it in the same read
+          // is left for the next turn's sweep, not stepped over unseen.
+          state.consumedOffset = lineEnd;
           state.silentTimeouts = 0;
           session.clearBusy();
           yield* this.emitContextUsage(turnStartedAt);

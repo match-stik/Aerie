@@ -225,24 +225,11 @@ export function parseMessageContent(
         mediaUrl = textContent;
         textContent = '';
       } else {
-        try {
-          const url = new URL(textContent);
-          const pathname = url.pathname.toLowerCase();
-          const isTrustedDomain = (hostname: string, domain: string) => {
-            return hostname === domain || hostname.endsWith('.' + domain);
-          };
-          if (
-            pathname.match(/\.(jpeg|jpg|gif|png|webp)$/) || 
-            (isTrustedDomain(url.hostname, 'giphy.com') && pathname.includes('/media/')) ||
-            isTrustedDomain(url.hostname, 'media.tenor.com') ||
-            isTrustedDomain(url.hostname, 'firebasestorage.googleapis.com')
-          ) {
-            isImage = true; // Treat as image to render it standalone
-            mediaUrl = textContent;
-            textContent = '';
-          }
-        } catch (e) {
-          // Not a valid standalone URL
+        // A bare picture link stands alone as the picture (isMediaUrl below).
+        if (!textContent.startsWith('data:') && isMediaUrl(textContent)) {
+          isImage = true;
+          mediaUrl = textContent;
+          textContent = '';
         }
       }
     }

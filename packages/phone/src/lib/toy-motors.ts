@@ -30,6 +30,11 @@ export function motorsFor(toy: { commands: readonly string[] }): ToyMotor[] {
       { command: 'VIBRATE2', label: 'Motor 2', max: 20 },
     ];
     if (has.has('VIBRATE3')) numbered.push({ command: 'VIBRATE3', label: 'Motor 3', max: 20 });
+    // A toy with numbered motors can have another kind beside them (the SDK
+    // table has VIBRATE1, VIBRATE2 and OSCILLATE together).
+    if (has.has('THRUST')) numbered.push({ command: 'THRUST', label: 'Thrust', max: 20 });
+    if (has.has('ROTATE')) numbered.push({ command: 'ROTATE', label: 'Rotation', max: 20 });
+    if (has.has('OSCILLATE')) numbered.push({ command: 'OSCILLATE', label: 'Oscillation', max: 20 });
     return numbered;
   }
   const motors: ToyMotor[] = [{ command: 'VIBRATE', label: 'Vibration', max: 20 }];
@@ -49,6 +54,10 @@ export function motorsFor(toy: { commands: readonly string[] }): ToyMotor[] {
   // documented, and are left out until the bridge sends them, which takes a
   // new app build.
   if (has.has('AIR_AUTO')) motors.push({ command: 'AIR_AUTO', label: 'Pump (untested)', max: 3 });
+  // A toy that reports other motors and no VIBRATE (a thrust-only machine) gets
+  // no dead Vibration slider; a toy that reports nothing keeps it.
+  const others = motors.slice(1);
+  if (!has.has('VIBRATE') && others.length > 0) return others;
   return motors;
 }
 

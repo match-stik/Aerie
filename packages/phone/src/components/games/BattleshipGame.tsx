@@ -1,5 +1,6 @@
 // Copyright 2026 Aerie Systems. Licensed under the Apache License 2.0. Porting code from here? Keep this line, and credit Aerie in your NOTICE file for this and anything ported before.
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { everyWhileShown } from '../../lib/every-while-shown';
 import { motion } from 'motion/react';
 import {
   Anchor,
@@ -453,7 +454,8 @@ export function BattleshipGame({
         setFleetSpecs(payload.fleet);
         setSetupFleet((current) => current.length ? current : shuffleFleet(payload.fleet!));
       }
-      setError('');
+      // A quiet background look must not wipe an error their own move just showed.
+      if (!quiet) setError('');
     } catch (err) {
       if (!quiet) setError(err instanceof Error ? err.message : 'Could not open the Fleet Room');
     } finally {
@@ -465,14 +467,13 @@ export function BattleshipGame({
     void loadGame();
   }, [loadGame]);
 
+  // Looks only while it's the companions' move (their person's own move answers for itself, and the
+  // house's broadcast still lands below), and rests while the page is hidden.
   useEffect(() => {
     if (!game || (game.status !== 'playing' && !game.companionPending)) return;
-    const timer = window.setInterval(
-      () => void loadGame(true),
-      game.companionPending ? 1200 : 4000,
-    );
-    return () => window.clearInterval(timer);
-  }, [game?.id, game?.status, game?.companionPending, loadGame]);
+    if (!game.companionPending && game.turn === 'owner') return;
+    return everyWhileShown(() => void loadGame(true), game.companionPending ? 1200 : 4000);
+  }, [game?.id, game?.status, game?.companionPending, game?.turn, loadGame]);
 
   useEffect(() => {
     const handleUpdate = (event: Event) => {

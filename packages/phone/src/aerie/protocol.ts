@@ -12,7 +12,7 @@ export type PresenceStatus = 'active' | 'dormant' | 'waking' | 'offline';
 export interface Thread {
   id: string;
   name: string;
-  type: 'daily' | 'named';
+  type: 'daily' | 'named' | 'treehouse';
   created_at: string;
   archived_at: string | null;
   current_session_id: string | null;
@@ -26,7 +26,7 @@ export interface Thread {
 export interface ThreadSummary {
   id: string;
   name: string;
-  type: 'daily' | 'named';
+  type: 'daily' | 'named' | 'treehouse';
   unread_count: number;
   last_activity_at: string | null;
   last_message_preview: string | null;
@@ -208,6 +208,8 @@ export type ServerMessage =
   | { type: 'story_update'; bookId: string | null }
   /** A companion wrote or edited a journal entry: an open Journal re-reads itself. */
   | { type: 'journal_entry'; entry: Record<string, unknown> }
+  | { type: 'self_knowledge'; entry: Record<string, unknown> }
+  | { type: 'pet_update'; pet: Record<string, unknown>; event: Record<string, unknown> }
   /** The word beside the dot under the faces while a bell that has one is running; null is Home. `companions` names whose cards show it, or is empty for every companion's. */
   | { type: 'status_word'; word: string | null; companions: string[] }
   | { type: 'toy_command'; command: ToyRemoteCommand }

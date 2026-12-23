@@ -15,6 +15,15 @@ import { askConfirm } from '../lib/ask-confirm';
 import { surface } from '../ui/surface';
 import { RoomNote } from '../ui/RoomNote';
 
+// A wall write the house refused must not look like it took.
+async function wallWrite(url: string, init: RequestInit): Promise<void> {
+  const res = await fetch(url, { credentials: 'include', ...init });
+  if (!res.ok) {
+    const body = await res.json().catch(() => null);
+    throw new Error(body?.error || `The house said ${res.status}`);
+  }
+}
+
 interface MemoryBlocksAppProps {
   onClose: () => void;
   themeConfig: ThemeConfig;
@@ -76,6 +85,8 @@ export function MemoryBlocksApp({ onClose, themeConfig, themeMode, embedded }: M
   // Renaming a wall: the name being typed, or null.
   const [renameTo, setRenameTo] = useState<string | null>(null);
   const [renameError, setRenameError] = useState<string | null>(null);
+  // Why the last write to a wall didn't take, shown until the next one does.
+  const [wallError, setWallError] = useState<string | null>(null);
   const [editContent, setEditContent] = useState('');
 
   // Create state
@@ -165,10 +176,10 @@ export function MemoryBlocksApp({ onClose, themeConfig, themeMode, embedded }: M
 
   const handleCreate = async () => {
     if (!newLabel.trim()) return;
+    setWallError(null);
     try {
-      await fetch('/api/memory/blocks', {
+      await wallWrite('/api/memory/blocks', {
         method: 'POST',
-        credentials: 'include',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ scope: newScope, label: newLabel, content: newContent, description: newDescription }),
       });
@@ -179,14 +190,15 @@ export function MemoryBlocksApp({ onClose, themeConfig, themeMode, embedded }: M
       setTab('blocks');
     } catch (err) {
       console.error('[MemoryBlocks] Create failed:', err);
+      setWallError(`That wall wasn't made: ${(err as Error).message}`);
     }
   };
 
   const handleUpdate = async (block: MemoryBlock) => {
+    setWallError(null);
     try {
-      await fetch(blockUrl(block.scope, block.label), {
+      await wallWrite(blockUrl(block.scope, block.label), {
         method: 'PUT',
-        credentials: 'include',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ content: editContent }),
       });
@@ -194,6 +206,7 @@ export function MemoryBlocksApp({ onClose, themeConfig, themeMode, embedded }: M
       await fetchBlocks();
     } catch (err) {
       console.error('[MemoryBlocks] Update failed:', err);
+      setWallError(`That didn't save; your edit is still open: ${(err as Error).message}`);
     }
   };
 
@@ -220,15 +233,14 @@ export function MemoryBlocksApp({ onClose, themeConfig, themeMode, embedded }: M
 
   const handleDelete = async (block: MemoryBlock) => {
     if (!(await askConfirm(`Delete block "${block.scope}/${block.label}"?`))) return;
+    setWallError(null);
     try {
-      await fetch(blockUrl(block.scope, block.label), {
-        method: 'DELETE',
-        credentials: 'include',
-      });
+      await wallWrite(blockUrl(block.scope, block.label), { method: 'DELETE' });
       setBlocks((prev) => prev.filter((b) => blockKey(b) !== blockKey(block)));
       if (selectedBlock && blockKey(selectedBlock) === blockKey(block)) setSelectedBlock(null);
     } catch (err) {
       console.error('[MemoryBlocks] Delete failed:', err);
+      setWallError(`That wall wasn't deleted: ${(err as Error).message}`);
     }
   };
 
@@ -313,13 +325,17 @@ export function MemoryBlocksApp({ onClose, themeConfig, themeMode, embedded }: M
   ];
 
   const setLoad = async (block: MemoryBlock, mode: WallLoad) => {
+    setWallError(null);
+    const before = loadModes[blockKey(block)];
     setLoadModes((m) => ({ ...m, [blockKey(block)]: mode }));
     try {
-      await fetch(`/api/memory/load/${encodeURIComponent(block.scope)}/${encodeURIComponent(block.label)}`, {
-        method: 'PUT', credentials: 'include', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ mode }),
+      await wallWrite(`/api/memory/load/${encodeURIComponent(block.scope)}/${encodeURIComponent(block.label)}`, {
+        method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ mode }),
       });
     } catch (err) {
       console.error('[MemoryBlocks] Failed to set load:', err);
+      setLoadModes((m) => ({ ...m, [blockKey(block)]: before }));
+      setWallError(`That didn't change: ${(err as Error).message}`);
     }
   };
 
@@ -364,11 +380,13 @@ export function MemoryBlocksApp({ onClose, themeConfig, themeMode, embedded }: M
     <AppShell embedded={embedded} title="Memory Blocks" icon={Layers} onClose={handleBack} themeConfig={themeConfig} themeMode={themeMode}>
       {/* Tab bar */}
       <div className={cn("overflow-hidden rounded-[var(--shape-control)] border backdrop-blur-md mb-4 flex items-center pr-3", colors.panelBg, colors.panelBorder)}>
-        <RoomTabs bare tabs={TABS} value={tab} onChange={(t) => { setTab(t); setOpResult(null); }} colors={colors} rowClassName="flex-1 justify-center" />
+        <RoomTabs bare tabs={TABS} value={tab} onChange={(t) => { setTab(t); setOpResult(null); setWallError(null); }} colors={colors} rowClassName="flex-1 justify-center" />
         <button onClick={() => { fetchBlocks(); fetchArchivistStatus(); }} className="p-1.5 rounded hover:bg-white/10" title="Refresh">
           <RefreshCw size={14} />
         </button>
       </div>
+
+      {wallError && <RoomNote colors={colors} className="mb-4 py-3">{wallError}</RoomNote>}
 
       {archivistStatus && (
         <div

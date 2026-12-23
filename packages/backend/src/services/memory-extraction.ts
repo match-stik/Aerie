@@ -522,7 +522,26 @@ Output the JSON array of memory edit operations now.`;
   return applied;
 }
 
+let extractionRunning = false;
+
+/** One Archivist run at a time: two at once could read the same cursor and file the same memories twice. */
 export async function runMemoryExtraction(
+  agent?: AgentService,
+  onlyThreadId?: string
+): Promise<{ processed: number; applied: number; failed: number }> {
+  if (extractionRunning) {
+    mlog('Skipped — a run is already going');
+    return { processed: 0, applied: 0, failed: 0 };
+  }
+  extractionRunning = true;
+  try {
+    return await runMemoryExtractionOnce(agent, onlyThreadId);
+  } finally {
+    extractionRunning = false;
+  }
+}
+
+async function runMemoryExtractionOnce(
   agent?: AgentService,
   onlyThreadId?: string
 ): Promise<{ processed: number; applied: number; failed: number }> {

@@ -880,6 +880,11 @@ export class VoiceService {
     // own request and cannot inherit direction from the one before it.
     const pieces = splitSegmentsForRender(segments).filter((seg) => seg.text);
     const renderable = opts.tagsFor ? tagRenderPieces(pieces, opts.tagsFor) : pieces;
+    // Pieces need ffmpeg to be joined; without it, say so before paying for
+    // them, so the caller's single render is the only one billed.
+    if (renderable.length > 1 && !VoiceService.ffmpegAvailable()) {
+      throw new Error('ffmpeg is not available to join the pieces');
+    }
     const mp3Buffers = new Array<Buffer>(renderable.length);
 
     // Match the house-wide gate rather than guessing under it. Every request

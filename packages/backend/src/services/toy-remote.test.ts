@@ -123,6 +123,7 @@ test('a late answer that started something is stopped at once', () => {
   if (message.type === 'toy_command') {
     assert.equal(message.command.action, 'stop');
     assert.equal(message.command.companion, 'willow');
+    assert.equal(message.command.ends, 'c10', 'the stop names the late play, so a newer one keeps going');
   }
 });
 

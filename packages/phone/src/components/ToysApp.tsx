@@ -278,6 +278,8 @@ export function ToysApp({ onClose, themeConfig, themeMode }: ToysAppProps) {
       alive = false;
       for (const h of handles) void h.then((handle) => handle.remove());
       for (const t of Object.values(pending.current)) clearTimeout(t);
+      // Leaving the page mid-search ends the search.
+      void LovenseToys.stopSearch().catch(() => {});
     };
   }, [bridge, mergeToys, refreshToys, zeroAll]);
 

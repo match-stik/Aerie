@@ -260,8 +260,21 @@ export function deleteThread(threadId: string): string[] {
     } catch { /* skip unparseable */ }
   }
 
+  // Read-aloud audio of its messages goes with the thread too.
+  try {
+    const tts = db.prepare('SELECT file_id FROM message_tts WHERE message_id IN (SELECT id FROM messages WHERE thread_id = ?)').all(threadId) as Array<{ file_id: string | null }>;
+    for (const row of tts) if (row.file_id) fileIds.push(row.file_id);
+  } catch { /* no read-aloud table in an older house */ }
+
   // Cascading delete in a transaction
   const deleteAll = db.transaction(() => {
+    for (const sql of [
+      'DELETE FROM message_tts WHERE message_id IN (SELECT id FROM messages WHERE thread_id = ?)',
+      'DELETE FROM thread_companions WHERE thread_id = ?',
+      'DELETE FROM companion_sessions WHERE thread_id = ?',
+    ]) {
+      try { db.prepare(sql).run(threadId); } catch { /* table absent in an older house */ }
+    }
     db.prepare('DELETE FROM triggers WHERE thread_id = ?').run(threadId);
     db.prepare('DELETE FROM timers WHERE thread_id = ?').run(threadId);
     db.prepare('DELETE FROM canvases WHERE thread_id = ?').run(threadId);

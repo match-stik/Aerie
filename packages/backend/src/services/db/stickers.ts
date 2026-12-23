@@ -104,6 +104,8 @@ export function updateStickerPack(id: string, updates: {
 }
 
 export function deleteStickerPack(id: string): boolean {
+  // Its stickers go with it: foreign keys are off here, so the cascade never ran.
+  getDb().prepare('DELETE FROM stickers WHERE pack_id = ?').run(id);
   return changed('DELETE FROM sticker_packs WHERE id = ?', id);
 }
 

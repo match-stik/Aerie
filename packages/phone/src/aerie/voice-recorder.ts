@@ -286,6 +286,10 @@ function beginVoiceActivityDetection(
       return;
     }
 
+    // The audio-thread driver also calls tick, so cancel the frame already
+    // waiting before asking for another; otherwise every driver call started
+    // one more frame loop beside the last.
+    if (analyserFrame !== null) cancelAnimationFrame(analyserFrame);
     analyserFrame = requestAnimationFrame(tick);
   };
 

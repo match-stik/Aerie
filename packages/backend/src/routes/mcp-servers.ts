@@ -104,7 +104,10 @@ router.post('/mcp-servers/test', authMiddleware, async (req, res) => {
     const tools = await discoverMcpTools(url, apiKey || null);
     res.json({ ok: true, toolCount: tools.length });
   } catch (err) {
-    res.status(502).json({
+    // 424, not 502: the house is fine, the server it tried is what failed, and a
+    // 502 is swapped for the tunnel's own HTML error page on the way to the phone,
+    // so the reason never arrived (Unexpected token '<').
+    res.status(424).json({
       ok: false,
       error: err instanceof Error ? err.message : String(err),
     });
@@ -122,7 +125,10 @@ router.post('/mcp-servers/:id/discover', authMiddleware, async (req, res) => {
     const toolCount = await discoverManagedServer(id);
     res.json({ ok: true, toolCount });
   } catch (err) {
-    res.status(502).json({
+    // 424, not 502: the house is fine, the server it tried is what failed, and a
+    // 502 is swapped for the tunnel's own HTML error page on the way to the phone,
+    // so the reason never arrived (Unexpected token '<').
+    res.status(424).json({
       ok: false,
       error: err instanceof Error ? err.message : String(err),
     });

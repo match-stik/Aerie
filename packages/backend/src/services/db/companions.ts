@@ -75,6 +75,9 @@ export function createCompanion(params: {
   const now = new Date().toISOString();
   const db = getDb();
 
+  // The demotion and the insert are one write, so a failed insert (a slug
+  // already taken) cannot leave the house with nobody primary.
+  db.transaction(() => {
   // If marking as primary, demote all others first
   if (params.isPrimary) {
     db.prepare('UPDATE companions SET is_primary = 0').run();
@@ -107,6 +110,7 @@ export function createCompanion(params: {
     now,
     now,
   );
+  })();
 
   return getCompanion(id)!;
 }
@@ -156,6 +160,8 @@ export function updateCompanion(id: string, updates: Partial<{
   const existing = getCompanion(id);
   if (!existing) return false;
 
+  // One write with its demotion, like createCompanion.
+  db.transaction(() => {
   if (updates.isPrimary) {
     db.prepare('UPDATE companions SET is_primary = 0').run();
   }
@@ -204,6 +210,7 @@ export function updateCompanion(id: string, updates: Partial<{
     new Date().toISOString(),
     id,
   );
+  })();
 
   return true;
 }
@@ -214,6 +221,10 @@ export function deleteCompanion(id: string): boolean {
   if (!companion) return false;
   if (companion.is_primary) {
     throw new Error('Cannot delete the primary companion');
+  }
+  // Foreign keys are off in this house, so the rows that point at a companion go by hand.
+  for (const table of ['thread_companions', 'companion_sessions']) {
+    try { db.prepare(`DELETE FROM ${table} WHERE companion_id = ?`).run(id); } catch { /* table absent in an older house */ }
   }
   db.prepare('DELETE FROM companions WHERE id = ?').run(id);
   return true;

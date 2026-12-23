@@ -13,6 +13,21 @@ const __dirname = dirname(__filename);
 
 let db: Database.Database | null = null;
 
+// An ALTER that adds a column the table already has is the normal case on
+// every boot after the first, and is all the old empty catches were for. Any
+// other failure (the database locked by a tools script past the wait, a typo,
+// a missing table) used to vanish the same way and leave the column missing
+// for the whole boot; it is logged now, loudly, and the boot goes on.
+function addColumn(database: Database.Database, sql: string): void {
+  try {
+    database.exec(sql);
+  } catch (err) {
+    const message = err instanceof Error ? err.message : String(err);
+    if (/duplicate column name/i.test(message)) return;
+    console.error(`[db] ${sql} failed: ${message}`);
+  }
+}
+
 export function initDb(dbPath: string): Database.Database {
   db = new Database(dbPath);
 
@@ -579,9 +594,9 @@ export function initDb(dbPath: string): Database.Database {
   // Heat/confidence lifecycle graft (NESTknow-inspired, dream-vividness mechanic):
   // accepted identity warms on use and cools on neglect; contradiction bleeds
   // confidence until a truth retires. Added to existing tables via ALTER.
-  try { db.exec(`ALTER TABLE self_knowledge ADD COLUMN heat REAL NOT NULL DEFAULT 1.0`); } catch { /* exists */ }
-  try { db.exec(`ALTER TABLE self_knowledge ADD COLUMN confidence REAL NOT NULL DEFAULT 1.0`); } catch { /* exists */ }
-  try { db.exec(`ALTER TABLE self_knowledge ADD COLUMN last_surfaced_at TEXT`); } catch { /* exists */ }
+  addColumn(db, `ALTER TABLE self_knowledge ADD COLUMN heat REAL NOT NULL DEFAULT 1.0`);
+  addColumn(db, `ALTER TABLE self_knowledge ADD COLUMN confidence REAL NOT NULL DEFAULT 1.0`);
+  addColumn(db, `ALTER TABLE self_knowledge ADD COLUMN last_surfaced_at TEXT`);
 
   // Familiar — household virtual pet (single row) and its visit ledger
   db.exec(`
@@ -716,13 +731,13 @@ export function initDb(dbPath: string): Database.Database {
   `);
   // Heal installs whose companions table predates these columns — the
   // CRUD layer references all four, so their absence breaks add/edit.
-  try { db.exec('ALTER TABLE companions ADD COLUMN emoji TEXT'); } catch { /* exists */ }
-  try { db.exec('ALTER TABLE companions ADD COLUMN phone TEXT'); } catch { /* exists */ }
-  try { db.exec('ALTER TABLE companions ADD COLUMN bio TEXT'); } catch { /* exists */ }
-  try { db.exec('ALTER TABLE companions ADD COLUMN status TEXT'); } catch { /* exists */ }
+  addColumn(db, 'ALTER TABLE companions ADD COLUMN emoji TEXT');
+  addColumn(db, 'ALTER TABLE companions ADD COLUMN phone TEXT');
+  addColumn(db, 'ALTER TABLE companions ADD COLUMN bio TEXT');
+  addColumn(db, 'ALTER TABLE companions ADD COLUMN status TEXT');
   // How hard they think before they speak. NULL means the house dial, so adding
   // this column changed nobody's turn. See services/agent/companion-effort.ts.
-  try { db.exec('ALTER TABLE companions ADD COLUMN effort TEXT'); } catch { /* exists */ }
+  addColumn(db, 'ALTER TABLE companions ADD COLUMN effort TEXT');
 
   // Thread-Companion junction
   db.exec(`
@@ -752,15 +767,15 @@ export function initDb(dbPath: string): Database.Database {
   `);
 
   // Add companion_id columns
-  try { db.exec('ALTER TABLE messages ADD COLUMN companion_id TEXT'); } catch {}
-  try { db.exec('ALTER TABLE threads ADD COLUMN default_companion_id TEXT'); } catch {}
+  addColumn(db, 'ALTER TABLE messages ADD COLUMN companion_id TEXT');
+  addColumn(db, 'ALTER TABLE threads ADD COLUMN default_companion_id TEXT');
   // A thread's own model.
   // Null means the house model, which is every thread until they pick one.
-  try { db.exec('ALTER TABLE threads ADD COLUMN model TEXT'); } catch {}
+  addColumn(db, 'ALTER TABLE threads ADD COLUMN model TEXT');
   // A thread's own room, services/agent/thread-model.ts.
-  try { db.exec('ALTER TABLE threads ADD COLUMN own_room INTEGER DEFAULT 0'); } catch {}
+  addColumn(db, 'ALTER TABLE threads ADD COLUMN own_room INTEGER DEFAULT 0');
   // A thread room's own wall dial, JSON {"scope/label": mode} (thread-model.ts).
-  try { db.exec('ALTER TABLE threads ADD COLUMN wall_load TEXT'); } catch {}
+  addColumn(db, 'ALTER TABLE threads ADD COLUMN wall_load TEXT');
   // usage_events is created BELOW, so its ALTER lives below too. It used to sit
   // on this line and it could never have worked on a new install: the table did
   // not exist yet, the ALTER threw "no such table", the empty catch ate it, and
@@ -796,10 +811,10 @@ export function initDb(dbPath: string): Database.Database {
     )
   `);
   // Still needed for databases created before companion_id was in the CREATE.
-  try { db.exec('ALTER TABLE usage_events ADD COLUMN companion_id TEXT'); } catch {}
+  addColumn(db, 'ALTER TABLE usage_events ADD COLUMN companion_id TEXT');
   db.exec('CREATE INDEX IF NOT EXISTS idx_usage_events_companion ON usage_events(companion_id)');
   // A screening can be a video the house keeps, played in the room and driving the clock.
-  try { db.exec('ALTER TABLE screenings ADD COLUMN video_id TEXT'); } catch {}
+  addColumn(db, 'ALTER TABLE screenings ADD COLUMN video_id TEXT');
   db.exec('CREATE INDEX IF NOT EXISTS idx_usage_events_created_at ON usage_events(created_at)');
   db.exec('CREATE INDEX IF NOT EXISTS idx_usage_events_thread_id ON usage_events(thread_id)');
 

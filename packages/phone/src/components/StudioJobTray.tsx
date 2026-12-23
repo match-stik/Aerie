@@ -66,10 +66,28 @@ export function StudioJobTray({ onOpen, inStudio = false }: { onOpen: () => void
   useEffect(() => {
     let alive = true;
     let timer: number | undefined;
+    // Quick while a picture is painting, easier while nothing is, slower still
+    // after a refusal (an older house answers 404 here), and resting while the
+    // app is hidden: this runs app-wide, all day.
+    let nextDelay = 2000;
+    let misses = 0;
+    let inFlight = false;
     const poll = async () => {
+      if (typeof document !== 'undefined' && document.hidden) {
+        if (alive) timer = window.setTimeout(poll, 10_000);
+        return;
+      }
+      nextDelay = 2000;
+      inFlight = true;
       try {
         const response = await apiFetch('/api/studio/jobs');
-        if (!response.ok || !alive) return;
+        if (!alive) return;
+        if (!response.ok) {
+          misses += 1;
+          nextDelay = Math.min(60_000, 2000 * 2 ** Math.min(misses, 5));
+          return;
+        }
+        misses = 0;
         const { jobs } = await response.json() as { jobs?: StudioJob[] };
         const list = jobs || [];
         jobsRef.current = list;
@@ -115,11 +133,23 @@ export function StudioJobTray({ onOpen, inStudio = false }: { onOpen: () => void
         }
         prevStatusRef.current = newJob?.status ?? null;
         setJob(newJob);
-      } catch { /* Studio is optional; a quiet tray is preferable to a toast storm. */ }
-      finally { if (alive) timer = window.setTimeout(poll, 2000); }
+        if (!newJob) nextDelay = 5000;
+      } catch {
+        /* Studio is optional; a quiet tray is preferable to a toast storm. */
+        misses += 1;
+        nextDelay = Math.min(60_000, 2000 * 2 ** Math.min(misses, 5));
+      }
+      finally { inFlight = false; if (alive) timer = window.setTimeout(poll, nextDelay); }
     };
     void poll();
-    return () => { alive = false; if (timer) window.clearTimeout(timer); };
+    const onShown = () => {
+      // Only while waiting on the timer; a poll already in flight reschedules itself.
+      if (document.hidden || !alive || inFlight) return;
+      if (timer) window.clearTimeout(timer);
+      void poll();
+    };
+    document.addEventListener('visibilitychange', onShown);
+    return () => { alive = false; if (timer) window.clearTimeout(timer); document.removeEventListener('visibilitychange', onShown); };
   }, []);
 
   useEffect(() => {

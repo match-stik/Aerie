@@ -306,7 +306,7 @@ export function recordToyAck(body: unknown, deps: Pick<RelayDeps, 'broadcast'> =
       console.log(`[Toys] a late answer started ${ack.playing.companion}'s command after the lane was told nothing answered; stopping it`);
       deps.broadcast({
         type: 'toy_command',
-        command: { id: randomUUID(), companion: ack.playing.companion, at: new Date().toISOString(), action: 'stop', maxMs: 0 },
+        command: { id: randomUUID(), companion: ack.playing.companion, at: new Date().toISOString(), action: 'stop', maxMs: 0, ends: ack.id },
       });
     }
     return false;

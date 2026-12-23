@@ -101,6 +101,10 @@ export function KlondikeBoard({ tableId, colors, onTableId }: KlondikeProps) {
   const [stats, setStats] = useState(() => parseStats(readText(STATS_KEY)));
   const statsRef = useRef(stats);
   const busy = useRef(false);
+  // Its own table, kept here: the room's live table can be another game's now
+  // that each game gets its own (lib/card-room-resume.ts tableIdForTab).
+  const tableRef = useRef<string | null>(tableId);
+  useEffect(() => { if (tableId) tableRef.current = tableId; }, [tableId]);
 
   const post = useCallback(async (path: string, body: Record<string, unknown> = {}) => {
     if (busy.current) return;
@@ -109,7 +113,7 @@ export function KlondikeBoard({ tableId, colors, onTableId }: KlondikeProps) {
       const res = await apiFetch(`/api/games/cards/solitaire${path}`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ tableId, ...body }),
+        body: JSON.stringify({ tableId: tableRef.current, ...body }),
       });
       const parsed = await res.json().catch(() => null);
       if (!parsed || !('game' in parsed)) {
@@ -119,14 +123,14 @@ export function KlondikeBoard({ tableId, colors, onTableId }: KlondikeProps) {
       setError(null);
       setGame(parsed.game as Klondike);
       setCanFinish(Boolean(parsed.canAutoFinish));
-      if (parsed.table?.id) onTableId(parsed.table.id);
+      if (parsed.table?.id) { tableRef.current = parsed.table.id; onTableId(parsed.table.id); }
       if (Array.isArray(parsed.order) && parsed.order.length) setCascade(parsed.order);
       return parsed;
     } finally {
       busy.current = false;
       setSelected(null);
     }
-  }, [tableId, onTableId]);
+  }, [onTableId]);
 
   // The board is the server's. Anything the room does to it arrives here — and
   // ON MOUNT we go and ASK, because this only ever listened for a push. Walking
@@ -139,6 +143,7 @@ export function KlondikeBoard({ tableId, colors, onTableId }: KlondikeProps) {
       const body = await res.json().catch(() => null);
       if (stale) return;
       if (body?.table?.game === 'klondike' && body.table.state) {
+        tableRef.current = body.table.id;
         setGame(body.table.state as Klondike);
         // ABSENT IS NOT FALSE. This response used to be read for a field it
         // does not carry, so every move's own broadcast came straight back

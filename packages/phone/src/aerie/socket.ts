@@ -210,7 +210,7 @@ function clearStaleStreamingState(): void {
   // air mid-turn lands a real message and keeps working, so wiping here on
   // `exists` alone is what made a live build look finished.
   if ((exists && !turnRunning) || isStale) {
-    setState({ streamingMessageId: null, streamingTokens: '' });
+    setState({ streamingMessageId: null, streamingThreadId: null, streamingTokens: '' });
     lastStreamActivity = 0;
   }
 }
@@ -274,6 +274,12 @@ function handleMessage(event: MessageEvent): void {
         presence: msg.sessionStatus,
         unreadCounts: unread,
         ...(msg.commands ? { commandRegistry: msg.commands } : {}),
+        // A stream_end missed while away would leave the typing dots and Stop
+        // up for good, and voice mode refusing to start; a house that says
+        // nothing is running ends that here.
+        ...(msg.sessionStatus !== 'active' && msg.sessionStatus !== 'waking'
+          ? { streamingMessageId: null, streamingThreadId: null, streamingTokens: '' }
+          : {}),
       });
       // Only adopt a thread on a fresh connect — on reconnect keep whatever
       // the user was viewing.
@@ -350,7 +356,7 @@ function handleMessage(event: MessageEvent): void {
       break;
 
     case 'stream_start':
-      setState({ streamingMessageId: msg.messageId, streamingTokens: '' });
+      setState({ streamingMessageId: msg.messageId, streamingThreadId: msg.threadId ?? null, streamingTokens: '' });
       lastStreamActivity = Date.now();
       writingThreadId = msg.threadId;
       threadWriting(msg.threadId, true);
@@ -371,7 +377,7 @@ function handleMessage(event: MessageEvent): void {
       threadWriting(msg.final?.thread_id ?? writingThreadId, false);
       writingThreadId = null;
       setState((st) => {
-        const next: Partial<typeof st> = { streamingMessageId: null, streamingTokens: '' };
+        const next: Partial<typeof st> = { streamingMessageId: null, streamingThreadId: null, streamingTokens: '' };
         if (msg.final && msg.final.thread_id === st.activeThreadId) {
           let finalMsg = msg.final;
           // If the backend finalized the reply without persisting its
@@ -408,6 +414,10 @@ function handleMessage(event: MessageEvent): void {
           if (st.thinkingEvents[streamId]) {
             const { [streamId]: _drop2, ...rest2 } = st.thinkingEvents;
             next.thinkingEvents = rest2;
+          }
+          if (st.toolEvents[streamId]) {
+            const { [streamId]: _drop3, ...rest3 } = st.toolEvents;
+            next.toolEvents = rest3;
           }
         }
         return next;
@@ -482,6 +492,15 @@ function handleMessage(event: MessageEvent): void {
     // and reopen.
     case 'journal_entry':
       window.dispatchEvent(new CustomEvent('aerie:journal-update'));
+      break;
+
+    // The same for a new piece of self-knowledge and the familiar: the house
+    // broadcast them and nothing here listened, so an open app sat stale.
+    case 'self_knowledge':
+      window.dispatchEvent(new CustomEvent('aerie:self-knowledge-update'));
+      break;
+    case 'pet_update':
+      window.dispatchEvent(new CustomEvent('aerie:pet-update'));
       break;
 
     // A companion's lane asked for their person's toys. aerie/toy-remote.ts decides,
@@ -635,7 +654,9 @@ function handleMessage(event: MessageEvent): void {
       if (msg.messages.length > 0) {
         setState((st) => {
           const existing = new Set(st.messages.map((m) => m.id));
-          const fresh = msg.messages.filter((m) => !existing.has(m.id));
+          // A sync asked for before a thread switch must not pour the old
+          // thread's messages into the one now open.
+          const fresh = msg.messages.filter((m) => !existing.has(m.id) && (!st.activeThreadId || m.thread_id === st.activeThreadId));
           if (fresh.length === 0) return {};
           const last = fresh[fresh.length - 1];
           bumpSeen(last.thread_id, last.sequence);
@@ -725,7 +746,7 @@ function handleMessage(event: MessageEvent): void {
       break;
 
     case 'generation_stopped':
-      setState({ streamingMessageId: null, streamingTokens: '' });
+      setState({ streamingMessageId: null, streamingThreadId: null, streamingTokens: '' });
       threadWriting(writingThreadId, false);
       writingThreadId = null;
       break;
@@ -842,7 +863,12 @@ export function connect(): void {
       }
     }, CONNECT_TIMEOUT_MS);
 
+    // Every handler belongs to the socket it was attached to: an old socket that
+    // finishes closing after a new one opened must not stop the new one's
+    // heartbeat or flip the state to disconnected.
+    const thisSocket = ws;
     ws.onopen = () => {
+      if (ws !== thisSocket) return;
       console.log('Aerie WebSocket connected');
       if (connectTimeout) { clearTimeout(connectTimeout); connectTimeout = null; }
       setState({ connectionState: 'connected', lastError: null });
@@ -895,10 +921,13 @@ export function connect(): void {
       }
     };
 
-    ws.onmessage = handleMessage;
+    ws.onmessage = (event) => { if (ws === thisSocket) handleMessage(event); };
 
     ws.onclose = () => {
+      if (ws !== thisSocket) return;
       setState({ connectionState: 'disconnected' });
+      // Anything a lane has playing on a toy stops when the house can no longer reach the phone to stop it.
+      window.dispatchEvent(new CustomEvent('aerie:socket-closed'));
       clearTimers();
       if (!enabled) return; // intentional disconnect — do not reconnect
       reconnectAttempt++;
@@ -1324,7 +1353,7 @@ export function removeReaction(messageId: string, emoji: string): void {
 }
 
 export function stopGeneration(): void {
-  setState({ streamingMessageId: null, streamingTokens: '' });
+  setState({ streamingMessageId: null, streamingThreadId: null, streamingTokens: '' });
   send({ type: 'stop_generation' });
 }
 

@@ -155,7 +155,7 @@ export function replaceInBlock(scope: string, label: string, oldText: string, ne
     throw new Error(`Multiple occurrences (${count}) found. Use more specific text.`);
   }
 
-  const newContent = block.content.replace(oldText, newText);
+  const newContent = block.content.replace(oldText, () => newText); // a function, so a $' or $& in the words stays literal
   setBlock(scope, label, newContent);
   return newContent;
 }

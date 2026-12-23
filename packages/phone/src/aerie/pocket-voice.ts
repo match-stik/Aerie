@@ -38,7 +38,7 @@ interface PocketVoicePlugin {
     detail?: string;
     phase?: PocketVoicePhase;
     faces?: PocketVoiceFace[];
-  }): Promise<{ started?: boolean }>;
+  }): Promise<{ started?: boolean; permissionRequired?: boolean }>;
   updateSession(options: { title?: string; detail?: string; phase?: PocketVoicePhase }): Promise<void>;
   endSession(): Promise<void>;
   getState(): Promise<PocketVoiceState & { supported: boolean; overlayGranted?: boolean }>;
@@ -156,8 +156,15 @@ export async function startPocketVoiceSession(options: {
 }): Promise<boolean> {
   if (!hasNativePocketVoice()) return false;
   const result = await quietly(() => PocketVoice.startSession(options), { started: false });
+  // On a fresh install the mic is not granted yet, so the native side declines
+  // and waits; but its update only acts on a call already started, so nothing
+  // ever started the dock. Keep the ask and make it again on the next phase,
+  // by which time the page has asked for the mic.
+  waitingStart = result.permissionRequired === true ? { ...options } : null;
   return result.started === true;
 }
+
+let waitingStart: Parameters<typeof startPocketVoiceSession>[0] | null = null;
 
 export async function updatePocketVoiceSession(options: {
   title?: string;
@@ -165,10 +172,17 @@ export async function updatePocketVoiceSession(options: {
   phase?: PocketVoicePhase;
 }): Promise<void> {
   if (!hasNativePocketVoice()) return;
+  if (waitingStart) {
+    const ask = { ...waitingStart, ...options, title: options.title ?? waitingStart.title };
+    const result = await quietly(() => PocketVoice.startSession(ask), { started: false });
+    waitingStart = result.permissionRequired === true ? ask : null;
+    if (result.started === true || waitingStart) return;
+  }
   await quietly(() => PocketVoice.updateSession(options), undefined);
 }
 
 export async function endPocketVoiceSession(): Promise<void> {
+  waitingStart = null;
   if (!hasNativePocketVoice()) return;
   await quietly(() => PocketVoice.endSession(), undefined);
 }

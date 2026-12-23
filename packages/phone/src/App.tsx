@@ -1,5 +1,6 @@
 // Copyright 2026 Aerie Systems. Licensed under the Apache License 2.0. Porting code from here? Keep this line, and credit Aerie in your NOTICE file for this and anything ported before.
 import React, { useState, useEffect, useLayoutEffect, useRef, useMemo, useCallback } from 'react';
+import { refreshNativePush } from './lib/native-push';
 import { isBackSwipe } from './lib/edge-swipe';
 import { runBackHandler } from './lib/back-stack';
 import { useBrowserBack } from './lib/use-browser-back';
@@ -62,7 +63,7 @@ import { nextSlide, slideshowSecondsOf } from './lib/slideshow';
 import {
   AerieLoginGate,
   useMessages,
-  useStreaming,
+  useStreamingId,
   usePresence,
   useStatusWord,
   useStatuses,
@@ -272,7 +273,11 @@ export default function App() {
   }, []);
   // Messages stream live from the Aerie backend over WebSocket.
   const ksMessages = useMessages();
-  const ksStreaming = useStreaming();
+  // Only whether a reply is live and whether words have started, never the
+  // words themselves: the chat doesn't draw streamed text, and subscribing to
+  // it re-rendered the whole phone on every token.
+  const ksStreamId = useStreamingId();
+  const ksHasTokens = useAerie((s) => s.streamingTokens.length > 0);
   const ksIsStreaming = useIsStreaming();
   const ksPresence = usePresence();
   const statusWord = useStatusWord();
@@ -704,8 +709,13 @@ export default function App() {
 
   // Local metadata for reactions and bookmarks (persisted in localStorage)
   const [localMetadata, setLocalMetadata] = useState<Record<string, { reactions?: string[], isBookmarked?: boolean }>>(() => {
-    const saved = localStorage.getItem('aerie_metadata');
-    return saved ? JSON.parse(saved) : {};
+    // One bad stored value used to crash the app on every boot.
+    try {
+      const parsed = JSON.parse(localStorage.getItem('aerie_metadata') || '{}');
+      return parsed && typeof parsed === 'object' && !Array.isArray(parsed) ? parsed : {};
+    } catch {
+      return {};
+    }
   });
 
   const scrollContainerRef = useRef<HTMLDivElement>(null);
@@ -990,7 +1000,7 @@ export default function App() {
   useEffect(() => {
     if (chatOn) scrollToBottom();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [chatOn, ksStreaming.tokens]);
+  }, [chatOn, ksStreamId, ksHasTokens]);
 
   // A new message lands all the way at the bottom. One smooth scroll aims at the bottom as it is
   // the moment the message arrives; its card, faces, pictures and tray grow
@@ -1099,6 +1109,16 @@ export default function App() {
     void loadStickers();
   }, [isLoaded, ksConnection]);
 
+  // Once a run, with push on, send the phone's current token again, so one
+  // Firebase rotated while the app was closed still reaches the house.
+  const pushRefreshRan = useRef(false);
+  useEffect(() => {
+    if (!isLoaded || ksConnection !== 'connected' || pushRefreshRan.current) return;
+    if (!appSettings.pushNotificationsEnabled) return;
+    pushRefreshRan.current = true;
+    void refreshNativePush();
+  }, [isLoaded, ksConnection, appSettings.pushNotificationsEnabled]);
+
   // BYOK secrets bootstrap. Migrate any legacy localStorage keys to the
   // server-stored secrets store on first connect, then pull the canonical
   // values back into local state so client-side TTS / GIF search can use
@@ -1119,15 +1139,19 @@ export default function App() {
         if (typeof localValue !== 'string' || !localValue.trim()) continue;
         try {
           const check = await apiFetch(`/api/secrets/${serverName}`);
+          let serverHasIt = check.ok;
           if (check.status === 404) {
-            await apiFetch(`/api/secrets/${serverName}`, {
+            const put = await apiFetch(`/api/secrets/${serverName}`, {
               method: 'PUT',
               headers: { 'Content-Type': 'application/json' },
               body: JSON.stringify({ value: localValue }),
             });
+            serverHasIt = put.ok;
           }
-          // Clear the local copy regardless — the server now owns it.
-          setAppSettings((prev) => ({ ...prev, [appKey]: '' }));
+          // Clear the local copy only once the server really holds it; a 5xx,
+          // a 401 or a failed PUT keeps it here for the next try.
+          if (serverHasIt) setAppSettings((prev) => ({ ...prev, [appKey]: '' }));
+          else secretsBootstrapRan.current = false;
         } catch (err) {
           console.warn(`[Aerie] Secret migration ${serverName} failed:`, err);
         }
@@ -1344,6 +1368,7 @@ export default function App() {
   useEffect(() => {
     if (!Capacitor.isNativePlatform()) return;
     let remove: (() => void) | undefined;
+    let gone = false;
     void CapacitorApp.addListener('backButton', () => {
       // Settings answers for itself (a door steps back to the doors, the doors
       // close it), and is closed outright only if it registered nothing.
@@ -1357,8 +1382,12 @@ export default function App() {
       // Nothing behind the home screen. Put the app away rather than closing it,
       // because a back press that quits is how a conversation gets lost.
       void CapacitorApp.minimizeApp();
-    }).then((handle) => { remove = () => { void handle.remove(); }; });
-    return () => { remove?.(); };
+    }).then((handle) => {
+      // Cleanup can run before the handle arrives; drop it straight away then.
+      if (gone) { void handle.remove(); return; }
+      remove = () => { void handle.remove(); };
+    });
+    return () => { gone = true; remove?.(); };
   }, [osState, showSettings, appReturnTo]);
 
   // Swipe in from the left edge to go back, as well as tapping the button.
@@ -1401,10 +1430,12 @@ export default function App() {
     };
     window.addEventListener('pointerdown', down, { passive: true });
     window.addEventListener('pointerup', up, { passive: true });
-    window.addEventListener('pointercancel', () => { start = null; }, { passive: true });
+    const cancel = () => { start = null; };
+    window.addEventListener('pointercancel', cancel, { passive: true });
     return () => {
       window.removeEventListener('pointerdown', down);
       window.removeEventListener('pointerup', up);
+      window.removeEventListener('pointercancel', cancel); // one was left behind per navigation
     };
   }, [osState, showSettings, appReturnTo]);
 
@@ -1456,7 +1487,7 @@ export default function App() {
   // as its own message cleared the placeholder and the room went silent-looking
   // while a build carried on underneath: no indicator, no stop button.
   const awaitingResponse = ksPresence === 'waking' || ksPresence === 'active'
-    || (!!ksStreaming.messageId && !ksStreaming.tokens);
+    || (!!ksStreamId && !ksHasTokens);
   const generating = ksIsStreaming || awaitingResponse;
 
   // No app-wide Esc: a key nobody would know about must

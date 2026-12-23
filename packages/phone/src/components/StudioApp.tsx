@@ -14,6 +14,11 @@ import { useBackHandler } from '../lib/use-back-handler';
 import { SegmentedControl } from '../ui';
 import { GifApp } from './GifApp';
 import { CutoutApp } from './CutoutApp';
+
+// The two labs stay mounted behind Studio, so a Studio re-render (the job poll,
+// a typed prompt) must not re-render them too unless their own props moved.
+const GifLab = React.memo(GifApp);
+const CutoutLab = React.memo(CutoutApp);
 import {
 
   CODEX_MODELS,
@@ -40,6 +45,7 @@ import { surface } from '../ui/surface';
 export function StudioApp({ onClose, themeConfig, themeMode }: StudioAppProps) {
   const colors = themeConfig[themeMode];
   const [section, setSection] = useState<StudioSection>('create');
+  const closeGif = useCallback(() => setSection('create'), []);
   // The file OpenArt's video tools are open on, if any.
   const [toolsFor, setToolsFor] = useState<GeneratedImage | null>(null);
   // The Stop sits on the queue row that is painting, theirs.
@@ -503,11 +509,11 @@ export function StudioApp({ onClose, themeConfig, themeMode }: StudioAppProps) {
         <>
           <div className={cn(section === 'gif' ? 'aerie-app-body min-h-0 flex-1 overflow-y-auto p-4' : 'hidden')}>
             {section === 'gif' && sectionTabs}
-            <GifApp embedded active={section === 'gif'} onClose={() => setSection('create')} themeConfig={themeConfig} themeMode={themeMode} />
+            <GifLab embedded active={section === 'gif'} onClose={closeGif} themeConfig={themeConfig} themeMode={themeMode} />
           </div>
           <div className={cn(section === 'cutout' ? 'aerie-app-body min-h-0 flex-1 overflow-y-auto p-4' : 'hidden')}>
             {section === 'cutout' && sectionTabs}
-            <CutoutApp active={section === 'cutout'} themeConfig={themeConfig} themeMode={themeMode} />
+            <CutoutLab active={section === 'cutout'} themeConfig={themeConfig} themeMode={themeMode} />
           </div>
         </>
       )}

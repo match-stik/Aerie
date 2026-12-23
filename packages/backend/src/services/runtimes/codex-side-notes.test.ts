@@ -106,3 +106,15 @@ test('a Codex lane answering in another thread does not take a note from their p
   assert.equal(deliverSideNoteToBusyCodexLane(new Set([lane]), 'hello', new Set(), 'test-thread'), true);
   assert.deepEqual(readCodexSideNotesFrom(lane, 0).notes.map((n) => n.text), ['hello']);
 });
+
+test('a line still being written is not stepped over; it is read whole next time', async () => {
+  const { appendFileSync } = await import('node:fs');
+  const lane = freshLane();
+  appendCodexSideNote(lane, 'first');
+  const path = codexSideNotesPath(lane);
+  appendFileSync(path, '{"at":"2026-12-22T08:00:00Z","text":"sec');
+  const first = readCodexSideNotesFrom(lane, 0);
+  assert.deepEqual(first.notes.map((n) => n.text), ['first']);
+  appendFileSync(path, 'ond"}\n');
+  assert.deepEqual(readCodexSideNotesFrom(lane, first.newOffset).notes.map((n) => n.text), ['second']);
+});

@@ -247,6 +247,7 @@ export function PacksApp({ onClose, themeConfig, themeMode, onEmojisChanged }: P
     setError(null);
     const uploaded: Item[] = [];
     const errors: string[] = [];
+    const failed = new Set<typeof staged[number]>();
     const packName = packs.find((p) => p.id === selectedPack)?.name || '';
     const packPrefix = packName.toLowerCase().replace(/[^a-z0-9]/g, '');
     for (const row of staged) {
@@ -270,15 +271,22 @@ export function PacksApp({ onClose, themeConfig, themeMode, onEmojisChanged }: P
         }
         const res = await apiFetch(base, { method: 'POST', body: form });
         if (res.ok) uploaded.push(await res.json());
-        else errors.push(`${finalName} (${(await res.json().catch(() => ({}))).error || res.status})`);
+        else { failed.add(row); errors.push(`${finalName} (${(await res.json().catch(() => ({}))).error || res.status})`); }
       } catch (err) {
+        failed.add(row);
         errors.push(`${finalName} (${err instanceof Error ? err.message : 'failed'})`);
       }
     }
     setItems((prev) => [...prev, ...uploaded]);
     if (errors.length) setError(summarizeNames('Could not upload', errors));
     setUploading(false);
-    clearStaged();
+    // Only the rows that went up leave the tray; a failed one stays with its
+    // name so they can try again without picking and naming it twice.
+    setStaged((prev) => prev.filter((row) => {
+      if (failed.has(row)) return true;
+      URL.revokeObjectURL(row.previewUrl);
+      return false;
+    }));
     if (kind === 'emojis' && uploaded.length > 0) onEmojisChanged?.();
   }
 
@@ -463,7 +471,7 @@ export function PacksApp({ onClose, themeConfig, themeMode, onEmojisChanged }: P
           {(['stickers', 'emojis'] as Kind[]).map((k) => (
             <button
               key={k}
-              onClick={() => setKind(k)}
+              onClick={() => { if (k !== kind) clearStaged(); setKind(k); }}
               className={cn('flex-1 rounded-[var(--shape-chip)] py-1.5 text-xs font-medium capitalize transition-colors border', colors.panelBorder)}
               style={kind === k ? { background: 'var(--aerie-selected-fill)', color: 'var(--aerie-on-accent)' } : undefined}
             >

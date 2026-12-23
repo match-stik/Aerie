@@ -41,12 +41,12 @@ export class TelegramDebouncer {
 
     // Immediate flush for non-text messages (voice, photo, document)
     if (msg.type !== 'text') {
-      this.flush();
+      this.flush().catch((err) => console.error('[Telegram] flush failed:', err));
       return;
     }
 
     this.timer = setTimeout(() => {
-      this.flush();
+      this.flush().catch((err) => console.error('[Telegram] flush failed:', err));
     }, DEBOUNCE_MS);
   }
 

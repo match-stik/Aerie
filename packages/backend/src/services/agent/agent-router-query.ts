@@ -128,9 +128,10 @@ export async function processViaRouter(
   // API and Claude paths use Aerie's in-process + HTTP tool bridge. The warm
   // Codex daemon loads and executes its own MCP/apps inventory; discovering a
   // second list here only prints a count the active model never receives.
-  const routerTools = routing === 'codex-cli' ? [] : await getRouterTools();
-  if (routing === 'codex-cli') {
-    console.log(`[Router] Codex daemon owns tools for ${effectiveModel}`);
+  // The warm Claude Code lane carries its own tools too, so neither lane waits on discovery (one hung server added ~20 s to every turn).
+  const routerTools = routing === 'codex-cli' || routing === 'cli' ? [] : await getRouterTools();
+  if (routing === 'codex-cli' || routing === 'cli') {
+    console.log(`[Router] ${routing === 'cli' ? 'The Claude Code lane' : 'Codex daemon'} owns tools for ${effectiveModel}`);
   } else {
     console.log(`[Router] ${routerTools.length} tools available for ${effectiveModel}`);
   }
@@ -263,7 +264,9 @@ export async function processViaRouter(
 
   console.log(`[Router] createRuntime: routing=${routing}, model=${effectiveModel}`);
 
-  const conversation = await createRuntime(routing, effectiveModel, routerOptions, {
+  let conversation: Awaited<ReturnType<typeof createRuntime>>;
+  try {
+  conversation = await createRuntime(routing, effectiveModel, routerOptions, {
     provider: effectiveProvider,
     codexDaemonOptions: {
       model: effectiveModel,  // Pass model to Codex CLI daemon
@@ -347,6 +350,12 @@ export async function processViaRouter(
       historyLimit: 30,
     },
   });
+  } catch (err) {
+    // A start that fails must not leave the lane looking busy, or mid-turn notes would go to a room nobody opens.
+    runtimeContext.agentState.activeCodexLanes.delete(codexSessionKey);
+    runtimeContext.agentState.codexLanesAnsweringElsewhere.delete(codexSessionKey);
+    throw err;
+  }
 
   const runtime = withListening(conversation,
     platform === 'web' && !turnAudience && !isAutonomous ? platformOpts?.listening : undefined,
@@ -672,7 +681,8 @@ export async function processViaRouter(
       const disposition = codexSessionDisposition({
         finishReason,
         runtimeError,
-        hasResponse: fullResponse.trim().length > 0 || attachments.length > 0,
+        // A turn delivered entirely in chunks has an empty tail but did answer.
+        hasResponse: fullResponse.trim().length > 0 || attachments.length > 0 || brokenMessages > 0,
         pendingSessionId: pendingCodexSessionId,
         existingSessionId: existingCodexSession || null,
         isAutonomous,

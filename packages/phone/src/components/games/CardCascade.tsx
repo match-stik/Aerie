@@ -25,6 +25,10 @@ const BOUNCE = 0.82;
 const LAUNCH_EVERY = 14;
 
 export function CardCascade({ order, onDone }: { order: string[]; onDone?: () => void }) {
+  // Held in a ref so a parent passing a fresh arrow each render doesn't
+  // restart the cascade mid-fall.
+  const onDoneRef = useRef(onDone);
+  onDoneRef.current = onDone;
   const canvasRef = useRef<HTMLCanvasElement>(null);
 
   useEffect(() => {
@@ -93,7 +97,7 @@ export function CardCascade({ order, onDone }: { order: string[]; onDone?: () =>
       // Everything has walked off the sides and the last card has launched.
       const gone = fliers.length > 0 && fliers.every((f) => f.x < -cardW * 2 || f.x > width + cardW * 2);
       if (launched >= images.length && gone) {
-        onDone?.();
+        onDoneRef.current?.();
         return;
       }
       raf = requestAnimationFrame(tick);
@@ -104,7 +108,7 @@ export function CardCascade({ order, onDone }: { order: string[]; onDone?: () =>
       stopped = true;
       cancelAnimationFrame(raf);
     };
-  }, [order, onDone]);
+  }, [order]);
 
   return (
     <canvas

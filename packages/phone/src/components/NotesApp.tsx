@@ -1,5 +1,5 @@
 // Copyright 2026 Aerie Systems. Licensed under the Apache License 2.0. Porting code from here? Keep this line, and credit Aerie in your NOTICE file for this and anything ported before.
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { NOTES_SEEN_KEY } from '../lib/home-widgets';
 import { Plus, Trash2, Check, Pin, StickyNote, ChevronDown, Archive } from 'lucide-react';
 import { AppShell } from './AppShell';
@@ -62,6 +62,8 @@ const BOARD_SIZE = 10;
 // Past this a note shows its first lines and opens on a tap.
 const LONG_NOTE_CHARS = 420;
 
+const UNSYNCED_KEY = 'radar_os_notes_unsynced';
+
 export function NotesApp({ onClose, themeConfig, themeMode, stickyNoteColors, themeAccent, apiBase = '/api', companionNames = [], userAvatar, userAvatarColor }: NotesAppProps) {
   const colors = themeConfig[themeMode];
 
@@ -80,6 +82,16 @@ export function NotesApp({ onClose, themeConfig, themeMode, stickyNoteColors, th
   }, [colors.accent, themeAccent, themeMode, themeConfig.palette]);
   const activeNoteColors = stickyNoteColors && stickyNoteColors.length ? stickyNoteColors : derived;
 
+  // Notes written or edited here that the house hasn't confirmed yet. A note
+  // made offline used to be pruned by the next poll once it was 15 s old,
+  // because the house didn't have it; these are kept as they were written,
+  // and sent again on every poll until one lands.
+  const unsynced = useRef<Set<string>>((() => {
+    try { return new Set<string>(JSON.parse(localStorage.getItem(UNSYNCED_KEY) || '[]')); } catch { return new Set<string>(); }
+  })());
+  const keepUnsynced = () => {
+    try { localStorage.setItem(UNSYNCED_KEY, JSON.stringify([...unsynced.current])); } catch { /* storage unavailable */ }
+  };
   const [notes, setNotes] = useState<Note[]>(() => {
     const savedNotes = localStorage.getItem('radar_os_notes');
     if (savedNotes) {
@@ -136,6 +148,8 @@ export function NotesApp({ onClose, themeConfig, themeMode, stickyNoteColors, th
 
             // Update with incoming notes
             externalNotes.forEach(en => {
+              // The copy written here wins until the house has taken it.
+              if (unsynced.current.has(en.id)) return;
               // Safely convert ISO strings or any backend timestamp representation to JS milliseconds
               const enTime = typeof en.timestamp === 'string' ? new Date(en.timestamp).getTime() : Number(en.timestamp);
               const normalizedEn = { ...en, timestamp: isNaN(enTime) ? 0 : enTime };
@@ -165,7 +179,7 @@ export function NotesApp({ onClose, themeConfig, themeMode, stickyNoteColors, th
             const externalIds = new Set(externalNotes.map(n => n.id));
             for (const [id, localNote] of mergedMap.entries()) {
               if (!externalIds.has(id)) {
-                if (Date.now() - localNote.timestamp > 15000 && editingId !== id) {
+                if (Date.now() - localNote.timestamp > 15000 && editingId !== id && !unsynced.current.has(id)) {
                   mergedMap.delete(id);
                   changed = true;
                 }
@@ -184,14 +198,20 @@ export function NotesApp({ onClose, themeConfig, themeMode, stickyNoteColors, th
       }
     };
     
-    fetchNotes();
-    return everyWhileShown(fetchNotes, 5000);
+    const tick = async () => {
+      await retryUnsynced();
+      await fetchNotes();
+    };
+    void tick();
+    return everyWhileShown(tick, 5000);
   }, [editingId, apiBase]);
 
-  const syncNoteToBackend = async (note: Note) => {
-    if (note.text.trim() === '') return;
+  const syncNoteToBackend = async (note: Note): Promise<boolean> => {
+    if (note.text.trim() === '') return true;
+    unsynced.current.add(note.id);
+    keepUnsynced();
     try {
-      await fetch(`${apiBase}/notes/${encodeURIComponent(note.id)}`, {
+      const res = await fetch(`${apiBase}/notes/${encodeURIComponent(note.id)}`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -202,8 +222,23 @@ export function NotesApp({ onClose, themeConfig, themeMode, stickyNoteColors, th
           // Intentionally omitting sender for our own notes
         })
       });
+      if (!res.ok) throw new Error(String(res.status));
+      unsynced.current.delete(note.id);
+      keepUnsynced();
+      return true;
     } catch (e) {
       console.error('Failed to sync note to backend', e);
+      return false;
+    }
+  };
+
+  const notesRef = useRef(notes);
+  notesRef.current = notes;
+  const retryUnsynced = async () => {
+    for (const id of [...unsynced.current]) {
+      const note = notesRef.current.find((n) => n.id === id);
+      if (!note) { unsynced.current.delete(id); keepUnsynced(); continue; }
+      if (!(await syncNoteToBackend(note))) break;
     }
   };
 

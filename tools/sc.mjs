@@ -2,7 +2,8 @@
 // Copyright 2026 Aerie Systems. Licensed under the Apache License 2.0. Porting code from here? Keep this line, and credit Aerie in your NOTICE file for this and anything ported before.
 // sc — Aerie internal API CLI
 // Wraps localhost curl calls into clean commands.
-// Thread ID from AERIE_THREAD (an older lane also wrote .aerie-thread per query)
+// Thread: AERIE_THREAD, then a .aerie-thread file if one is there, else the
+// house picks the newest thread.
 
 import { readFileSync } from 'fs';
 import { dirname, join } from 'path';
@@ -14,7 +15,9 @@ const __dirname = dirname(fileURLToPath(import.meta.url));
 // aerie.yaml, then the built-in default — and read internal_port specifically,
 // because matching a bare `port:` would find the public one and get a 410.
 function getInternalPort() {
+  // The backend itself reads INTERNAL_PORT; either name works here.
   if (process.env.AERIE_INTERNAL_PORT) return process.env.AERIE_INTERNAL_PORT;
+  if (process.env.INTERNAL_PORT) return process.env.INTERNAL_PORT;
   try {
     const yaml = readFileSync(join(__dirname, '..', 'aerie.yaml'), 'utf8');
     const match = yaml.match(/^\s*internal_port:\s*(\d+)/m);
@@ -26,10 +29,12 @@ function getInternalPort() {
 const BASE = `http://127.0.0.1:${getInternalPort()}/api/internal`;
 
 function getThread() {
+  // The environment first: a leftover file must not outrank what this run was given.
+  if (process.env.AERIE_THREAD) return process.env.AERIE_THREAD;
   try {
     return readFileSync(join(__dirname, '..', '.aerie-thread'), 'utf8').trim();
   } catch {
-    return process.env.AERIE_THREAD || '';
+    return '';
   }
 }
 
@@ -47,6 +52,8 @@ async function request(method, endpoint, body, timeoutMs = 10000) {
     const text = await res.text();
     try { console.log(JSON.stringify(JSON.parse(text), null, 2)); }
     catch { console.log(text); }
+    // A refusal is a failure to whoever called sc, not a success with words in it.
+    if (!res.ok) process.exitCode = 1;
   } catch (e) {
     clearTimeout(timer);
     if (e.name === 'AbortError') {

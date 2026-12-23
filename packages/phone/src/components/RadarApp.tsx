@@ -135,7 +135,9 @@ export function RadarApp({ onClose, themeConfig, themeMode, companions, customEm
       let alpha = event.alpha;
       // iOS webkit compass heading
       if ((event as any).webkitCompassHeading) alpha = (event as any).webkitCompassHeading;
-      if (alpha !== null) setHeading(alpha);
+      // Whole degrees only: the sensor fires many times a second and every
+      // fraction re-rendered the whole radar.
+      if (alpha !== null) { const rounded = Math.round(alpha) % 360; setHeading((h) => (h === rounded ? h : rounded)); }
     };
     if (window.DeviceOrientationEvent) window.addEventListener('deviceorientation', handleOrientation, true);
     if ('geolocation' in navigator) {

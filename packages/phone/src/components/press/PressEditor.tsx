@@ -380,9 +380,26 @@ function libraryItemsFromPackItems(items: readonly PressPackItem[]): LibraryItem
   return library;
 }
 
-function unzipArchive(data: Uint8Array): Promise<Record<string, Uint8Array>> {
+// Only what the pack import reads is inflated (supported pictures and the pack
+// manifest), and the 100 MB ceiling is checked against each entry's stated size
+// before anything is inflated, not after the whole archive is in memory.
+const PACK_EXPANDED_LIMIT = 100 * 1024 * 1024;
+function unzipArchive(data: Uint8Array, wanted: (name: string) => boolean): Promise<Record<string, Uint8Array>> {
   return new Promise((resolve, reject) => {
-    unzip(data, (error, files) => error ? reject(error) : resolve(files));
+    let total = 0;
+    let tooBig = false;
+    unzip(data, {
+      filter: (entry) => {
+        if (!wanted(entry.name)) return false;
+        total += entry.originalSize;
+        if (total > PACK_EXPANDED_LIMIT) tooBig = true;
+        return !tooBig;
+      },
+    }, (error, files) => {
+      if (tooBig) reject(new Error('expands beyond the 100 MB pack limit'));
+      else if (error) reject(error);
+      else resolve(files);
+    });
   });
 }
 
@@ -428,6 +445,9 @@ export default function PressEditor({
   const saveTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const saveChainRef = useRef<Promise<void>>(Promise.resolve());
   const contentSignatureRef = useRef<string | null>(null);
+  // What the house holds for this spread, by content; the unmount flush skips
+  // when nothing changed since, so a stale copy can't be written back over it.
+  const savedSignatureRef = useRef<string | null>(null);
   const editorReadyRef = useRef(false);
   const mountedRef = useRef(true);
   const onSpreadSavedRef = useRef(onSpreadSaved);
@@ -486,6 +506,7 @@ export default function PressEditor({
       const elements = normalizePressChrome(scene.elements, spread.id, scene);
       if (!mountedRef.current) return;
       contentSignatureRef.current = sceneContentSignature(elements, scene.appState.gridSize);
+      savedSignatureRef.current = contentSignatureRef.current;
       setInitialData({
         elements,
         appState: {
@@ -683,13 +704,17 @@ export default function PressEditor({
         });
         if (!response.ok) throw new Error('Autosave failed');
         const { spread: saved } = await response.json() as { spread: PressSpread };
+        savedSignatureRef.current = signature;
+        sceneRef.current = document;
+        // Always, mounted or not: a save that lands after they switched spreads
+        // must still reach PressApp, or going back opens the old scene and its
+        // next save writes that over the server copy.
+        onSpreadSavedRef.current(saved);
         if (mountedRef.current) {
-          sceneRef.current = document;
           const currentSignature = latestRef.current
             ? sceneContentSignature(latestRef.current.elements, latestRef.current.appState.gridSize)
             : signature;
           setSaveStatus(currentSignature === signature ? 'clean' : 'dirty');
-          onSpreadSavedRef.current(saved);
           // Deliberately not awaited — the save is already done and reported.
           void refreshThumbnail();
         }
@@ -712,7 +737,11 @@ export default function PressEditor({
   useEffect(() => () => {
     const pending = !!saveTimerRef.current;
     if (saveTimerRef.current) clearTimeout(saveTimerRef.current);
-    if (latestRef.current && !photoLabSessionRef.current) enqueueSave(latestRef.current, false);
+    const latest = latestRef.current;
+    if (latest && !photoLabSessionRef.current) {
+      const signature = sceneContentSignature(latest.elements, latest.appState.gridSize);
+      if (pending || signature !== savedSignatureRef.current) enqueueSave(latest, false, signature);
+    }
     // A change still waiting on its save when they leave gets its shelf picture too.
     if (pending) void refreshThumbnailRef.current(true);
   }, [enqueueSave]);
@@ -1316,21 +1345,25 @@ export default function PressEditor({
         mimeType: mimeType as BinaryFileData['mimeType'],
         created: Date.now(),
       }]);
-      const nextCrop = target.crop ? {
-        x: target.crop.x * (renderedNatural.width / target.crop.naturalWidth),
-        y: target.crop.y * (renderedNatural.height / target.crop.naturalHeight),
-        width: target.crop.width * (renderedNatural.width / target.crop.naturalWidth),
-        height: target.crop.height * (renderedNatural.height / target.crop.naturalHeight),
+      // The render and upload take seconds; read the photo again so a move
+      // made meanwhile isn't undone and a photo deleted meanwhile stays gone.
+      const current = api.getSceneElements().find((element) => element.id === target.id && !element.isDeleted);
+      if (!current || !isImageElement(current)) { setNotice('That photo was removed while the edge was rendering.'); return; }
+      const nextCrop = current.crop ? {
+        x: current.crop.x * (renderedNatural.width / current.crop.naturalWidth),
+        y: current.crop.y * (renderedNatural.height / current.crop.naturalHeight),
+        width: current.crop.width * (renderedNatural.width / current.crop.naturalWidth),
+        height: current.crop.height * (renderedNatural.height / current.crop.naturalHeight),
         naturalWidth: renderedNatural.width,
         naturalHeight: renderedNatural.height,
       } : null;
-      const updated = newElementWith(target, {
+      const updated = newElementWith(current, {
         fileId: nextFileId,
         status: 'saved',
         crop: nextCrop,
-        customData: { ...target.customData, press: nextRecipe },
+        customData: { ...current.customData, press: nextRecipe },
       }) as ExcalidrawImageElement;
-      const elements = api.getSceneElements().map((element) => element.id === target.id ? updated : element);
+      const elements = api.getSceneElements().map((element) => element.id === current.id ? updated : element);
       api.updateScene({
         elements,
         appState: { selectedElementIds: { [updated.id]: true } },
@@ -1595,9 +1628,12 @@ export default function PressEditor({
         }
       }
 
-      const updated = newElementWith(target, updates) as ExcalidrawImageElement;
+      // Measuring the picture can wait on a load; take the photo as it is now.
+      const current = api.getSceneElements().find((element) => element.id === target.id && !element.isDeleted);
+      if (!current || !isImageElement(current)) { setNotice('That photo was removed.'); return; }
+      const updated = newElementWith(current, updates) as ExcalidrawImageElement;
       api.updateScene({
-        elements: api.getSceneElements().map((element) => element.id === target.id ? updated : element),
+        elements: api.getSceneElements().map((element) => element.id === current.id ? updated : element),
         appState: { selectedElementIds: { [updated.id]: true } },
         captureUpdate: CaptureUpdateAction.IMMEDIATELY,
       });
@@ -1839,7 +1875,12 @@ export default function PressEditor({
 
   async function importZipFile(file: File) {
     if (file.size > 25 * 1024 * 1024) throw new Error(`${file.name} is over the 25 MB archive limit.`);
-    const archive = await unzipArchive(new Uint8Array(await file.arrayBuffer()));
+    const archive = await unzipArchive(new Uint8Array(await file.arrayBuffer()), (name) =>
+      name.toLowerCase().endsWith('press-pack.json')
+      || (!name.endsWith('/') && !name.startsWith('__MACOSX/') && !!PACK_IMAGE_MIMES[extensionOf(name)]),
+    ).catch((err) => {
+      throw new Error(err instanceof Error && /100 MB/.test(err.message) ? `${file.name} ${err.message}.` : (err instanceof Error ? err.message : String(err)));
+    });
     const entries = Object.entries(archive).filter(([name]) => !name.endsWith('/')
       && !name.startsWith('__MACOSX/') && !!PACK_IMAGE_MIMES[extensionOf(name)]);
     if (!entries.length) throw new Error(`${file.name} contains no supported images.`);

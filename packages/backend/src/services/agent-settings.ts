@@ -12,6 +12,7 @@
 // reading it back preferred the DB row, so it then quoted the value it had
 // failed to set. One function, used by both, is the fix.
 
+import { atomicWrite } from './heartbeat/atomic-write.js';
 import { readFileSync, writeFileSync, existsSync } from 'fs';
 import { join } from 'path';
 import * as yaml from 'js-yaml';
@@ -59,11 +60,8 @@ export function persistAgentSetting(key: string, value: string): void {
   const parsed = (yaml.load(readFileSync(configPath, 'utf-8')) as Record<string, any>) || {};
   if (!parsed.agent) parsed.agent = {};
   parsed.agent[key.slice('agent.'.length)] = value;
-  writeFileSync(
-    configPath,
-    yaml.dump(parsed, { lineWidth: -1, quoteStyle: 'double', forceQuotes: true }),
-    'utf-8',
-  );
+  // Written to a temp file and renamed in, so a crash or a full disk cannot leave aerie.yaml half written.
+  atomicWrite(configPath, yaml.dump(parsed, { lineWidth: -1, quoteStyle: 'double', forceQuotes: true }));
 }
 
 /**

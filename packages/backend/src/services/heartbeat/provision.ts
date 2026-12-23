@@ -321,7 +321,11 @@ if (elapsed < MIN_INTERVAL) {
   // 1180 x 3s ≈ 59 min per block: Sidney's stretched polling pattern.
   // Combined with 8-block ceiling = ~8h warmth; sleep mode parks true idle.
   note('loop-start', { iterations: 1180 });
-  for (let i = 0; i < 1180; i++) {
+  // Ends on a clock as well as a count: a block is killed at its 3600 s hook
+  // timeout, and 1180 polls that each took a little over 3 s used up the
+  // whole minute of slack.
+  const LOOP_DEADLINE = Date.now() + 3_480_000;
+  for (let i = 0; i < 1180 && Date.now() < LOOP_DEADLINE; i++) {
     const whyLoop = staleReason();
     if (whyLoop) {
       // The tick stops here. If this ever fires on a session that is still

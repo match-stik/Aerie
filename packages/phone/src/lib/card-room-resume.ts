@@ -37,3 +37,22 @@ export function resumeTabFor(table: ResumableTable | null | undefined, now = Dat
   const touched = Date.parse(table.updatedAt ?? '');
   return Number.isFinite(touched) && now - touched < RECENT_MS ? tab : null;
 }
+
+const GAME_FOR_TAB: Record<CardRoomTab, string> = Object.fromEntries(
+  Object.entries(TABS).map(([game, tab]) => [tab, game]),
+) as Record<CardRoomTab, string>;
+
+/** The table a board may act on. Every tab used to get the one live table's id,
+ *  and a board's 'new' rewrote that table in place, so dealing Hearts mid-way
+ *  through Solitaire wiped the Solitaire. A board gets the table only when it
+ *  holds its own game, or the bare table nobody is playing a game on yet. */
+export function tableIdForTab(table: { id: string; game?: string | null } | null | undefined, tab: CardRoomTab): string | null {
+  if (!table) return null;
+  if (!table.game || table.game === 'freeplay') return table.id;
+  return TABS[table.game] === tab ? table.id : null;
+}
+
+/** The game name a tab's table carries, for keeping the room's copy in step. */
+export function gameForTab(tab: CardRoomTab): string {
+  return GAME_FOR_TAB[tab];
+}

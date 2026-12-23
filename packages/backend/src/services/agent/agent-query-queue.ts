@@ -15,7 +15,6 @@ const QUEUE_TIMEOUT_MS = 90_000;
 export const AUTONOMOUS_QUEUE_TIMEOUT_MS = 30 * 60_000;
 export const ROOM_QUEUE_TIMEOUT_MS = 10 * 60_000;
 export const QUEUE_TIMEOUT_MESSAGE = '[Request timed out in queue]';
-
 const BUSY_TAIL = 'is busy — please try again in a moment]';
 /** The queue's own 'too many waiting' answer, which is not anybody's reply. */
 export function isQueueBusyReply(text: string): boolean {

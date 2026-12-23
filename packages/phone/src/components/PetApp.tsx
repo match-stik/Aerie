@@ -374,6 +374,15 @@ export function PetApp({ onClose, themeConfig, themeMode }: PetAppProps) {
       }
       if (data?.events) setEvents(data.events);
     });
+    // A companion tending the familiar while this page is open shows up now.
+    const onUpdate = () => {
+      petApi('').then((data) => {
+        if (data?.pet) setPet(petFromServer(data.pet));
+        if (data?.events) setEvents(data.events);
+      });
+    };
+    window.addEventListener('aerie:pet-update', onUpdate);
+    return () => window.removeEventListener('aerie:pet-update', onUpdate);
   }, []);
 
   function interact(nextAction: PetAction) {

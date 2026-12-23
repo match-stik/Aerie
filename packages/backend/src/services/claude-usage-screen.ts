@@ -49,13 +49,17 @@ const MONTHS = ['jan', 'feb', 'mar', 'apr', 'may', 'jun', 'jul', 'aug', 'sep', '
  * a date without a year is this year's, or next year's if it has passed.
  */
 export function parseResetUtc(text: string, now: Date = new Date()): string | null {
-  const m = text.trim().match(/^(?:([A-Za-z]{3})[a-z]*\s+(\d{1,2}),\s*)?(\d{1,2})(?::(\d{2}))?\s*(am|pm)$/i);
+  const m = text.trim().match(/^(?:([A-Za-z]{2,})\s+(\d{1,2}),\s*)?(\d{1,2})(?::(\d{2}))?\s*(am|pm)$/i);
   if (!m) return null;
   let hour = Number(m[3]) % 12;
   if (m[5].toLowerCase() === 'pm') hour += 12;
   const minute = m[4] ? Number(m[4]) : 0;
   if (m[1]) {
-    const month = MONTHS.indexOf(m[1].toLowerCase());
+    // The screen repaints by moving the cursor, so a letter it already drew can be
+    // missing from what we read ('De 22' for 'Dec 22'); a unique start is enough.
+    const word = m[1].toLowerCase();
+    const matches = MONTHS.filter((mo) => mo.startsWith(word.slice(0, 3)));
+    const month = matches.length === 1 ? MONTHS.indexOf(matches[0]) : -1;
     if (month < 0) return null;
     let at = Date.UTC(now.getUTCFullYear(), month, Number(m[2]), hour, minute);
     if (at < now.getTime() - 86_400_000) at = Date.UTC(now.getUTCFullYear() + 1, month, Number(m[2]), hour, minute);
@@ -88,7 +92,9 @@ export function parseUsageScreen(raw: string, now: Date = new Date()): UsageScre
   let week: UsageBar | null = null;
   let model: (UsageBar & { label: string }) | null = null;
   for (let i = 0; i < lines.length; i++) {
-    const heading = lines[i].match(/^Current (session|week)(?:\s*\(([^)]+)\))?$/i);
+    // A heading may carry a note after it ('Current session · 2x' during the holiday double-usage deal),
+    // which the old end-of-line anchor read as no heading at all, so the meter kept its last reading.
+    const heading = lines[i].match(/^Current (session|week)(?:\s*\(([^)]+)\))?(?:\s*·.*)?$/i);
     if (!heading) continue;
     let percent: number | null = null;
     let resetsAt: string | null = null;

@@ -2,7 +2,7 @@
 import { Router } from 'express';
 import { isLocalhost } from './local.js';
 import crypto from 'crypto';
-import { createMessage, updateThreadActivity, getDb, getCompanionBySlug } from '../../services/db.js';
+import { createMessage, updateThreadActivity, getDb, getCompanionBySlug, listThreads } from '../../services/db.js';
 import { registry } from '../../services/ws.js';
 import { getAerieConfig } from '../../config.js';
 import { resolveNoteColor } from '../../services/note-color.js';
@@ -78,9 +78,12 @@ router.post('/internal/sticker-send', (req, res) => {
     return;
   }
 
-  const { pack, name, threadId } = req.body;
+  const { pack, name } = req.body;
+  // No thread named goes to the newest one, as share does: nothing writes the
+  // .aerie-thread file sc used to read, so sc sticker always arrived without one.
+  const threadId: string | undefined = req.body.threadId || listThreads({ includeArchived: false, limit: 1 })[0]?.id;
   if (!pack || !name || !threadId) {
-    res.status(400).json({ error: 'pack, name, and threadId required' });
+    res.status(400).json({ error: pack && name ? 'No thread to send it to' : 'pack and name required' });
     return;
   }
 
@@ -97,8 +100,12 @@ router.post('/internal/sticker-send', (req, res) => {
       id: msgId,
       threadId,
       role: 'companion',
-      content: sticker.url,
-      contentType: 'sticker',
+      // As the ::pack_name:: token the phone already unfolds into the picture:
+      // the messages table's content_type CHECK has never allowed 'sticker', so
+      // a row of that type was refused and this door always answered 500
+      //.
+      content: `::${pack}_${name}::`,
+      contentType: 'text',
       metadata: { stickerName: sticker.name, packName: pack },
       createdAt: now,
     });

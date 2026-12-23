@@ -5,7 +5,11 @@
 // only has to send these at their times. Kept free of the app so the shape of
 // a command can be checked without a toy in the room.
 
-import type { ToyRemoteCommand, ToyStep } from '@aerie/shared';
+import { TOY_REMOTE_MIN_STEP_MS, type ToyRemoteCommand, type ToyStep } from '@aerie/shared';
+
+/** The most rounds a play may loop, and the furthest off its end may be (the house allows up to an hour). */
+export const EVENT_LOOPS_MAX = 50;
+export const EVENT_MAX_MS = 4 * 60 * 60_000;
 import { motorsFor, presetsFor } from './toy-motors';
 
 export interface PlanToy {
@@ -81,7 +85,11 @@ export function presetTargets(command: Pick<ToyRemoteCommand, 'toyId' | 'preset'
  */
 export function eventsFor(motors: readonly PlannedMotor[], loops: number, maxMs: number): ToyEvent[] {
   const events: ToyEvent[] = [];
-  const rounds = Math.max(1, Math.floor(loops));
+  // The house's numbers are not trusted blindly: at most 50 rounds,
+  // no step shorter than the house's own floor, and an end that is a real
+  // number no further off than four hours.
+  const rounds = Math.min(EVENT_LOOPS_MAX, Math.max(1, Math.floor(Number.isFinite(loops) ? loops : 1)));
+  maxMs = Number.isFinite(maxMs) ? Math.max(0, Math.min(maxMs, EVENT_MAX_MS)) : 0;
   for (const motor of motors) {
     let t = 0;
     let current = -1;
@@ -94,7 +102,7 @@ export function eventsFor(motors: readonly PlannedMotor[], loops: number, maxMs:
       for (const [level, ms] of motor.steps) {
         if (t >= maxMs) break outer;
         push(t, level);
-        t += ms;
+        t += Number.isFinite(ms) ? Math.max(TOY_REMOTE_MIN_STEP_MS, ms) : TOY_REMOTE_MIN_STEP_MS;
       }
     }
     push(Math.min(t, maxMs), 0);

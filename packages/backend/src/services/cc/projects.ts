@@ -2,7 +2,7 @@
 // Projects: a name, an owner and a deadline that tasks gather under.
 
 import { uuid } from './helpers.js';
-import { deleteById, insertRow, many, patchRow, rowById } from './rows.js';
+import { change, deleteById, insertRow, many, patchRow, rowById } from './rows.js';
 
 export interface Project {
   id: string;
@@ -65,5 +65,8 @@ export function updateProject(id: string, updates: Partial<{
 }
 
 export function deleteProject(id: string): boolean {
+  // Its tasks come back to the inbox instead of pointing at a project that is gone;
+  // foreign keys are off here, so SET NULL never ran.
+  change('UPDATE tasks SET project_id = NULL WHERE project_id = ?', id);
   return deleteById('projects', id);
 }

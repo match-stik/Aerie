@@ -81,7 +81,7 @@ try {
     const first = block.content.indexOf(oldText);
     if (first < 0) throw new Error(`Text not found in ${scope}/${label}`);
     if (block.content.indexOf(oldText, first + oldText.length) >= 0) throw new Error(`Text occurs more than once in ${scope}/${label}`);
-    setBlock(scope, label, block.content.replace(oldText, newText));
+    setBlock(scope, label, block.content.replace(oldText, () => newText));
     const updated = getBlock(scope, label);
     process.stdout.write(JSON.stringify({ action: 'replaced', scope, label, block_chars: updated.content.length, updated_at: updated.updated_at }) + '\n');
   } else if (command === 'rethink') {

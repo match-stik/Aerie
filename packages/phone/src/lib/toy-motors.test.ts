@@ -44,3 +44,12 @@ test('a toy with an air pump gets a pump slider that tops out at 3 (untested on 
   assert.deepEqual(commands(MAX2), ['VIBRATE', 'AIR_AUTO']);
   assert.equal(motorsFor({ commands: MAX2 }).find((m) => m.command === 'AIR_AUTO')?.max, 3);
 });
+
+test('a toy with numbered motors keeps its other kind too (VIBRATE1, VIBRATE2 and OSCILLATE)', () => {
+  assert.deepEqual(commands(['VIBRATE1', 'VIBRATE2', 'OSCILLATE']), ['VIBRATE1', 'VIBRATE2', 'OSCILLATE']);
+});
+
+test('a thrust-only toy gets no dead Vibration slider', () => {
+  assert.deepEqual(commands(['THRUST']), ['THRUST']);
+  assert.deepEqual(commands([]), ['VIBRATE'], 'a toy that says nothing keeps the one slider');
+});

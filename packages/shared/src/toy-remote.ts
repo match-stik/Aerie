@@ -70,6 +70,8 @@ export interface ToyRemoteCommand {
   /** play replaces whatever this lane had running; stop ends it; light
    *  switches a toy's light and leaves whatever is playing alone. */
   action: 'play' | 'stop' | 'light';
+  /** For a stop: only end the play this command started, and nothing newer (the late-answer stop). */
+  ends?: string;
   /** The light ask, for action light. */
   light?: ToyLightAsk;
   /** One toy by id; when absent, every connected toy that has the motor. */

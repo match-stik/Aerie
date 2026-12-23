@@ -53,6 +53,8 @@ export interface AerieState {
   unreadCounts: Record<string, number>;
   loadingThread: boolean;
   streamingMessageId: string | null;
+  /** Which thread the live reply belongs to; the chat draws it only there. */
+  streamingThreadId: string | null;
   streamingTokens: string;
   toolEvents: Record<string, ToolEvent[]>;
   toolOffsets: Record<string, Array<{ toolId: string; textOffset: number }>>;
@@ -93,6 +95,7 @@ const initialState: AerieState = {
   unreadCounts: {},
   loadingThread: false,
   streamingMessageId: null,
+  streamingThreadId: null,
   streamingTokens: '',
   toolEvents: {},
   toolOffsets: {},

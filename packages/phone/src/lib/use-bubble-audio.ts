@@ -26,6 +26,12 @@ export function useBubbleAudio({ messageId, isUser, isVoice, textToSpeak, textCo
     [audioBlobUrl],
   );
 
+  // A voice note playing when its bubble goes away has no stop button left
+  // anywhere, so it stops with the bubble.
+  const audioElementRef = useRef<HTMLAudioElement | null>(null);
+  audioElementRef.current = audioElement;
+  React.useEffect(() => () => { audioElementRef.current?.pause(); }, []);
+
   const handlePlayAudio = async () => {
     if (isPlaying && streamAbortRef.current) {
       streamAbortRef.current.abort();

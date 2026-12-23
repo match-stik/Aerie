@@ -23,7 +23,7 @@ import { useHouseRoster, OWNER_SIGIL } from '../../lib/house';
 import { cn } from '../../lib/utils';
 import { useBackHandler } from '../../lib/use-back-handler';
 import type { ThemeConfig } from '../../lib/theme';
-import { resumeTabFor } from '../../lib/card-room-resume';
+import { resumeTabFor, tableIdForTab, gameForTab, type CardRoomTab } from '../../lib/card-room-resume';
 
 type CardId = string;
 
@@ -99,6 +99,20 @@ export function CardRoom({ colors }: CardRoomProps) {
   // Nothing is drawn until the room knows whether a game is live, so it opens
   // straight onto that game instead of flashing the bare table first.
   const [opened, setOpened] = useState(false);
+
+  // A board that starts or moves a table tells the room which one, and which
+  // game is on it now, so the next board asks about its own and not this one.
+  // One stable callback per tab, so a board's effects don't re-run on every
+  // room render (Rat Screw's timers restarted on each one).
+  const boardTableCallbacks = useRef(new Map<CardRoomTab, (id: string) => void>());
+  const boardTable = (tab: CardRoomTab) => {
+    let fn = boardTableCallbacks.current.get(tab);
+    if (!fn) {
+      fn = (id: string) => setTable((t) => (t ? { ...t, id, game: gameForTab(tab) } : t));
+      boardTableCallbacks.current.set(tab, fn);
+    }
+    return fn;
+  };
 
   const load = useCallback(async () => {
     try {
@@ -262,8 +276,8 @@ export function CardRoom({ colors }: CardRoomProps) {
         {modeSwitch}
         <div className={cn(roomSurface, 'flex flex-col overflow-hidden')}>
           <div className="min-h-0 flex-1 overflow-y-auto p-1 scrollbar-hide">
-            <KlondikeBoard tableId={table?.id ?? null} colors={colors}
-                           onTableId={(id) => setTable((t) => (t ? { ...t, id } : t))} />
+            <KlondikeBoard tableId={tableIdForTab(table, 'klondike')} colors={colors}
+                           onTableId={boardTable('klondike')} />
           </div>
         </div>
         {rail}
@@ -277,8 +291,8 @@ export function CardRoom({ colors }: CardRoomProps) {
         {modeSwitch}
         <div className={cn(roomSurface, 'flex flex-col overflow-hidden')}>
           <div className="min-h-0 flex-1 overflow-hidden">
-            <EuchreBoard tableId={table?.id ?? null} colors={colors}
-                         onTableId={(id) => setTable((t) => (t ? { ...t, id } : t))} />
+            <EuchreBoard tableId={tableIdForTab(table, 'euchre')} colors={colors}
+                         onTableId={boardTable('euchre')} />
           </div>
         </div>
         {rail}
@@ -292,8 +306,8 @@ export function CardRoom({ colors }: CardRoomProps) {
         {modeSwitch}
         <div className={cn(roomSurface, 'flex flex-col overflow-hidden')}>
           <div className="min-h-0 flex-1 overflow-hidden">
-            <SpadesBoard tableId={table?.id ?? null} colors={colors}
-                         onTableId={(id) => setTable((t) => (t ? { ...t, id } : t))} />
+            <SpadesBoard tableId={tableIdForTab(table, 'spades')} colors={colors}
+                         onTableId={boardTable('spades')} />
           </div>
         </div>
         {rail}
@@ -307,8 +321,8 @@ export function CardRoom({ colors }: CardRoomProps) {
         {modeSwitch}
         <div className={cn(roomSurface, 'flex flex-col overflow-hidden')}>
           <div className="min-h-0 flex-1 overflow-hidden">
-            <HeartsBoard tableId={table?.id ?? null} colors={colors}
-                         onTableId={(id) => setTable((t) => (t ? { ...t, id } : t))} />
+            <HeartsBoard tableId={tableIdForTab(table, 'hearts')} colors={colors}
+                         onTableId={boardTable('hearts')} />
           </div>
         </div>
         {rail}
@@ -322,8 +336,8 @@ export function CardRoom({ colors }: CardRoomProps) {
         {modeSwitch}
         <div className={cn(roomSurface, 'flex flex-col overflow-hidden')}>
           <div className="min-h-0 flex-1 overflow-hidden">
-            <PresidentBoard tableId={table?.id ?? null} colors={colors}
-                            onTableId={(id) => setTable((t) => (t ? { ...t, id } : t))} />
+            <PresidentBoard tableId={tableIdForTab(table, 'president')} colors={colors}
+                            onTableId={boardTable('president')} />
           </div>
         </div>
         {rail}
@@ -337,8 +351,8 @@ export function CardRoom({ colors }: CardRoomProps) {
         {modeSwitch}
         <div className={cn(roomSurface, 'flex flex-col overflow-hidden')}>
           <div className="min-h-0 flex-1 overflow-hidden">
-            <EightsBoard tableId={table?.id ?? null} colors={colors}
-                         onTableId={(id) => setTable((t) => (t ? { ...t, id } : t))} />
+            <EightsBoard tableId={tableIdForTab(table, 'eights')} colors={colors}
+                         onTableId={boardTable('eights')} />
           </div>
         </div>
         {rail}
@@ -352,8 +366,8 @@ export function CardRoom({ colors }: CardRoomProps) {
         {modeSwitch}
         <div className={cn(roomSurface, 'flex flex-col overflow-hidden')}>
           <div className="min-h-0 flex-1 overflow-hidden">
-            <GolfBoard tableId={table?.id ?? null} colors={colors}
-                       onTableId={(id) => setTable((t) => (t ? { ...t, id } : t))} />
+            <GolfBoard tableId={tableIdForTab(table, 'golf')} colors={colors}
+                       onTableId={boardTable('golf')} />
           </div>
         </div>
         {rail}
@@ -367,8 +381,8 @@ export function CardRoom({ colors }: CardRoomProps) {
         {modeSwitch}
         <div className={cn(roomSurface, 'flex flex-col overflow-hidden')}>
           <div className="min-h-0 flex-1 overflow-hidden">
-            <RatScrewBoard tableId={table?.id ?? null} colors={colors}
-                           onTableId={(id) => setTable((t) => (t ? { ...t, id } : t))} />
+            <RatScrewBoard tableId={tableIdForTab(table, 'ratscrew')} colors={colors}
+                           onTableId={boardTable('ratscrew')} />
           </div>
         </div>
         {rail}

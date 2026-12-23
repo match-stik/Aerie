@@ -2,6 +2,7 @@
 import { useBackHandler } from '../../lib/use-back-handler';
 import React, { useRef, useState, useCallback } from "react";
 import { PushNotifications } from "@capacitor/push-notifications";
+import { registerNativePush } from '../../lib/native-push';
 import { disableWebPush, enableWebPush } from "../../lib/web-push";
 import { Capacitor } from "@capacitor/core";
 import { AppTheme, ThemeId, AppSettings, EmojiPack } from "../../types";
@@ -129,38 +130,8 @@ export function useSettingsState({
           }
 
           if (permStatus.receive === "granted") {
-            // LISTENERS FIRST, THEN register(). On a device that already holds a
-            // cached token the "registration" event fires immediately — before
-            // anything is listening if register() goes first — and the token is
-            // never sent, so enabling push silently does nothing and there is no
-            // error anywhere to find. Reported by Rose and Sol on a fresh install.
-            await PushNotifications.addListener("registration", async (token) => {
-              console.log("[Aerie] FCM token generated");
-
-              // The house holds the Firebase credentials and does the sending,
-              // so the token is registered here rather than with the old
-              // Cloudflare worker the old phone bridge used.
-              try {
-                await fetch("/api/push/subscribe", {
-                  method: "POST",
-                  headers: { "Content-Type": "application/json" },
-                  credentials: "include",
-                  body: JSON.stringify({
-                    deviceToken: token.value,
-                    deviceLabel: Capacitor.getPlatform(),
-                  }),
-                });
-              } catch (e) {
-                console.error("[Aerie] Failed to register push token:", e);
-              }
-            });
-
-            await PushNotifications.addListener("registrationError", (error) => {
-              console.error("Push Registration Error: " + error.error);
-            });
-
-            // Both listeners are attached; now ask for the token.
-            await PushNotifications.register();
+            // Listeners once per run, then the token (lib/native-push.ts).
+            await registerNativePush();
           } else {
             console.warn(
               "Push Notification permissions denied by user.",

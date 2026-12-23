@@ -16,7 +16,7 @@ import { getDisabledMcpServers, setDisabledMcpServers, buildMcpStatusWithDisable
 import { PRIORITIES, QueryQueue, AUTONOMOUS_QUEUE_TIMEOUT_MS, queueTimeoutFor } from './agent/agent-query-queue.js';
 import { createAgentMutableState, hasCodexCompanionLanes, loadCodexSessionsIfNeeded, codexLaneKeysForThread, clearCodexSession } from './agent/agent-state.js';
 import { processViaRouter } from './agent/agent-router-query.js';
-import { dispatchAgentTurn } from './agent/agent-dispatch.js';
+import { noteTurnStopped, dispatchAgentTurn } from './agent/agent-dispatch.js';
 import { listAgentSessions } from './agent/session-list.js';
 import { deliverSideNoteToBusySession, busyHeartbeatSessionCount } from './heartbeat/supervisor.js';
 import { deliverSideNoteToBusyCodexLane } from './runtimes/codex-side-notes.js';
@@ -162,14 +162,15 @@ export class AgentService {
       agentState.activeAbortController.abort();
       return true;
     }
-    for (const runtime of agentState.activeRouterRuntimes.values()) {
-      if (runtime.abort('stop')) return true;
+    for (const [threadId, runtime] of agentState.activeRouterRuntimes.entries()) {
+      if (runtime.abort('stop')) { noteTurnStopped(threadId); return true; }
     }
     return false;
   }
 
   /** Abort the in-flight router/CLI turn for a thread (e.g. on message edit). */
   abortThreadGeneration(threadId: string): boolean {
+    noteTurnStopped(threadId);
     const rt = agentState.activeRouterRuntimes.get(threadId);
     return rt ? rt.abort() : false;
   }

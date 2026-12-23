@@ -38,6 +38,7 @@ export {
   useSystemStatus,
   useIsStreaming,
   useStreaming,
+  useStreamingId,
   useStreamingSegments,
   useTotalUnread,
   buildStreamingSegments,

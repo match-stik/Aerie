@@ -85,6 +85,10 @@ export function getPet(): VirtualPet {
     joy: clamp(pet.joy - elapsedHours * DECAY_PER_HOUR.joy),
     energy: clamp(pet.energy - elapsedHours * DECAY_PER_HOUR.energy),
   };
+  // Nothing written until a whole point has gone: saving the rounded value and
+  // a new time on every read lost the fraction each time, so a screen that
+  // polled every minute stopped the decay altogether.
+  if (decayed.hunger === pet.hunger && decayed.joy === pet.joy && decayed.energy === pet.energy) return pet;
   getDb().prepare('UPDATE virtual_pet SET hunger = ?, joy = ?, energy = ?, updated_at = ? WHERE id = ?')
     .run(decayed.hunger, decayed.joy, decayed.energy, new Date().toISOString(), PET_ID);
   return { ...pet, ...decayed, updated_at: new Date().toISOString() };

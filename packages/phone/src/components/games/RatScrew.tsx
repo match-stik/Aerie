@@ -90,6 +90,28 @@ export function RatScrewBoard({ tableId, colors, onTableId }: RatScrewBoardProps
     }
   }, [onTableId]);
 
+  // Pick a live game back up on mount, as every other board does; Rat Screw was
+  // the one that showed Deal the table over a game still running on the house.
+  useEffect(() => {
+    let cancelled = false;
+    void (async () => {
+      if (!tableId) return;
+      const res = await apiFetch(`/api/games/cards?id=${encodeURIComponent(tableId)}`);
+      const body = await res.json().catch(() => null);
+      if (cancelled || !body?.table || body.table.game !== 'rat-screw') return;
+      tableRef.current = body.table.id;
+      if (body.table.state && (body.table.state as RatScrewGame).phase) setGame(body.table.state as RatScrewGame);
+    })();
+    return () => { cancelled = true; };
+  }, [tableId]);
+
+  // A flip or resolve the house didn't take used to leave the table frozen with
+  // nothing left to re-run it; this nudges the timers to try again.
+  const [retryTick, setRetryTick] = useState(0);
+  const retrySoon = useCallback(() => {
+    window.setTimeout(() => setRetryTick((n) => n + 1), 2500);
+  }, []);
+
   const deal = useCallback(() => {
     // A fresh deal always opens its own table so a half-played Klondike is
     // never overwritten by an enthusiastic slap night.
@@ -114,10 +136,10 @@ export function RatScrewBoard({ tableId, colors, onTableId }: RatScrewBoardProps
     if (!ownerSeat || !game || game.phase !== 'playing' || game.turn === ownerSeat || railTyping) return;
     const actor = game.turn;
     const timer = window.setTimeout(() => {
-      void act('flip', { actor });
+      void act('flip', { actor }).then((moved) => { if (!moved) retrySoon(); });
     }, 2000 + Math.random() * 1200);
     return () => window.clearTimeout(timer);
-  }, [game, act, railTyping, ownerSeat]);
+  }, [game, act, railTyping, ownerSeat, retryTick, retrySoon]);
 
   // Arm their person's reaction clock when the slap window renders, and resolve the race
   // at the moment the fastest rolled hand actually lands — so a companion's slap is
@@ -135,10 +157,10 @@ export function RatScrewBoard({ tableId, colors, onTableId }: RatScrewBoardProps
     const rolls = Object.values(game.slap?.rolls ?? {});
     const fastest = rolls.length ? Math.min(...rolls) : windowMs;
     const timer = window.setTimeout(() => {
-      void act('resolve');
+      void act('resolve').then((moved) => { if (!moved) retrySoon(); });
     }, Math.min(fastest, windowMs) + 200);
     return () => window.clearTimeout(timer);
-  }, [game, act]);
+  }, [game, act, retryTick, retrySoon]);
 
   const onSlap = useCallback(() => {
     if (!game || game.phase === 'won') return;

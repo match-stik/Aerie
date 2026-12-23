@@ -88,3 +88,11 @@ test('red on its own is the word, and a sentence with red in it is not', () => {
   for (const said of ['red', 'Red', 'RED', '*red*', 'red.', 'red!!', ' red ', 'red red', '"red"']) assert.equal(isRedWord(said), true, said);
   for (const said of ['the red one', 'red light', 'bored', 'redo', 'reddish', '', 'stop']) assert.equal(isRedWord(said), false, said);
 });
+
+test('the house\'s numbers are not trusted blindly: a zero-length step and a huge loop count cannot spin', () => {
+  const motor = { toyId: 't', command: 'VIBRATE', label: 'Vibration', max: 20, steps: [[5, 0], [10, 0]] as [number, number][] };
+  const events = eventsFor([motor], 1e9, 60_000);
+  assert.ok(events.length <= 50 * 2 + 1, `${events.length} events`);
+  assert.equal(events[events.length - 1].level, 0, 'and it still ends at zero');
+  assert.ok(eventsFor([motor], 3, Number.NaN).every((e) => e.level === 0), 'a nonsense end plays nothing but its zero');
+});

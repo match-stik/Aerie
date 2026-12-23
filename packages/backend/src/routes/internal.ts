@@ -683,15 +683,25 @@ async function runBackfillLoop(batchSize: number, intervalMs: number): Promise<v
       console.log(`[backfill] Complete. ${embedded}/${total} messages indexed (${backfillErrors} errors).`);
       return;
     }
+    let savedThisBatch = 0;
     for (const msg of unembedded) {
       if (!backfillRunning) return;
       try {
         const vector = await embed(msg.content);
         saveEmbedding(msg.id, vectorToBuffer(vector));
         backfillProcessed++;
+        savedThisBatch++;
       } catch {
         backfillErrors++;
       }
+    }
+    // A failed message is never marked, so it comes back in the next batch; a
+    // whole batch with nothing saved (a missing model, say) would go round
+    // forever. Stop and say so instead.
+    if (savedThisBatch === 0) {
+      backfillRunning = false;
+      console.warn(`[backfill] Stopped: a whole batch of ${unembedded.length} failed to embed. Is the embedding model there? (${backfillErrors} errors)`);
+      return;
     }
     if (backfillProcessed % 500 === 0) {
       const { embedded, total } = getEmbeddingCount();

@@ -733,9 +733,9 @@ export class TelegramService {
       return;
     }
 
-    // Check for stale polling during waking hours (8am-midnight London)
-    const londonHour = new Date().toLocaleString('en-GB', { timeZone: 'Europe/London', hour: 'numeric', hour12: false });
-    const hour = parseInt(londonHour, 10);
+    // Check for stale polling during waking hours (8am to midnight on the house's own clock, not London's)
+    const houseHour = new Date().toLocaleString('en-GB', { timeZone: getAerieConfig().identity.timezone || 'UTC', hour: 'numeric', hour12: false });
+    const hour = parseInt(houseHour, 10);
     const isWakingHours = hour >= 8 && hour < 24;
 
     if (isWakingHours && this.lastPollingActivity > 0) {

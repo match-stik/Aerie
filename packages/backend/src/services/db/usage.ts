@@ -6,6 +6,7 @@
 // Thornvale (see NOTICE).
 
 import { getDb } from './state.js';
+import { getAerieConfig } from '../../config.js';
 import type { UsageEvent, UsageBucket, UsageToolRow } from '@aerie/shared';
 export type { UsageEvent, UsageBucket, UsageToolRow } from '@aerie/shared';
 
@@ -98,13 +99,28 @@ const BUCKET_BY: Record<string, string> = {
   day: 'substr(created_at, 1, 10)',
 };
 
+/** Minutes the house's timezone sits from UTC right now, so a day bucket is the owner's day, not London's. */
+function herOffsetMinutes(): number {
+  try {
+    const tz = getAerieConfig().identity.timezone || 'UTC';
+    const now = new Date();
+    const local = new Date(now.toLocaleString('en-US', { timeZone: tz }));
+    const utc = new Date(now.toLocaleString('en-US', { timeZone: 'UTC' }));
+    return Math.round((local.getTime() - utc.getTime()) / 60_000);
+  } catch {
+    return 0;
+  }
+}
+
 /** Token sums and a turn count per bucket, buckets in order. */
 export function getUsageAggregate(filter: {
   since?: string;
   until?: string;
   groupBy?: 'model' | 'platform' | 'mode' | 'wake_type' | 'thread_id' | 'day';
 }): UsageBucket[] {
-  const bucket = (filter.groupBy && BUCKET_BY[filter.groupBy]) || "'all'";
+  const bucket = filter.groupBy === 'day'
+    ? `date(created_at, '${herOffsetMinutes()} minutes')`
+    : (filter.groupBy && BUCKET_BY[filter.groupBy]) || "'all'";
   const where = whereOf([['created_at >= ?', filter.since], ['created_at <= ?', filter.until]]);
   const sum = (column: string) => `COALESCE(SUM(${column}), 0) AS ${column}`;
   return getDb().prepare(

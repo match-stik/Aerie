@@ -20,6 +20,14 @@ import {
 } from '../aerie';
 import type { ThreadSummary } from '../aerie';
 
+
+// A refused change must not look like it took: the callers below catch this
+// and leave the list as the house has it.
+function okOrThrow(res: Response): Response {
+  if (!res.ok) throw new Error(`HTTP ${res.status}`);
+  return res;
+}
+
 export interface CompanionOption {
   id: string;
   display_name: string;
@@ -142,11 +150,11 @@ export function ThreadSwitcher({ isOpen, onClose, themeConfig, themeMode, compan
     const name = renameValue.trim();
     if (name) {
       try {
-        await apiFetch(`/api/threads/${threadId}`, {
+        okOrThrow(await apiFetch(`/api/threads/${threadId}`, {
           method: 'PATCH',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ name }),
-        });
+        }));
         await loadThreads();
       } catch (err) {
         console.error('Failed to rename thread:', err);
@@ -170,11 +178,11 @@ export function ThreadSwitcher({ isOpen, onClose, themeConfig, themeMode, compan
     setModelPickerFor(null);
     setMenuThreadId(null);
     try {
-      await apiFetch(`/api/threads/${threadId}`, {
+      okOrThrow(await apiFetch(`/api/threads/${threadId}`, {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ model }),
-      });
+      }));
       await loadThreads();
     } catch (err) {
       console.error('Failed to set the thread model:', err);
@@ -236,11 +244,11 @@ export function ThreadSwitcher({ isOpen, onClose, themeConfig, themeMode, compan
 
   async function setOwnRoom(threadId: string, on: boolean) {
     try {
-      await apiFetch(`/api/threads/${threadId}`, {
+      okOrThrow(await apiFetch(`/api/threads/${threadId}`, {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ own_room: on }),
-      });
+      }));
       setRoomNote({ id: threadId, text: on ? 'This thread answers from its own room from the next message.' : 'This thread is back in the main room.' });
       await loadThreads();
     } catch (err) {
@@ -306,7 +314,7 @@ export function ThreadSwitcher({ isOpen, onClose, themeConfig, themeMode, compan
   async function archive(threadId: string) {
     setMenuThreadId(null);
     try {
-      await apiFetch(`/api/threads/${threadId}/archive`, { method: 'POST' });
+      okOrThrow(await apiFetch(`/api/threads/${threadId}/archive`, { method: 'POST' }));
       // Do NOT move the user off the thread here. The server broadcasts
       // thread_archived and the socket handler owns the switch, exactly as it
       // does for delete — the June 21 comment below is about what happens when
@@ -321,7 +329,7 @@ export function ThreadSwitcher({ isOpen, onClose, themeConfig, themeMode, compan
   // nothing anywhere put it back in the list.
   async function unarchive(threadId: string) {
     try {
-      await apiFetch(`/api/threads/${threadId}/unarchive`, { method: 'POST' });
+      okOrThrow(await apiFetch(`/api/threads/${threadId}/unarchive`, { method: 'POST' }));
       setArchivedThreads((prev) => prev.filter((t) => t.id !== threadId));
       await loadThreads();
     } catch (err) {

@@ -272,6 +272,12 @@ export function codexHistoryBeforeTurn(
  * routing value maps to the warm CLI lane: Claude models ride the interactive
  * heartbeat session on subscription billing, never the metered Agent SDK.
  */
+/** When Stop or an edit last asked a thread's turn to end; A Lane Each checks it between companions. */
+const stopRequestedAt = new Map<string, number>();
+export function noteTurnStopped(threadId: string): void {
+  stopRequestedAt.set(threadId, Date.now());
+}
+
 export async function dispatchAgentTurn(
   threadId: string,
   content: string,
@@ -447,6 +453,8 @@ export async function dispatchAgentTurn(
     };
     const spoken: Array<{ name: string; text: string }> = [];
     const replies: string[] = [];
+    const laneTurnStartedAt = Date.now();
+    const stoppedSinceStart = () => (stopRequestedAt.get(threadId) ?? 0) >= laneTurnStartedAt;
     for (const { lane, laneModel, laneRoute } of plan) {
       if (!laneRoute) {
         // Nothing subscription-backed can carry them. Skipping is the same call
@@ -476,6 +484,8 @@ export async function dispatchAgentTurn(
           laneRoute, isAutonomous,
         );
         if (platformOpts?.listening?.controller.signal.aborted) return replies.join('\n\n');
+        // Stop or an edit ends the whole round, not just the companion it caught.
+        if (stoppedSinceStart()) return replies.join('\n\n');
         if (reply && reply.trim()) {
           spoken.push({ name: displayName, text: reply });
           replies.push(reply);
@@ -487,6 +497,7 @@ export async function dispatchAgentTurn(
       }
     }
     if (replies.length > 0) return replies.join('\n\n');
+    if (stoppedSinceStart()) return '';
     console.warn('[Agent] Multi-lane room produced nothing — falling through to the shared lane');
   }
 
@@ -514,7 +525,11 @@ export async function dispatchAgentTurn(
     if (bellOwner) {
       console.log(`[Agent] Wake lane: ${bellOwner.slug} (Codex thread, ${threadId})`);
     }
-    const codexModel = companionTurnModel(companionRowOrNull(codexCompanion?.id), isAutonomous, model);
+    // A companion whose own model is a Claude one cannot run on the Codex lane;
+    // the house model answers instead (the start threw and
+    // left the lane looking busy, swallowing side notes).
+    const ownModel = companionTurnModel(companionRowOrNull(codexCompanion?.id), isAutonomous, model);
+    const codexModel = ownModel.toLowerCase().startsWith('claude-') ? model : ownModel;
     return runtime.processViaRouter(
       threadId, content, codexModel, codexPrompt, platform, streamMsgId,
       codexCompanion?.id ?? null, platformOpts, 'codex-cli', isAutonomous,

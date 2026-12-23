@@ -138,15 +138,28 @@ const gifFontFamily = (family: string) => `GifLab ${family.replace(/["\\]/g, '')
 const DB_NAME = 'gif-lab';
 const STORE_NAME = 'sessions';
 
+// One connection for the life of the page; opening a fresh one on every
+// autosave tick and never closing it piled them up.
+let dbOpening: Promise<IDBDatabase> | null = null;
 async function getDB(): Promise<IDBDatabase> {
-  return new Promise((resolve, reject) => {
-    const request = indexedDB.open(DB_NAME, 1);
-    request.onerror = () => reject(request.error);
-    request.onsuccess = () => resolve(request.result);
-    request.onupgradeneeded = () => {
-      request.result.createObjectStore(STORE_NAME, { keyPath: 'sessionId' });
-    };
-  });
+  if (!dbOpening) {
+    dbOpening = new Promise<IDBDatabase>((resolve, reject) => {
+      const request = indexedDB.open(DB_NAME, 1);
+      request.onerror = () => reject(request.error);
+      request.onsuccess = () => {
+        const db = request.result;
+        // Another tab upgrading, or the browser closing it, hands back a dead
+        // handle; drop it so the next save opens a new one.
+        db.onversionchange = () => { db.close(); dbOpening = null; };
+        db.onclose = () => { dbOpening = null; };
+        resolve(db);
+      };
+      request.onupgradeneeded = () => {
+        request.result.createObjectStore(STORE_NAME, { keyPath: 'sessionId' });
+      };
+    }).catch((err) => { dbOpening = null; throw err; });
+  }
+  return dbOpening;
 }
 
 async function saveSession(session: GifSession): Promise<void> {
@@ -274,8 +287,11 @@ export function GifApp({ onClose, themeConfig, themeMode, embedded = false, acti
   const [ghost, setGhost] = useState(true);
   const [ghostOk, setGhostOk] = useState(true);
   const ghostFrame = frames[previewFrame];
+  // The frame's own version rides along, so a crop (which rewrites the kept
+  // original too) doesn't leave a stale ghost in the browser's cache.
+  const ghostVersion = ghostFrame?.url.split('?')[1] || '';
   const ghostUrl = sessionId && ghostFrame
-    ? `/api/gif/frame/${sessionId}/original-${ghostFrame.filename}`
+    ? `/api/gif/frame/${sessionId}/original-${ghostFrame.filename}${ghostVersion ? `?${ghostVersion}` : ''}`
     : '';
   // Per FRAME, not per session. Cutout's flag is session-wide and its own note
   // says one never-cut frame turns the ghost off for every frame after it.
@@ -417,10 +433,19 @@ export function GifApp({ onClose, themeConfig, themeMode, embedded = false, acti
   // Persist the working state, not just the extracted frames. Studio swaps its
   // sections by unmounting them, so the output and control values need to be
   // able to make that short round trip through IndexedDB too.
+  // Written a beat after the last change rather than on every slider tick, and
+  // flushed when the section unmounts so the round trip still keeps it.
+  const pendingSaveRef = useRef<GifSession | null>(null);
+  const flushSave = useCallback(() => {
+    const pending = pendingSaveRef.current;
+    pendingSaveRef.current = null;
+    if (pending) saveSession(pending).catch(console.error);
+  }, []);
+  useEffect(() => () => flushSave(), [flushSave]);
   useEffect(() => {
     if (!sessionRestored || !sessionId || frames.length === 0) return;
 
-    saveSession({
+    pendingSaveRef.current = ({
       sessionId,
       frames,
       fps,
@@ -463,7 +488,9 @@ export function GifApp({ onClose, themeConfig, themeMode, embedded = false, acti
         textBorderColor,
         textFont,
       },
-    }).catch(console.error);
+    });
+    const timer = window.setTimeout(flushSave, 400);
+    return () => window.clearTimeout(timer);
   }, [
     sessionRestored, sessionId, frames, selectedFrames, fps, outputWidth, outputHeight,
     outputUrl, outputSize, optimizeStats, preserveColorPreset, speedValue, chromaMode, chromaColor,
@@ -795,20 +822,25 @@ export function GifApp({ onClose, themeConfig, themeMode, embedded = false, acti
   // Measure every frame once. Cheap — the browser has these decoded already for
   // the strip — and it is the only way the preview can know the canvas without
   // asking the server for a size list it would then have to keep in step.
+  // One load per frame: each answer used to re-run this and start the rest
+  // over again, about N squared over two loads for N frames.
+  const measuringRef = useRef(new Set<string>());
   useEffect(() => {
-    let cancelled = false;
     for (const frame of frames) {
-      if (frameSizes[frame.filename]) continue;
+      if (frameSizes[frame.filename] || measuringRef.current.has(frame.url)) continue;
+      measuringRef.current.add(frame.url);
       const img = new Image();
+      const done = () => { measuringRef.current.delete(frame.url); };
       img.onload = () => {
-        if (cancelled || !img.naturalWidth || !img.naturalHeight) return;
+        done();
+        if (!img.naturalWidth || !img.naturalHeight) return;
         setFrameSizes(prev => prev[frame.filename]
           ? prev
           : { ...prev, [frame.filename]: { w: img.naturalWidth, h: img.naturalHeight } });
       };
+      img.onerror = done;
       img.src = frame.url;
     }
-    return () => { cancelled = true; };
   }, [frames, frameSizes]);
 
   // THE CANVAS: the largest width and the largest height across the frames that
@@ -1215,8 +1247,18 @@ export function GifApp({ onClose, themeConfig, themeMode, embedded = false, acti
   // DELIBERATE act, and it is also how they SEE what they did — the route hands
   // back the corrected frame and it replaces the one on screen. Without it they
   // would only find out on the next pass, or in the finished GIF.
+  // Which frame the strokes on the pad were painted on. Tapping a thumbnail,
+  // playback or Done-then-reopen changes the frame under them, and Apply then
+  // wrote one frame's strokes into another.
+  const strokesFrameRef = useRef<number | null>(null);
+  useEffect(() => {
+    if (paint.strokes.length === 0) strokesFrameRef.current = null;
+    else if (strokesFrameRef.current === null) strokesFrameRef.current = previewFrame;
+  }, [paint.strokes.length]); // eslint-disable-line react-hooks/exhaustive-deps
+
   const applyPaint = useCallback(async (): Promise<boolean> => {
-    const frame = frames[previewFrame];
+    const index = strokesFrameRef.current ?? previewFrame;
+    const frame = frames[index];
     if (!sessionId || !frame || paint.strokes.length === 0) return true;
     setError(null);
     setRemovingBg(true);
@@ -1230,10 +1272,11 @@ export function GifApp({ onClose, themeConfig, themeMode, embedded = false, acti
       const res = await apiFetch(`/api/gif/mask-paint/${sessionId}/${frame.filename}`, { method: 'POST', body });
       const data = await res.json().catch(() => null);
       if (!res.ok) throw new Error(data?.error || 'Painting failed');
-      setFrames(prev => prev.map((f, j) => j === previewFrame
+      setFrames(prev => prev.map((f, j) => j === index
         ? { ...f, processed: true, url: `${f.url.split('?')[0]}?t=${Date.now()}` }
         : f));
       paint.clear();
+      strokesFrameRef.current = null;
       setBgProgress(null);
       return true;
     } catch (err: any) {
@@ -1244,6 +1287,15 @@ export function GifApp({ onClose, themeConfig, themeMode, embedded = false, acti
       setRemovingBg(false);
     }
   }, [sessionId, frames, previewFrame, paint]);
+
+  // Any other way off the frame (a thumbnail, playback) applies the strokes to
+  // the frame they were painted on, the same as stepping does.
+  const applyPaintRef = useRef(applyPaint);
+  applyPaintRef.current = applyPaint;
+  useEffect(() => {
+    const painted = strokesFrameRef.current;
+    if (painted !== null && painted !== previewFrame && paint.strokes.length > 0) void applyPaintRef.current();
+  }, [previewFrame]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Stepping is a NET, not the mechanism. Pending strokes are applied rather than
   // dropped — and if that apply fails we do NOT move, or a swipe silently eats

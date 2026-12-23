@@ -254,7 +254,18 @@ export function useStudioState({
   useEffect(() => {
     let alive = true;
     let timer: number | undefined;
+    // A new array each tick re-rendered all of Studio, the hidden labs too, so
+    // a list that hasn't changed keeps the one already in state.
+    const same = <T,>(a: T, b: T) => JSON.stringify(a) === JSON.stringify(b);
+    let nextDelay = 2000;
     const check = async () => {
+      nextDelay = 2000;
+      // Nothing to show while the page is hidden; look again when it's back.
+      if (typeof document !== 'undefined' && document.hidden) {
+        nextDelay = 4000;
+        if (alive) timer = window.setTimeout(check, nextDelay);
+        return;
+      }
       try {
         const r = await apiFetch('/api/studio/jobs');
         if (!r.ok || !alive) return;
@@ -264,11 +275,12 @@ export function useStudioState({
         // Find active jobs to set generating state and display queue
         const active = jobs.filter((job: any) => job.status === 'pending' || job.status === 'running');
         setGenerating(active.length > 0);
-        setActiveJobs(active.map((job: any) => ({ id: job.id, status: job.status, prompt: job.prompt || '' })));
+        const nextActive = active.map((job: any) => ({ id: job.id, status: job.status, prompt: job.prompt || '' }));
+        setActiveJobs((prev) => same(prev, nextActive) ? prev : nextActive);
         let cleared = new Set<string>();
         try { cleared = new Set(JSON.parse(localStorage.getItem('aerie-studio-failed-cleared') || '[]')); } catch { /* private mode */ }
         const dayAgo = Date.now() - 24 * 60 * 60 * 1000;
-        setFailedJobs(jobs
+        const nextFailed = (jobs
           .filter((job: any) => job.status === 'failed' && !cleared.has(job.id) && (job.completedAt || job.createdAt || 0) > dayAgo)
           .map((job: any) => ({
             id: job.id,
@@ -277,6 +289,7 @@ export function useStudioState({
             reason: plainFailure(String(job.error || '')),
             at: job.completedAt || job.createdAt || 0,
           })));
+        setFailedJobs((prev: typeof nextFailed) => same(prev, nextFailed) ? prev : nextFailed);
 
         // Find newly completed jobs and add to history. The jobs list is
         // newest-first, so the first collected image is the latest one.
@@ -316,14 +329,12 @@ export function useStudioState({
         // recovers several at once and the oldest must not win the last write.
         if (completedNew.length > 0) setCurrentImage(completedNew[0]);
 
-        // Continue polling if there are active jobs
-        if (active.length > 0) {
-          timer = window.setTimeout(check, 500);
-        } else {
-          // Slower poll when idle to catch new jobs
-          timer = window.setTimeout(check, 2000);
-        }
-      } catch { /* the global tray will retry too */ }
+        // Quicker while a job runs, slower when idle to catch new ones.
+        nextDelay = active.length > 0 ? 500 : 2000;
+      } catch { /* the global tray will retry too */ } finally {
+        // Always look again: a single failed fetch used to end the poll for good.
+        if (alive) timer = window.setTimeout(check, nextDelay);
+      }
     };
     void check();
     return () => { alive = false; if (timer) window.clearTimeout(timer); };
@@ -770,7 +781,30 @@ export function useStudioState({
     image.crossOrigin = 'anonymous';
     image.src = currentImage.src;
 
-    await new Promise(resolve => image.onload = resolve);
+    // A picture that won't load says so, instead of leaving Apply hanging.
+    try {
+      await new Promise<void>((resolve, reject) => { image.onload = () => resolve(); image.onerror = () => reject(new Error('The picture would not load')); });
+    } catch (err: any) {
+      setError(err.message);
+      return;
+    }
+
+    // react-easy-crop measures its crop box against the picture already turned,
+    // so turn the whole picture onto its own bounding box first and cut the box
+    // out of that; rotating the cut itself turned it about the wrong centre.
+    const rad = (rotation * Math.PI) / 180;
+    const w = image.naturalWidth;
+    const h = image.naturalHeight;
+    const turnedW = Math.round(Math.abs(Math.cos(rad)) * w + Math.abs(Math.sin(rad)) * h);
+    const turnedH = Math.round(Math.abs(Math.sin(rad)) * w + Math.abs(Math.cos(rad)) * h);
+    const turned = document.createElement('canvas');
+    turned.width = turnedW;
+    turned.height = turnedH;
+    const tctx = turned.getContext('2d');
+    if (!tctx) return;
+    tctx.translate(turnedW / 2, turnedH / 2);
+    tctx.rotate(rad);
+    tctx.drawImage(image, -w / 2, -h / 2);
 
     const canvas = document.createElement('canvas');
     canvas.width = croppedAreaPixels.width;
@@ -780,21 +814,17 @@ export function useStudioState({
 
     const look = { brightness, contrast, hue, saturation, grayscale, sepia, warmth };
     ctx.filter = lookFilter(look);
-    ctx.save();
-    ctx.translate(canvas.width / 2, canvas.height / 2);
-    ctx.rotate((rotation * Math.PI) / 180);
     ctx.drawImage(
-      image,
+      turned,
       croppedAreaPixels.x,
       croppedAreaPixels.y,
       croppedAreaPixels.width,
       croppedAreaPixels.height,
-      -canvas.width / 2,
-      -canvas.height / 2,
+      0,
+      0,
       canvas.width,
       canvas.height
     );
-    ctx.restore();
     const tint = warmthTint(warmth);
     if (tint) {
       ctx.filter = 'none';

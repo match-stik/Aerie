@@ -72,6 +72,11 @@ export function ToyOrbs({ motors, holding, onLevel, onClose }: ToyOrbsProps) {
   motorsRef.current = motors;
   const holdingRef = useRef(holding);
   holdingRef.current = holding;
+  // A finger already down when the stop starts holding stays quiet after the
+  // hold ends, until it lifts and touches again.
+  useEffect(() => {
+    if (holding) for (const t of touches.current.values()) t.silent = true;
+  }, [holding]);
   const onLevelRef = useRef(onLevel);
   onLevelRef.current = onLevel;
   const [empty, setEmpty] = useState(true);

@@ -230,6 +230,12 @@ export function CutoutApp({ themeConfig, themeMode, active = true }: CutoutAppPr
       setSessionId(data.sessionId);
       setFilename(data.frame.filename);
       setImageUrl(`${data.frame.url}?t=${Date.now()}`);
+      // A new picture starts clean, the way opening one from the batch does:
+      // the last picture's strokes, crop box and zoom don't carry onto it.
+      setStrokes([]);
+      setCrop(null);
+      setZoom(1); setPan({ x: 0, y: 0 }); setMoveMode(false);
+      setGhostVersion((v) => v + 1);
       return { sessionId: data.sessionId as string, filename: data.frame.filename as string, url: data.frame.url as string };
     } catch (err: any) {
       setError(err?.message || 'Upload failed');
@@ -299,7 +305,11 @@ export function CutoutApp({ themeConfig, themeMode, active = true }: CutoutAppPr
           b.sessionId === sessionId && b.filename === filename
             ? { ...b, url: `${data.url}${data.url.includes('?') ? '&' : '?'}t=${Date.now()}`, cut: false, error: undefined }
             : b));
+      } else {
+        setError('Could not put it back');
       }
+    } catch (err: any) {
+      setError(err?.message || 'Could not put it back');
     } finally {
       setBusy('');
     }
@@ -331,6 +341,8 @@ export function CutoutApp({ themeConfig, themeMode, active = true }: CutoutAppPr
         b.sessionId === sessionId && b.filename === filename
           ? { ...b, url: `${data.url}${data.url.includes('?') ? '&' : '?'}t=${Date.now()}`, cut: !!data.cut, error: undefined }
           : b));
+    } catch (err: any) {
+      setError(err?.message || 'Could not step back');
     } finally {
       setBusy('');
     }
@@ -456,15 +468,18 @@ export function CutoutApp({ themeConfig, themeMode, active = true }: CutoutAppPr
         const res = await apiFetch('/api/gif/upload-frame', { method: 'POST', body });
         const data = res.ok ? await res.json().catch(() => null) : null;
         if (!data?.frame?.filename) continue;
-        queued.push({
+        // A new array each time, so the persist effect sees the change and the
+        // grid fills in as each one lands (pushing onto the array already in
+        // state left localStorage holding only the first).
+        const item: BatchItem = {
           sessionId: data.sessionId,
           filename: data.frame.filename,
           name: file.name,
           url: `${data.frame.url}?t=${Date.now()}`,
           cut: false,
-        });
+        };
+        setBatch((current) => [...current, item]);
       }
-      setBatch(queued);
     } finally {
       setBatchBusy('');
     }
@@ -1097,6 +1112,11 @@ export function CutoutApp({ themeConfig, themeMode, active = true }: CutoutAppPr
       setStrokes([]);
       setCut(true);
       setResult(null);
+      // Its tile in the grid shows and hands over the painted one too.
+      setBatch((current) => current.map((b) =>
+        b.sessionId === sessionId && b.filename === filename
+          ? { ...b, url: `${data.url}${String(data.url).includes('?') ? '&' : '?'}t=${Date.now()}`, cut: true, error: undefined }
+          : b));
     } catch (err: any) {
       setError(err?.message || 'Painting failed');
     } finally {

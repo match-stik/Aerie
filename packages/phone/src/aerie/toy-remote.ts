@@ -238,17 +238,25 @@ function onPlayConnection(toyId: string, state: string): void {
 
 // ---- the screen stays on while a lane plays ----
 
+let screenWanted = false;
+
 async function holdScreen(): Promise<void> {
+  screenWanted = true;
   if (wakeLock) return;
   try {
     const nav = navigator as Navigator & { wakeLock?: { request: (type: 'screen') => Promise<{ release: () => Promise<void> }> } };
-    if (nav.wakeLock) wakeLock = await nav.wakeLock.request('screen');
+    if (!nav.wakeLock) return;
+    const lock = await nav.wakeLock.request('screen');
+    // Playback may have ended while the request was pending: let it go at once.
+    if (!screenWanted || wakeLock) { void lock.release().catch(() => {}); return; }
+    wakeLock = lock;
   } catch {
     // Without it the screen may sleep, and sleeping stops the lane; that is the safe way round.
   }
 }
 
 function releaseScreen(): void {
+  screenWanted = false;
   const held = wakeLock;
   wakeLock = null;
   if (held) void held.release().catch(() => {});
@@ -386,6 +394,10 @@ async function decide(command: ToyRemoteCommand): Promise<ToyRemoteAck> {
   // audit), which left the play it was meant to end still running.
   const admitted = admitCommand(command, Date.now(), STALE_MS);
   if (admitted === 'stop') {
+    // A stop aimed at one command leaves a newer play alone.
+    if (command.ends && playback && playback.commandId !== command.ends) {
+      return { id, ok: true, playing: null, detail: 'That play had already been replaced; the newer one keeps going.' };
+    }
     const had = playback !== null;
     endPlayback(true);
     return { id, ok: true, playing: null, detail: had ? 'Stopped what was playing.' : 'Nothing of yours was playing.' };
@@ -448,11 +460,10 @@ function onCommand(raw: unknown): void {
     } catch (error) {
       ack = { id: command.id, ok: false, reason: 'bad', detail: error instanceof Error ? error.message : String(error) };
     }
-    try {
-      await api.post('/api/toys/ack', ack);
-    } catch {
-      // The house gives up waiting on its own and tells the lane nothing answered.
-    }
+    // Not awaited: on a flaky network a hung ack would hold every later
+    // command behind it, a stop included. The house gives
+    // up waiting on its own and tells the lane nothing answered.
+    void api.post('/api/toys/ack', ack).catch(() => {});
   });
 }
 
@@ -573,6 +584,7 @@ export function startToyRemote(): void {
   window.addEventListener('aerie:toy-command', (e) => onCommand((e as CustomEvent).detail));
   window.addEventListener('aerie:toys-red', () => ownerStop('red'));
   window.addEventListener('aerie:socket-connected', () => scheduleReport());
+  window.addEventListener('aerie:socket-closed', () => { if (playback) endPlayback(true); });
   document.addEventListener('visibilitychange', () => {
     const away = document.hidden;
     if (away) endPlayback(true);

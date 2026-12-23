@@ -135,7 +135,10 @@ for (const r of rows) {
   if (!touched) continue;
 
   undo.push({ id: r.id, metadata: r.metadata });
-  updates.push({ id: r.id, metadata: JSON.stringify(meta) });
+  // Only the two keys, set inside the row as it is at write time: the fetches
+  // above take minutes, and writing back the whole object read before them
+  // would undo anything the house changed on that message meanwhile.
+  updates.push({ id: r.id, name: meta.discordDisplayName ?? null, avatar: meta.discordAvatarUrl ?? null });
 }
 
 if (updates.length === 0) {
@@ -143,7 +146,9 @@ if (updates.length === 0) {
   process.exit(0);
 }
 
-const stamp = new Date().toISOString().slice(0, 10);
+// To the second, and opened with 'wx' below, so a second run the same day can
+// never write over the first run's undo list.
+const stamp = new Date().toISOString().replace(/[:.]/g, '-');
 const undoPath = resolve(root, 'data', `discord-identity-backfill-${stamp}.json`);
 
 if (dryRun) {
@@ -156,9 +161,17 @@ if (dryRun) {
   process.exit(0);
 }
 
-writeFileSync(undoPath, JSON.stringify(undo, null, 1));
-const stmt = db.prepare('UPDATE messages SET metadata = ? WHERE id = ?');
-db.transaction(list => { for (const u of list) stmt.run(u.metadata, u.id); })(updates);
+writeFileSync(undoPath, JSON.stringify(undo, null, 1), { flag: 'wx' });
+const setKey = (key) => db.prepare(`UPDATE messages SET metadata = json_set(COALESCE(metadata, '{}'), '$.${key}', ?)
+  WHERE id = ? AND json_extract(metadata, '$.${key}') IS NULL`);
+const setName = setKey('discordDisplayName');
+const setAvatar = setKey('discordAvatarUrl');
+db.transaction(list => {
+  for (const u of list) {
+    if (u.name) setName.run(u.name, u.id);
+    if (u.avatar) setAvatar.run(u.avatar, u.id);
+  }
+})(updates);
 
 console.log(`\nBackfilled ${updates.length} rows.`);
 console.log(`Undo list: ${undoPath}`);

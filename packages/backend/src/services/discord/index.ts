@@ -199,6 +199,8 @@ export class DiscordService {
   /** Our stickers as the bot's own emojis, made the first time each is sent. */
   private appEmojis = new AppEmojiShelf(() => this.emojiDoor());
   private processing = new Set<string>();
+  /** Batches that arrived while the same person's last one was still being answered, kept to run next. */
+  private heldWhileBusy = new Map<string, MessageBatch[]>();
   private started = false;
   /** One open beat per room at most (see judge.ts). */
   private beats = new Map<string, PendingBeat>();
@@ -358,7 +360,11 @@ export class DiscordService {
     const key = `${channelId}:${userId}`;
 
     if (this.processing.has(key)) {
-      console.log(`[Discord] Already processing ${key}, skipping`);
+      // Kept, not dropped: it runs as soon as the turn before it ends.
+      const held = this.heldWhileBusy.get(key) ?? [];
+      held.push(batch);
+      this.heldWhileBusy.set(key, held);
+      console.log(`[Discord] ${key} is still being answered; holding this message for right after`);
       return;
     }
 
@@ -479,8 +485,9 @@ export class DiscordService {
       // Show typing indicator (refresh every 8s — Discord typing expires after 10s).
       // Never while held: a typing dot is a promise of a reply that is not coming.
       if (!quiet) {
+        // A typing dot that fails is not a reason to drop the message.
         if ('sendTyping' in lastMessage.channel) {
-          await lastMessage.channel.sendTyping();
+          await lastMessage.channel.sendTyping().catch(() => {});
         }
         typingInterval = setInterval(() => {
           if ('sendTyping' in lastMessage.channel) {
@@ -804,6 +811,11 @@ export class DiscordService {
     } finally {
       if (typingInterval) clearInterval(typingInterval);
       this.processing.delete(key);
+      const held = this.heldWhileBusy.get(key);
+      if (held?.length) {
+        this.heldWhileBusy.delete(key);
+        setImmediate(() => { void this._processBatch(mergeHeldBatches(held)).catch((err) => console.error('[Discord] held message failed:', err)); });
+      }
     }
   }
 
@@ -1490,4 +1502,17 @@ export class DiscordService {
     console.log(`[Discord] Said ${chunks.length} chunk(s) unprompted in ${channelId}; kept in ${threadId}`);
     return { threadId, messageId: row.id, sentIds };
   }
+}
+
+/** Several batches from one person held while they were being answered, as one batch in the order they came. */
+export function mergeHeldBatches(batches: MessageBatch[]): MessageBatch {
+  const first = batches[0];
+  const last = batches[batches.length - 1];
+  return {
+    ...last,
+    messages: batches.flatMap((b) => b.messages),
+    combinedContent: batches.map((b) => b.combinedContent).filter((c) => c.trim()).join('\n'),
+    firstMessage: first.firstMessage,
+    lastMessage: last.lastMessage,
+  };
 }

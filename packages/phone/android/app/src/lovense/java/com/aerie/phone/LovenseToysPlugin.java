@@ -276,6 +276,8 @@ public class LovenseToysPlugin extends Plugin {
                     @Override
                     public void onError(LovenseError error) {
                         notifyListeners("toyError", errorObject(null, error));
+                        // An error can end a search without searchFinished.
+                        notifyListeners("searchFinished", new JSObject());
                     }
                 });
                 call.resolve();
@@ -350,6 +352,9 @@ public class LovenseToysPlugin extends Plugin {
                 sdk().addListener(toyId, new OnSendCommandErrorListener() {
                     @Override
                     public void sendCommandError(String id, LovenseError error) {
+                        // The auto-stop setting can be refused here, after it was
+                        // sent; forget it so the next connect sends it again.
+                        prepared.remove(id);
                         notifyListeners("toyError", errorObject(id, error));
                     }
                 });
@@ -495,7 +500,9 @@ public class LovenseToysPlugin extends Plugin {
             boolean sent = false;
             for (CommandType c : MOTION) {
                 // A toy that has not said what it can do still gets the plain zero.
-                if (has == null ? c != CommandType.VIBRATE : !has.contains(c)) continue;
+                // An empty list says no more than a missing one.
+                boolean unknown = has == null || has.isEmpty();
+                if (unknown ? c != CommandType.VIBRATE : !has.contains(c)) continue;
                 try {
                     sdk.sendCommand(id, c, 0);
                     sent = true;

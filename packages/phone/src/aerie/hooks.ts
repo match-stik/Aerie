@@ -28,8 +28,15 @@ export const useCommandRegistry = () => useAerie((s) => s.commandRegistry);
 export const useSystemStatus = () => useAerie((s) => s.systemStatus);
 export const useIsStreaming = () => useAerie((s) => s.streamingMessageId !== null);
 
+/** The live reply's id in the open thread. A live reply in another thread (a
+ * Discord turn, a table) is not drawn in the one that is open. */
+export function useStreamingId(): string | null {
+  return useAerie((s) =>
+    s.streamingThreadId && s.activeThreadId && s.streamingThreadId !== s.activeThreadId ? null : s.streamingMessageId);
+}
+
 export function useStreaming(): { messageId: string | null; tokens: string } {
-  const messageId = useAerie((s) => s.streamingMessageId);
+  const messageId = useStreamingId();
   const tokens = useAerie((s) => s.streamingTokens);
   return { messageId, tokens };
 }

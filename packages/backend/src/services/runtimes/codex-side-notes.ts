@@ -90,8 +90,13 @@ export function readCodexSideNotesFrom(
     return { notes: [], newOffset: offset };
   }
 
+  // Only whole lines are read, and the offset stops after the last of them, so
+  // a line still being written is read whole next time instead of stepped over
+  //.
+  const end = raw.lastIndexOf('\n') + 1;
+  const whole = raw.slice(0, end);
   const notes: CodexSideNote[] = [];
-  for (const line of raw.split('\n')) {
+  for (const line of whole.split('\n')) {
     if (!line.trim()) continue;
     try {
       const parsed = JSON.parse(line);
@@ -103,7 +108,7 @@ export function readCodexSideNotesFrom(
       // be whole on the next read, and the offset does not advance past it.
     }
   }
-  return { notes, newOffset: size };
+  return { notes, newOffset: offset + Buffer.byteLength(whole, 'utf8') };
 }
 
 /** The block handed to a resuming lane for notes it never picked up live. */

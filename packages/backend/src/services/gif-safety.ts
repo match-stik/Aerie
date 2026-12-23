@@ -12,6 +12,7 @@ export function isPlainName(value: unknown): value is string {
     && !value.includes('/')
     && !value.includes('\\')
     && !value.includes('..')
+    && value !== '.'
     && !value.includes('\0');
 }
 

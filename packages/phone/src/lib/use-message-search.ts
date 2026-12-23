@@ -26,22 +26,26 @@ export function useMessageSearch() {
       return;
     }
     setSearchLoading(true);
+    // A slow answer for an older query must not land over a newer one.
+    let stale = false;
     const handle = setTimeout(async () => {
       try {
         const res = await apiFetch(`/api/search?q=${encodeURIComponent(q)}&limit=${PAGE}`);
         if (!res.ok) throw new Error(`Search failed: ${res.status}`);
         const data = await res.json();
+        if (stale) return;
         setSearchResults(Array.isArray(data.results) ? data.results : []);
         setSearchTotal(typeof data.total === 'number' ? data.total : 0);
       } catch (err) {
+        if (stale) return;
         console.warn('[Aerie] Search failed:', err);
         setSearchResults([]);
         setSearchTotal(0);
       } finally {
-        setSearchLoading(false);
+        if (!stale) setSearchLoading(false);
       }
     }, 300);
-    return () => clearTimeout(handle);
+    return () => { stale = true; clearTimeout(handle); };
   }, [searchQuery, isSearching]);
 
   // Theirs, Oct 31 2026: the list stopped at thirty, so a common search looked

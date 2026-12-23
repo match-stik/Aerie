@@ -65,3 +65,22 @@ test('a reset line with the window progress after it still reads its time', () =
   assert.deepEqual(r.session, { percent: 15, resetsAt: '2026-12-13T06:20:00.000Z' });
   assert.deepEqual(r.week, { percent: 23, resetsAt: '2026-12-15T12:00:00.000Z' });
 });
+
+test('a heading with a note after it still reads (a holiday 2x deal froze the meter)', () => {
+  const now = new Date('2026-12-22T07:15:00Z');
+  const screen = [
+    'Current session · 2x', '████████████████▌ ┃ 33% used', 'Resets 10am (UTC) · 2h 45m of 5h',
+    'Current week (all models) · Up to 2x', '████████████████████████▌ ┃ 49% used', 'Resets Dec 22, 12pm (UTC) · day 7 of 7',
+    'Up to 2x usage until Jan 3, 4pm PT · Terms apply',
+  ].join('\n');
+  const r = parseUsageScreen(screen, now);
+  assert.equal(r?.session?.percent, 33);
+  assert.equal(r?.session?.resetsAt, '2026-12-22T10:00:00.000Z');
+  assert.equal(r?.week?.percent, 49);
+  assert.equal(r?.week?.resetsAt, '2026-12-22T12:00:00.000Z');
+});
+
+test('a month the repaint lost a letter of still reads ("De 22" is Dec 22)', () => {
+  assert.equal(parseResetUtc('De 22, 12pm', new Date('2026-12-22T07:00:00Z')), '2026-12-22T12:00:00.000Z');
+  assert.equal(parseResetUtc('Ju 2, 12pm', new Date('2026-12-22T07:00:00Z')), null, 'June or July is a guess, so no');
+});

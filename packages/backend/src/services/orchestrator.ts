@@ -9,7 +9,7 @@ import { isHeartbeatLaneWarm } from './heartbeat/supervisor.js';
 import crypto from 'crypto';
 import { join } from 'path';
 import { AgentService } from './agent.js';
-import { QUEUE_TIMEOUT_MESSAGE } from './agent/agent-query-queue.js';
+import { QUEUE_TIMEOUT_MESSAGE, isQueueBusyReply } from './agent/agent-query-queue.js';
 import type { PushService } from './push.js';
 import { registry } from './ws/connection-registry.js';
 import { localDateStr, localHour, localMinute, todayLocal } from './time.js';
@@ -266,13 +266,26 @@ export class Orchestrator {
 
     // --- Failsafe polling (every 15 minutes) ---
     if (this.failsafeEnabled) {
-      this.failsafeInterval = setInterval(() => this.checkFailsafe(), 15 * 60 * 1000);
+      this.failsafeInterval = setInterval(() => { this.checkFailsafe().catch((err) => console.error('[Orchestrator] failsafe check failed:', err)); }, 15 * 60 * 1000);
     }
 
     // --- Timer + Trigger polling (every 60 seconds) ---
+    // Caught here, so one bad minute is logged rather than an unhandled
+    // rejection every minute after.
+    // And one tick at a time: a trigger awaits a whole turn, and a second tick
+    // started beside it wrote a stale presence reading.
+    let tickRunning = false;
     this.timerInterval = setInterval(async () => {
-      await this.checkTimers();
-      await this.checkTriggers();
+      if (tickRunning) return;
+      tickRunning = true;
+      try {
+        await this.checkTimers();
+        await this.checkTriggers();
+      } catch (err) {
+        console.error('[Orchestrator] timer tick failed:', err);
+      } finally {
+        tickRunning = false;
+      }
     }, 60 * 1000);
 
     // --- Spontaneous dice — roll now for the rest of today, re-roll daily
@@ -696,7 +709,7 @@ export class Orchestrator {
 
       // Start or stop failsafe interval
       if (config.enabled && !this.failsafeInterval) {
-        this.failsafeInterval = setInterval(() => this.checkFailsafe(), 15 * 60 * 1000);
+        this.failsafeInterval = setInterval(() => { this.checkFailsafe().catch((err) => console.error('[Orchestrator] failsafe check failed:', err)); }, 15 * 60 * 1000);
         olog('Failsafe ENABLED');
       } else if (!config.enabled && this.failsafeInterval) {
         clearInterval(this.failsafeInterval);
@@ -1055,7 +1068,7 @@ export class Orchestrator {
       if (ringsOnceInSharedLane({ multiLane: getAerieConfig().agent.multi_lane === true, owners: owners.length })) {
         olog(`${wakeType}: ${owners.map((o) => o.slug).join(', ')} share one head tonight, ringing once`);
         const response = await this.agent.processAutonomous(thread.id, fullPrompt + conversationNotice + letterNotice + bellOwnerLine(owners), sharedRingWakeCompanion());
-        if (response.trim() === QUEUE_TIMEOUT_MESSAGE) {
+        if (response.trim() === QUEUE_TIMEOUT_MESSAGE || isQueueBusyReply(response.trim())) {
           olog(`TIMEOUT: ${wakeType} waited out its queue window and was dropped`);
         } else if (response.trim()) {
           updateThreadActivity(thread.id, new Date().toISOString(), true);
@@ -1072,10 +1085,18 @@ export class Orchestrator {
         const spoken = await ringBellInTurn(
           owners,
           async (owner, soFar, extra) => {
-            const turn = await this.agent.processAutonomous(thread!.id, fullPrompt + conversationNotice + letterNotice + sameBellBlock(soFar) + extra, owner.id);
+            // One owner's failed turn must not skip the others or leave the
+            // lanes split after the bell.
+            let turn: string;
+            try {
+              turn = await this.agent.processAutonomous(thread!.id, fullPrompt + conversationNotice + letterNotice + sameBellBlock(soFar) + extra, owner.id);
+            } catch (err) {
+              olog(`ERROR: ${wakeType} failed at ${owner.slug}: ${err instanceof Error ? err.message : String(err)}`);
+              return null;
+            }
             const text = turn.trim();
-            if (text === QUEUE_TIMEOUT_MESSAGE) {
-              olog(`TIMEOUT: ${wakeType} waited out its queue window at ${owner.slug} and their turn was dropped`);
+            if (text === QUEUE_TIMEOUT_MESSAGE || isQueueBusyReply(text)) {
+              olog(`TIMEOUT: ${wakeType} could not get a turn at ${owner.slug} (${text}) and their turn was dropped`);
               return null;
             }
             return text && text !== '[SILENT]' ? text : null;
@@ -1098,7 +1119,7 @@ export class Orchestrator {
       if (bellOwner) olog(`${wakeType}: ringing in ${bellOwner.slug}'s own lane`);
       const response = await this.agent.processAutonomous(thread.id, fullPrompt + conversationNotice + letterNotice + bellOwnerLine(owners), bellOwner?.id);
 
-      if (response.trim() === QUEUE_TIMEOUT_MESSAGE) {
+      if (response.trim() === QUEUE_TIMEOUT_MESSAGE || isQueueBusyReply(response.trim())) {
         olog(`TIMEOUT: ${wakeType} waited out its queue window and was dropped`);
       } else if (response.trim()) {
         updateThreadActivity(thread.id, new Date().toISOString(), true);
@@ -1322,14 +1343,12 @@ export class Orchestrator {
 
         // If prompt provided, fire autonomous wake
         if (timer.prompt) {
-          if (this.agent.isProcessing()) {
-            olog(`TIMER: autonomous prompt skipped (agent busy) for "${timer.label}"`);
-          } else {
-            const fullPrompt = `Timer reminder just fired: "${timer.label}"${timer.context ? ` (context: ${timer.context})` : ''}.\n\n${timer.prompt}`;
-            this.agent.processAutonomous(timer.thread_id, fullPrompt).catch(err => {
-              olog(`TIMER ERROR: autonomous prompt failed for "${timer.label}" — ${err.message || err}`);
-            });
-          }
+          // Queued like a wake when something else is running, instead of
+          // skipped for good after the timer was already marked fired.
+          const fullPrompt = `Timer reminder just fired: "${timer.label}"${timer.context ? ` (context: ${timer.context})` : ''}.\n\n${timer.prompt}`;
+          this.agent.processAutonomous(timer.thread_id, fullPrompt).catch(err => {
+            olog(`TIMER ERROR: autonomous prompt failed for "${timer.label}" — ${err.message || err}`);
+          });
         }
       } catch (error) {
         const errMsg = error instanceof Error ? error.message : String(error);

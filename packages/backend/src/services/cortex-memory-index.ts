@@ -168,9 +168,11 @@ async function runRefresh(): Promise<void> {
     const deleteMissing = db.transaction(() => {
       for (const row of existing) {
         if (!liveIds.has(row.memory_id)) {
+          // Only the vector, which the next listing rebuilds if the memory was
+          // only missed by paging. The quality marks and links (confirmations,
+          // corrections, superseded_by) can't be rebuilt from Cortex, so a row
+          // skipped between page fetches must not take them with it.
           remove.run(row.memory_id);
-          db.prepare('DELETE FROM cortex_memory_quality WHERE memory_id = ?').run(row.memory_id);
-          db.prepare('DELETE FROM cortex_memory_edges WHERE memory_a = ? OR memory_b = ?').run(row.memory_id, row.memory_id);
         }
       }
     });

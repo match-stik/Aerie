@@ -629,5 +629,14 @@ async function gracefulShutdown(signal: string) {
   }, 8000).unref();
 }
 
+// A promise nobody awaited that fails is written down instead of taking the
+// house down with it, and an uncaught throw is written down on its way out, so
+// the next crash names its source.
+process.on('unhandledRejection', (reason) => {
+  console.error('[process] unhandled rejection:', reason instanceof Error ? reason.stack ?? reason.message : reason);
+});
+process.on('uncaughtExceptionMonitor', (error, origin) => {
+  console.error(`[process] uncaught ${origin}:`, error?.stack ?? error);
+});
 process.on('SIGTERM', () => gracefulShutdown('SIGTERM'));
 process.on('SIGINT', () => gracefulShutdown('SIGINT'));

@@ -55,7 +55,8 @@ export function ManagedMcpServers({ themeConfig, themeMode }: ManagedMcpServersP
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ url, apiKey: draftKey || undefined }),
       });
-      const data = await res.json();
+      // An error page in front of the house can answer with HTML instead.
+      const data = await res.json().catch(() => ({ error: `The house couldn't reach that server (${res.status})` }));
       if (res.ok && data.ok) {
         setTestResult({ ok: true, toolCount: data.toolCount ?? 0 });
       } else {
