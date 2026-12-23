@@ -1,5 +1,5 @@
 // Copyright 2026 Aerie Systems. Licensed under the Apache License 2.0. Porting code from here? Keep this line, and credit Aerie in your NOTICE file for this and anything ported before.
-import { renameSync, unlinkSync, writeFileSync } from 'fs';
+import { chmodSync, renameSync, statSync, unlinkSync, writeFileSync } from 'fs';
 
 /**
  * Write a single-value state file so no reader can ever catch it half-written.
@@ -21,11 +21,20 @@ import { renameSync, unlinkSync, writeFileSync } from 'fs';
  * hook died, a dead Stop hook lets the session end, and the room went with it.
  * A name no other writer uses cannot be taken, and a write that fails cleans
  * up its own scratch copy on the way out.
+ *
+ * The scratch copy takes the permissions of the file it replaces, before it is
+ * renamed in. A rename brings the new file's own mode with it, so a private
+ * file (aerie.yaml, 600, with the house password in it) otherwise came back
+ * readable by every account on the machine.
  */
 export function atomicWrite(filepath: string, data: string): void {
   const tmp = `${filepath}.${process.pid}.tmp`;
+  let mode: number | undefined;
+  try { mode = statSync(filepath).mode & 0o777; } catch { /* a new file takes the usual permissions */ }
   try {
-    writeFileSync(tmp, data, 'utf8');
+    writeFileSync(tmp, data, { encoding: 'utf8', mode });
+    // The mode above is cut down by the umask, never up, so set it exactly too.
+    if (mode !== undefined) chmodSync(tmp, mode);
     renameSync(tmp, filepath);
   } catch (err) {
     try { unlinkSync(tmp); } catch { /* nothing left to clean up */ }

@@ -1,7 +1,7 @@
 // Copyright 2026 Aerie Systems. Licensed under the Apache License 2.0. Porting code from here? Keep this line, and credit Aerie in your NOTICE file for this and anything ported before.
 import { test } from 'node:test';
 import assert from 'node:assert';
-import { mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync } from 'node:fs';
+import { chmodSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { atomicWrite } from './atomic-write.js';
@@ -34,6 +34,24 @@ test('a write that fails leaves no scratch copy of its own behind', () => {
     mkdirSync(target); // nothing can be renamed over a directory
     assert.throws(() => atomicWrite(target, '12345'));
     assert.deepStrictEqual(scratchCopiesOf(dir, '.last-tick'), []);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+// aerie.yaml holds the house password and is kept at 600. Renaming a fresh
+// scratch copy over it handed it back at 644 on every model pick (2026-12-23).
+test('a private file is still private after it is rewritten', { skip: process.platform === 'win32' }, () => {
+  const dir = mkdtempSync(join(tmpdir(), 'aerie-atomic-write-'));
+  try {
+    for (const mode of [0o600, 0o640, 0o664]) {
+      const target = join(dir, `aerie-${mode.toString(8)}.yaml`);
+      writeFileSync(target, 'old');
+      chmodSync(target, mode);
+      atomicWrite(target, 'new');
+      assert.strictEqual(readFileSync(target, 'utf8'), 'new');
+      assert.strictEqual((statSync(target).mode & 0o777).toString(8), mode.toString(8));
+    }
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }
