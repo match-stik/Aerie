@@ -326,9 +326,13 @@ export class PushService {
   }
 
   async sendIfOffline(payload: PushPayload): Promise<void> {
-    if (!registry.isUserTabVisible()) {
-      await this.sendPush(payload);
+    if (registry.isUserTabVisible()) {
+      // Said once in the log, title only, so a buzz that never came can be told
+      // apart from one the phone held back.
+      console.log(`PushService: skipped "${payload.title}", Aerie is open on a screen.`);
+      return;
     }
+    await this.sendPush(payload);
   }
 
   async sendAlways(payload: PushPayload): Promise<void> {
