@@ -58,6 +58,15 @@ export interface GenerateResult {
 
 export class ImageGenError extends Error {}
 
+/** OpenArt answered, but with an HTTP error rather than a reply. It lives here
+ *  because this file and openart.ts load each other, and a class can only extend
+ *  one that already exists. */
+export class OpenArtHttpError extends ImageGenError {
+  constructor(name: string, readonly status: number) {
+    super(`OpenArt MCP ${name}: HTTP ${status}.`);
+  }
+}
+
 export function resolveSize(input: GenerateInput): { guidance: string; apiSize: string } {
   // Handle custom dimensions
   if (input.size === 'custom' && input.customWidth && input.customHeight) {

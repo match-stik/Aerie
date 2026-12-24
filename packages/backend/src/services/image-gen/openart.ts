@@ -2,7 +2,7 @@
 import { promises as fs } from 'fs';
 import { join, extname, basename } from 'path';
 import { GALLERY_DIR, IMAGE_EXTS, VIDEO_EXTS, codexHome, getImageGenSettings } from './settings.js';
-import { GenerateInput, GenerateResult, ImageGenError, MAX_REFS_PER_SUBJECT, newGalleryName, referencePreamble, resolveLabelledRefs, resolveSize, subjectBuildNotes, oneOffKindNotes } from './common.js';
+import { GenerateInput, GenerateResult, ImageGenError, OpenArtHttpError, MAX_REFS_PER_SUBJECT, newGalleryName, referencePreamble, resolveLabelledRefs, resolveSize, subjectBuildNotes, oneOffKindNotes } from './common.js';
 
 /** OpenArt model ids that produce video. kling-3-omni does both; the
  *  request's openartMedia decides which mode family it runs in. */
@@ -113,13 +113,6 @@ export async function openartCall(name: string, args: Record<string, unknown>): 
     .join('\n');
   if (parsed.result?.isError) throw new ImageGenError(`OpenArt ${name}: ${text.slice(0, 300)}`);
   return text;
-}
-
-/** OpenArt answered, but with an HTTP error rather than a reply. */
-export class OpenArtHttpError extends ImageGenError {
-  constructor(name: string, readonly status: number) {
-    super(`OpenArt MCP ${name}: HTTP ${status}.`);
-  }
 }
 
 /** Worth asking again: the line dropped, timed out or garbled, or OpenArt was

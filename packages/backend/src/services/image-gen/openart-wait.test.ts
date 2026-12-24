@@ -3,8 +3,8 @@
 // while waiting must ask again rather than give the picture up.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { OpenArtHttpError, downloadOpenArtResult, waitForOpenArtRun } from './openart.js';
-import { ImageGenError } from './common.js';
+import { downloadOpenArtResult, waitForOpenArtRun } from './openart.js';
+import { ImageGenError, OpenArtHttpError } from './common.js';
 
 const pause = async (): Promise<void> => undefined;
 const DONE = JSON.stringify({ status: 'COMPLETED', resources: [{ url: 'https://x/y.png' }] });
