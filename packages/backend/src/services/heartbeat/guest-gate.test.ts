@@ -92,6 +92,28 @@ test('the reply helper is the one command a guest turn may run, and only fed dat
   } finally { rmSync(root, { recursive: true, force: true }); }
 });
 
+test('a helper is reachable by its own full path when the shell stands somewhere else, and only its own', () => {
+  const { root, lane } = house();
+  try {
+    const own = (name: string) => join(lane, 'hooks', name);
+    const run = (head: string) => gate(lane, 'Bash', { command: head + " <<'EOF'\n{}\nEOF" }).status;
+    audience(lane, GUEST());
+    assert.equal(run(`node "${own('reply.cjs')}"`), 0);
+    assert.equal(run(`node ${own('reply.cjs')}`), 0);
+    assert.equal(run(`node "${own('paint.cjs')}"`), 2, 'painting is not a guest\'s');
+    assert.equal(run(`node "${join(root, 'packages', 'hooks', 'reply.cjs')}"`), 2, 'another folder\'s reply.cjs');
+    assert.equal(run(`node "${join(lane, 'io', 'hooks', 'reply.cjs')}"`), 2);
+    assert.equal(run(`cd /tmp && node "${own('reply.cjs')}"`), 2);
+    audience(lane, { turn: 't-owner', audience: { kind: 'owner', room: 'discord' } });
+    for (const name of ['reply.cjs', 'paint.cjs', 'speak.cjs']) assert.equal(run(`node "${own(name)}"`), 0, name);
+    // and it runs from the folder it was stuck in
+    audience(lane, GUEST());
+    const res = spawnSync(process.execPath, [own('reply.cjs')], { cwd: join(lane, 'io'), encoding: 'utf8', timeout: 10000,
+      input: JSON.stringify({ turn_id: 't-guest', content: 'hello' }) });
+    assert.equal(res.status, 0, res.stderr);
+  } finally { rmSync(root, { recursive: true, force: true }); }
+});
+
 test('a guest turn reads what it was handed and, above limited trust, the house source', () => {
   const { root, lane } = house();
   try {

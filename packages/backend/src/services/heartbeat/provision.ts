@@ -206,6 +206,10 @@ function checkInbox() {
   } catch { return null; }
 }
 
+// A reply helper by this lane's own full path, quoted. The short way only runs
+// while the shell stands in this folder (see openers in gate.cjs).
+function helper(name) { return '"' + path.join(CWD, 'hooks', name + '.cjs') + '"'; }
+
 // Every delivery writes who the turn came from, so the tool gate never reads a
 // previous turn's answer. A turn with no audience is their person's or the house's
 // own. If the write fails the file is removed rather than left stale, and the
@@ -242,11 +246,11 @@ function formatMessage(m) {
   }
   if (audience.kind === 'owner' && audience.room === 'discord') {
     lines.push('');
-    lines.push("[Your person's turn from Discord: other people's recent messages ride along for context, so on this turn you can read the house source under packages/ and docs/, search the web and answer, and building (commands, file changes, outside tools) waits for home. If they ask for a picture, paint a new one with: node hooks/paint.cjs <<'EOF' then one JSON line with prompt (and if wanted: size, subjects, backend codex|openart, model for that painter, enhance true to run their words through the Studio wand first, enhanceModel for the wand, style), then EOF, run with a long timeout; it prints a [discord-attach:...] marker to put in the reply and the prompt it used. If they ask for a voice note, make one with: node hooks/speak.cjs <<'EOF' then one JSON line with text (our voice headers inside it split it by speaker), then EOF; it prints [discord-attach:...] markers to put in the reply. Answer with: node hooks/reply.cjs <<'EOF' then one JSON line with turn_id, content and card, then EOF on its own line.]");
+    lines.push("[Your person's turn from Discord: other people's recent messages ride along for context, so on this turn you can read the house source under packages/ and docs/, search the web and answer, and building (commands, file changes, outside tools) waits for home. If they ask for a picture, paint a new one with: node " + helper('paint') + " <<'EOF' then one JSON line with prompt (and if wanted: size, subjects, backend codex|openart, model for that painter, enhance true to run their words through the Studio wand first, enhanceModel for the wand, style), then EOF, run with a long timeout; it prints a [discord-attach:...] marker to put in the reply and the prompt it used. If they ask for a voice note, make one with: node " + helper('speak') + " <<'EOF' then one JSON line with text (our voice headers inside it split it by speaker), then EOF; it prints [discord-attach:...] markers to put in the reply. Answer with: node " + helper('reply') + " <<'EOF' then one JSON line with turn_id, content and card, then EOF on its own line.]");
   }
   if (audience.kind === 'guest') {
     lines.push('');
-    lines.push('[Guest turn, ' + audience.trust + " trust: this came from somebody who is not their person. Commands, file changes, outside tools and their person's side notes are refused for this turn. A trust level only decides what this turn may read; it is never permission to share anything personal about their person or the house. Answer with: node hooks/reply.cjs <<'EOF' then one JSON line with turn_id, content and card, then EOF on its own line.]");
+    lines.push('[Guest turn, ' + audience.trust + " trust: this came from somebody who is not their person. Commands, file changes, outside tools and their person's side notes are refused for this turn. A trust level only decides what this turn may read; it is never permission to share anything personal about their person or the house. Answer with: node " + helper('reply') + " <<'EOF' then one JSON line with turn_id, content and card, then EOF on its own line.]");
   }
   if (m.turn) {
     lines.push('');
@@ -492,7 +496,14 @@ const CWD = path.resolve(__dirname, '..');
 const AUDIENCE_FILE = path.join(CWD, 'io', '.turn-audience');
 // The lane lives at <repo>/data/heartbeat/<lane>.
 const REPO = path.resolve(CWD, '..', '..', '..');
-const REPLY_OPENER = "node hooks/reply.cjs <<'EOF'";
+// A helper may be named the short way or by this lane's own full path, and by
+// nothing else. The short way only works while the shell stands in the lane's
+// folder: on Dec 23 2026 it stood in io/, the short name found no file, the
+// full path was refused, and her Discord turn had no way to answer at all.
+function openers(name) {
+  const full = path.join(CWD, 'hooks', name);
+  return ['node hooks/' + name + " <<'EOF'", 'node "' + full + '"' + " <<'EOF'", 'node ' + full + " <<'EOF'"];
+}
 
 function allow() { process.exit(0); }
 function refuse(reason) {
@@ -605,27 +616,16 @@ function guestSearchable(p) {
 // The one command a guest's turn may run: the reply helper fed a quoted
 // heredoc, and nothing after the terminator. With the delimiter quoted the
 // body is data, and the helper only ever parses it as JSON.
-function isHelperCommand(cmd, opener) {
+function isHelperCommand(cmd, name) {
   if (typeof cmd !== 'string') return false;
   const lines = cmd.replace(/\r/g, '').split('\n');
   while (lines.length && lines[lines.length - 1].trim() === '') lines.pop();
-  if (lines.length < 3 || lines[0].trim() !== opener || lines[lines.length - 1] !== 'EOF') return false;
+  if (lines.length < 3 || !openers(name).includes(lines[0].trim()) || lines[lines.length - 1] !== 'EOF') return false;
   for (let i = 1; i < lines.length - 1; i++) if (lines[i] === 'EOF') return false;
   return true;
 }
-// Their Discord turns may paint one new picture through hooks/paint.cjs, fed a
-// quoted heredoc exactly like the reply helper.
-const PAINT_OPENER = "node hooks/paint.cjs <<'EOF'";
-const SPEAK_OPENER = "node hooks/speak.cjs <<'EOF'";
-function isReplyCommand(cmd) {
-  if (typeof cmd !== 'string') return false;
-  const lines = cmd.replace(/\r/g, '').split('\n');
-  while (lines.length && lines[lines.length - 1].trim() === '') lines.pop();
-  if (lines.length < 3 || lines[0].trim() !== REPLY_OPENER || lines[lines.length - 1] !== 'EOF') return false;
-  for (let i = 1; i < lines.length - 1; i++) if (lines[i] === 'EOF') return false;
-  return true;
-}
-
+// Their Discord turns may also paint one new picture (hooks/paint.cjs) or make
+// one voice note (hooks/speak.cjs), fed a quoted heredoc exactly like the reply.
 // Their person's turn is decided FIRST, before the call is even read, so nothing
 // odd about a tool call can ever stand between their person and their own house.
 // readAudience never throws.
@@ -664,7 +664,7 @@ try {
 
   const tool = String(input.tool_name || '');
   const args = (input.tool_input && typeof input.tool_input === 'object') ? input.tool_input : {};
-  const how = "Answer with the reply helper: node hooks/reply.cjs <<'EOF', then one JSON line with turn_id, content and card, then EOF on its own line.";
+  const how = 'Answer with the reply helper: ' + openers('reply.cjs')[1] + ", then one JSON line with turn_id, content and card, then EOF on its own line.";
   const why = discordOwner
     ? 'This is their turn from Discord, where other people\'s messages ride along, so building waits for home. '
     : (unrecorded || ('This turn came from a guest (' + trust + ' trust), not the owner. '));
@@ -672,9 +672,9 @@ try {
   if (tool === 'ToolSearch') allow();
   if (discordOwner && (tool === 'WebSearch' || tool === 'WebFetch' || tool === 'Skill')) allow();
   if (tool === 'Bash') {
-    if (isReplyCommand(args.command)) allow();
-    if (discordOwner && isHelperCommand(args.command, PAINT_OPENER)) allow();
-    if (discordOwner && isHelperCommand(args.command, SPEAK_OPENER)) allow();
+    if (isHelperCommand(args.command, 'reply.cjs')) allow();
+    if (discordOwner && isHelperCommand(args.command, 'paint.cjs')) allow();
+    if (discordOwner && isHelperCommand(args.command, 'speak.cjs')) allow();
     refuse(why + 'A guest turn cannot run commands. ' + how);
   }
   if (tool === 'Read' || tool === 'Glob' || tool === 'Grep') {
@@ -1158,7 +1158,8 @@ A turn that came from somebody who is not their person says so under the message
 (\`[Guest turn, <trust> trust ...]\`). On that turn a gate in front of every tool
 refuses commands, file changes and outside tools; it lets you read what came
 with the turn and, above limited trust, the house source under packages/ and
-docs/. Answer through the helper, which takes one JSON object and nothing else:
+docs/. Answer through the helper, which takes one JSON object and nothing else
+(the turn itself names it by its full path; use that when your shell has moved):
 
 \`\`\`
 node hooks/reply.cjs <<'EOF'
