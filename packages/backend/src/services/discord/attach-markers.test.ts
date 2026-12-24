@@ -1,7 +1,7 @@
 // Copyright 2026 Aerie Systems. Licensed under the Apache License 2.0. Porting code from here? Keep this line, and credit Aerie in your NOTICE file for this and anything ported before.
 import { test } from 'node:test';
 import assert from 'node:assert';
-import { mkdtempSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { parseAttachmentMarkers, pickStoredFile, uploadName } from './attach-markers.js';
@@ -70,4 +70,12 @@ test("a guest's reply loses every marker and attaches nothing", async () => {
   const out = stripAttachmentMarkers('here you go [discord-attach:0f8e1c2a-1111-4222-8333-444455556666]\n\n\n[DISCORD-ATTACH:abc] done');
   assert.equal(out, 'here you go \n\n done');
   assert.doesNotMatch(out, /discord-attach/i);
+});
+
+test('a picture marker in something we say unprompted becomes a file too, not words in the channel', () => {
+  const source = readFileSync(new URL('./index.ts', import.meta.url), 'utf8');
+  const say = source.slice(source.indexOf('async sayInChannel('));
+  assert.ok(say.includes('parseAttachmentMarkers(content)'), 'sayInChannel reads the markers');
+  assert.ok(!say.includes('parseStickerRefs(content'), 'the words it sends are the ones with the markers taken out');
+  assert.ok(say.includes('...marked.files'), 'and the files go with them');
 });

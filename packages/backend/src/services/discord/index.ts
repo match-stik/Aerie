@@ -1488,13 +1488,16 @@ export class DiscordService {
     updateThreadActivity(threadId, now, false);
     this.registry.broadcast({ type: 'message', message: row });
 
-    const stickered = await parseStickerRefs(content, undefined, (file) => this.appEmojis.tokenFor(file));
+    // This door only opens to the house's own rooms, so a picture marker here is ours to honor.
+    const marked = parseAttachmentMarkers(content);
+    const stickered = await parseStickerRefs(marked.text, undefined, (file) => this.appEmojis.tokenFor(file));
+    const attached = [...marked.files, ...stickered.files];
     const chunks = splitResponse(stickered.text, 1900);
     const sentIds: string[] = [];
     const room = channel as TextChannel;
     for (let i = 0; i < chunks.length; i++) {
       if (i > 0) await new Promise((r) => setTimeout(r, 200));
-      const files = i === 0 && stickered.files.length > 0 ? stickered.files : undefined;
+      const files = i === 0 && attached.length > 0 ? attached : undefined;
       sentIds.push((await room.send(files ? { content: chunks[i], files } : chunks[i])).id);
     }
     this.rememberSent(threadId, content, channelId, sentIds);
