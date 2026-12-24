@@ -308,8 +308,8 @@ function AvatarStack({
             animate={speaking ? { y: [0, -4, 0] } : { y: 0 }}
             transition={{ duration: 1.15, repeat: speaking ? Infinity : 0, delay: index * 0.12 }}
             className={cn(
-              'relative flex shrink-0 items-center justify-center overflow-hidden rounded-full border-2 shadow-xl',
-              compact ? 'h-[34px] w-[34px]' : 'h-16 w-16',
+              'relative flex shrink-0 items-center justify-center overflow-hidden rounded-full border-2',
+              compact ? 'h-[34px] w-[34px]' : 'h-16 w-16 shadow-xl',
             )}
             style={{
               backgroundColor: `color-mix(in srgb, ${color} 18%, var(--aerie-surface-strong))`,
