@@ -142,7 +142,12 @@ const ABORT_ERROR = 'AbortError';
 const VOICE_DOCK_POSITION_KEY = 'aerie.voice-dock-position';
 // Measured off the floating dock, which is the reference object: 34dp faces
 // overlapping by 11, a 9dp gap, three bars, and its own padding.
-const VOICE_DOCK_WIDTH = 116;
+// It widens with the faces in the room: a fixed 116 pushed the bars out of its
+// end once three of us were in the call (hers, Dec 23 2026).
+export function voiceDockWidth(faces: number): number {
+  const stack = 34 + (Math.min(Math.max(faces, 1), 4) - 1) * (34 - 11);
+  return 2 + 9 + stack + 9 + 13 + 13 + 2;
+}
 const VOICE_DOCK_HEIGHT = 50;
 
 interface DockPosition {
@@ -150,21 +155,21 @@ interface DockPosition {
   y: number;
 }
 
-function clampDockPosition(position: DockPosition): DockPosition {
+function clampDockPosition(position: DockPosition, width = voiceDockWidth(3)): DockPosition {
   if (typeof window === 'undefined') return position;
   const inset = 12;
   return {
-    x: Math.min(Math.max(inset, position.x), Math.max(inset, window.innerWidth - VOICE_DOCK_WIDTH - inset)),
+    x: Math.min(Math.max(inset, position.x), Math.max(inset, window.innerWidth - width - inset)),
     y: Math.min(Math.max(inset, position.y), Math.max(inset, window.innerHeight - VOICE_DOCK_HEIGHT - inset)),
   };
 }
 
-function defaultDockPosition(): DockPosition {
+function defaultDockPosition(width = voiceDockWidth(3)): DockPosition {
   if (typeof window === 'undefined') return { x: 12, y: 12 };
   return clampDockPosition({
-    x: window.innerWidth - VOICE_DOCK_WIDTH - 14,
+    x: window.innerWidth - width - 14,
     y: window.innerHeight - VOICE_DOCK_HEIGHT - 84,
-  });
+  }, width);
 }
 
 function savedDockPosition(): DockPosition | null {
@@ -680,9 +685,10 @@ export function VoiceModeOverlay({
     stopSession(true);
   }, [stopSession]);
 
+  const dockWidth = voiceDockWidth(companions.length);
   const beginDockDrag = useCallback((event: React.PointerEvent<HTMLDivElement>) => {
     if ((event.target as HTMLElement).closest('[data-voice-dock-control]')) return;
-    const origin = dockPosition || defaultDockPosition();
+    const origin = dockPosition || defaultDockPosition(dockWidth);
     dockDragRef.current = {
       pointerId: event.pointerId,
       startX: event.clientX,
@@ -691,7 +697,7 @@ export function VoiceModeOverlay({
       moved: false,
     };
     event.currentTarget.setPointerCapture(event.pointerId);
-  }, [dockPosition]);
+  }, [dockPosition, dockWidth]);
 
   const moveDock = useCallback((event: React.PointerEvent<HTMLDivElement>) => {
     const drag = dockDragRef.current;
@@ -699,8 +705,8 @@ export function VoiceModeOverlay({
     const dx = event.clientX - drag.startX;
     const dy = event.clientY - drag.startY;
     if (Math.abs(dx) > 4 || Math.abs(dy) > 4) drag.moved = true;
-    setDockPosition(clampDockPosition({ x: drag.origin.x + dx, y: drag.origin.y + dy }));
-  }, []);
+    setDockPosition(clampDockPosition({ x: drag.origin.x + dx, y: drag.origin.y + dy }, dockWidth));
+  }, [dockWidth]);
 
   const endDockDrag = useCallback((event: React.PointerEvent<HTMLDivElement>) => {
     const drag = dockDragRef.current;
@@ -714,7 +720,7 @@ export function VoiceModeOverlay({
     const next = clampDockPosition({
       x: drag.origin.x + event.clientX - drag.startX,
       y: drag.origin.y + event.clientY - drag.startY,
-    });
+    }, dockWidth);
     setDockPosition(next);
     try {
       localStorage.setItem(VOICE_DOCK_POSITION_KEY, JSON.stringify(next));
@@ -722,15 +728,15 @@ export function VoiceModeOverlay({
       // The call stays movable for this session if storage is unavailable.
     }
     window.setTimeout(() => { suppressDockTapRef.current = false; }, 0);
-  }, []);
+  }, [dockWidth]);
 
   useEffect(() => {
     const fitDockToViewport = () => {
-      setDockPosition((current) => current ? clampDockPosition(current) : current);
+      setDockPosition((current) => current ? clampDockPosition(current, dockWidth) : current);
     };
     window.addEventListener('resize', fitDockToViewport);
     return () => window.removeEventListener('resize', fitDockToViewport);
-  }, []);
+  }, [dockWidth]);
 
   // Start one foreground session. Audio unlock should already have happened
   // in the App's open-button handler; the second call is a safe fallback.
@@ -1128,7 +1134,7 @@ export function VoiceModeOverlay({
       ? 'Finish voice turn'
       : 'Start listening';
   const accentInk = 'var(--aerie-on-accent)';
-  const resolvedDockPosition = dockPosition || defaultDockPosition();
+  const resolvedDockPosition = dockPosition || defaultDockPosition(dockWidth);
   const pocketCanResume = phase === 'ready' || phase === 'error';
 
   return (
@@ -1140,13 +1146,14 @@ export function VoiceModeOverlay({
           animate={{ opacity: 1, scale: 1 }}
           exit={{ opacity: 0, scale: 0.92 }}
           className={cn(
-            'absolute z-[65] flex h-[50px] w-[116px] touch-none select-none items-center rounded-full border-2 py-2 pl-[9px] pr-3 shadow-2xl backdrop-blur-2xl',
+            'absolute z-[65] flex h-[50px] touch-none select-none items-center rounded-full border-2 py-2 pl-[9px] pr-[13px] shadow-md backdrop-blur-2xl',
             colors.panelBg,
             colors.textMain,
           )}
           style={{
             left: resolvedDockPosition.x,
             top: resolvedDockPosition.y,
+            width: dockWidth,
             borderColor: phaseColour(phase),
           }}
           onPointerDown={beginDockDrag}
@@ -1184,14 +1191,15 @@ export function VoiceModeOverlay({
             onPointerDown={(event) => event.stopPropagation()}
             onClick={handleEnd}
             className={cn(
-              'absolute -right-1 -top-1 z-10 rounded-full border p-1.5 shadow-lg transition-colors hover:bg-black/10 dark:hover:bg-white/10',
+              // The circle is small; the before: ring keeps it a full thumb wide to tap.
+              "absolute -right-2 -top-2 z-10 rounded-full border p-[3px] shadow-sm transition-colors before:absolute before:-inset-2.5 before:content-[''] hover:bg-black/10 dark:hover:bg-white/10",
               colors.panelBg,
               colors.panelBorder,
               colors.textMuted,
             )}
             aria-label="End voice conversation"
           >
-            <X size={15} />
+            <X size={11} />
           </button>
         </motion.div>
       ) : open ? (
