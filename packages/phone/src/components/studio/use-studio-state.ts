@@ -634,8 +634,13 @@ export function useStudioState({
     }
   };
 
+  // A double tap is one tap. Queueing another is still a tap away, a second later.
+  const lastGenerateTap = useRef(0);
   const handleGenerate = async () => {
     if (!canGenerate) return;
+    const now = Date.now();
+    if (now - lastGenerateTap.current < 1000) return;
+    lastGenerateTap.current = now;
     setError(null);
 
     try {

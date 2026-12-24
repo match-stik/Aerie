@@ -236,9 +236,38 @@ export function updateThreadActivity(threadId: string, timestamp: string, increm
   stmt.run(timestamp, threadId);
 }
 
+/** Where a closing room's waiting reminders go: the home thread, or failing
+ *  that the conversation used most recently. Null when no other room is open. */
+function roomForWaitingReminders(closingId: string): string | null {
+  const homeThreadId = getConfig('orchestrator.wake_thread_id');
+  const home = homeThreadId && homeThreadId !== closingId ? getThread(homeThreadId) : null;
+  if (home && !home.archived_at) return home.id;
+  const latest = getDb().prepare(`
+    SELECT id FROM threads
+    WHERE id != ? AND type != 'treehouse' AND archived_at IS NULL
+    AND id NOT IN (SELECT value FROM config WHERE key LIKE '%.thread_id' AND key != 'orchestrator.wake_thread_id')
+    ORDER BY last_activity_at DESC LIMIT 1
+  `).get(closingId) as { id: string } | undefined;
+  return latest?.id ?? null;
+}
+
+/** Hand on the reminders and triggers still waiting in a room about to close,
+ *  so none is dropped with the room or fires into it once it is out of the
+ *  list. Finished ones stay with the room. Returns how many moved. */
+export function moveWaitingReminders(closingId: string): number {
+  const to = roomForWaitingReminders(closingId);
+  if (!to) return 0;
+  const db = getDb();
+  return Number(db.prepare("UPDATE timers SET thread_id = ? WHERE thread_id = ? AND status = 'pending'").run(to, closingId).changes)
+    + Number(db.prepare("UPDATE triggers SET thread_id = ? WHERE thread_id = ? AND status IN ('pending', 'waiting')").run(to, closingId).changes);
+}
+
 export function archiveThread(threadId: string, archivedAt: string): void {
-  const stmt = getDb().prepare('UPDATE threads SET archived_at = ? WHERE id = ?');
-  stmt.run(archivedAt, threadId);
+  const db = getDb();
+  db.transaction(() => {
+    moveWaitingReminders(threadId);
+    db.prepare('UPDATE threads SET archived_at = ? WHERE id = ?').run(archivedAt, threadId);
+  })();
 }
 
 /** Put a thread back in the user's list. The only writer that clears archived_at. */
@@ -268,6 +297,7 @@ export function deleteThread(threadId: string): string[] {
 
   // Cascading delete in a transaction
   const deleteAll = db.transaction(() => {
+    moveWaitingReminders(threadId);
     for (const sql of [
       'DELETE FROM message_tts WHERE message_id IN (SELECT id FROM messages WHERE thread_id = ?)',
       'DELETE FROM thread_companions WHERE thread_id = ?',

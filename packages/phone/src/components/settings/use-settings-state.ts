@@ -2,7 +2,7 @@
 import { useBackHandler } from '../../lib/use-back-handler';
 import React, { useRef, useState, useCallback } from "react";
 import { PushNotifications } from "@capacitor/push-notifications";
-import { registerNativePush } from '../../lib/native-push';
+import { disableNativePush, registerNativePush } from '../../lib/native-push';
 import { disableWebPush, enableWebPush } from "../../lib/web-push";
 import { Capacitor } from "@capacitor/core";
 import { AppTheme, ThemeId, AppSettings, EmojiPack } from "../../types";
@@ -156,7 +156,12 @@ export function useSettingsState({
           return;
         }
       }
-    } else if (!Capacitor.isNativePlatform()) {
+    } else if (Capacitor.isNativePlatform()) {
+      if (!(await disableNativePush())) {
+        alert('Notifications are still on: the phone could not reach the house to stop them. Try again in a moment.');
+        return;
+      }
+    } else {
       // Off in a browser means this browser stops getting them; other
       // devices keep theirs.
       await disableWebPush();

@@ -11,7 +11,7 @@ import { join, extname, basename } from 'path';
 import { GALLERY_DIR, IMAGE_EXTS, VIDEO_EXTS } from './settings.js';
 import { GenerateInput, GenerateResult, ImageGenError, newGalleryName, resolveLabelledRefs } from './common.js';
 import { normalizeGalleryFilename, recordGalleryMeta } from './gallery.js';
-import { contentTypeFor, openartCall, parseFirstJson } from './openart.js';
+import { contentTypeFor, downloadOpenArtResult, openartCall, parseFirstJson, waitForOpenArtRun } from './openart.js';
 
 export const OPENART_VIDEO_TOOLS = ['relight-video', 'replace-background', 'resize-video', 'video-swap', 'dub-video', 'depth-map'] as const;
 export type OpenArtVideoTool = typeof OPENART_VIDEO_TOOLS[number];
@@ -280,23 +280,13 @@ export async function runOpenArtVideoTool(input: GenerateInput, req: VideoToolRe
   const run = parseFirstJson(runText) as { historyId?: string; status?: string; error?: string } | null;
   if (!run?.historyId) throw new ImageGenError(`OpenArt would not run ${form.name}: ${run?.error || runText.slice(0, 300)}`);
 
-  interface WaitStatus { status?: string; error?: string; resources?: Array<{ url?: string }> }
-  let done: WaitStatus | null = null;
-  const timeoutMs = 30 * 60_000;
-  while (Date.now() - start < timeoutMs) {
-    const w = parseFirstJson(await openartCall('openart_creation_wait', { historyId: run.historyId, timeoutSeconds: 90 })) as WaitStatus | null;
-    if (w?.status === 'COMPLETED') { done = w; break; }
-    if (w?.status === 'FAILED' || w?.status === 'CANCELLED') throw new ImageGenError(`${form.name} ${w.status.toLowerCase()}: ${w.error || 'no reason given'}`);
-  }
-  if (!done) throw new ImageGenError(`${form.name} took longer than half an hour.`);
+  const done = await waitForOpenArtRun(run.historyId, { label: form.name, timeoutMs: 30 * 60_000, startedAt: start });
   const urls = (done.resources ?? []).map((r) => r.url).filter((u): u is string => !!u);
   if (!urls.length) throw new ImageGenError(`${form.name} finished but sent nothing back.`);
 
   const saved: Array<{ filename: string; path: string; media: 'image' | 'video' }> = [];
   for (const url of urls) {
-    const resp = await fetch(url, { signal: AbortSignal.timeout(300_000) });
-    if (!resp.ok) throw new ImageGenError(`Could not download the result (${resp.status}).`);
-    const buf = Buffer.from(await resp.arrayBuffer());
+    const buf = await downloadOpenArtResult(url, { timeoutMs: 300_000 });
     const urlExt = extname(new URL(url).pathname).toLowerCase();
     const media: 'image' | 'video' = IMAGE_EXTS.has(urlExt) ? 'image' : 'video';
     const ext = media === 'image' ? urlExt : (VIDEO_EXTS.has(urlExt) ? urlExt : '.mp4');

@@ -7,6 +7,10 @@
 import { Capacitor } from '@capacitor/core';
 import { PushNotifications } from '@capacitor/push-notifications';
 
+// The token this phone last gave the house, kept so switching push off can
+// name it. Only the house can stop sending to it.
+const TOKEN_KEY = 'aerie-push-token';
+
 let listening: Promise<void> | null = null;
 
 function listen(): Promise<void> {
@@ -19,6 +23,7 @@ function listen(): Promise<void> {
       await PushNotifications.addListener('registration', async (token) => {
         // The house holds the Firebase credentials and does the sending, so
         // the token is registered with it (an upsert on the token).
+        try { localStorage.setItem(TOKEN_KEY, token.value); } catch { /* storage full or off */ }
         try {
           await fetch('/api/push/subscribe', {
             method: 'POST',
@@ -54,4 +59,37 @@ export async function refreshNativePush(): Promise<void> {
   } catch (err) {
     console.warn('[Aerie] Push refresh skipped:', err);
   }
+}
+
+/**
+ * Push off on this phone. The house is told to forget the token, and Firebase
+ * is told to retire it, so if one of the two cannot be reached the other still
+ * stops the notifications. False when neither could be.
+ */
+export async function disableNativePush(): Promise<boolean> {
+  if (!Capacitor.isNativePlatform()) return true;
+  let stopped = false;
+  let deviceToken: string | null = null;
+  try { deviceToken = localStorage.getItem(TOKEN_KEY); } catch { /* storage off */ }
+  if (deviceToken) {
+    try {
+      const res = await fetch('/api/push/unsubscribe', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        credentials: 'include',
+        body: JSON.stringify({ deviceToken }),
+      });
+      stopped = res.ok;
+    } catch (e) {
+      console.warn('[Aerie] The house could not be told push is off:', e);
+    }
+  }
+  try {
+    await PushNotifications.unregister();
+    stopped = true;
+  } catch (e) {
+    console.warn('[Aerie] Firebase could not retire the push token:', e);
+  }
+  if (stopped) { try { localStorage.removeItem(TOKEN_KEY); } catch { /* storage off */ } }
+  return stopped;
 }

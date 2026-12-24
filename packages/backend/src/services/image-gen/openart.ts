@@ -97,7 +97,7 @@ export async function openartCall(name: string, args: Record<string, unknown>): 
     body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name, arguments: args } }),
     signal: AbortSignal.timeout(180_000),
   });
-  if (!resp.ok) throw new ImageGenError(`OpenArt MCP ${name}: HTTP ${resp.status}.`);
+  if (!resp.ok) throw new OpenArtHttpError(name, resp.status);
   let raw = await resp.text();
   for (const line of raw.split('\n')) {
     if (line.startsWith('data:')) { raw = line.slice(5); break; }
@@ -115,7 +115,86 @@ export async function openartCall(name: string, args: Record<string, unknown>): 
   return text;
 }
 
-/** Them OpenArt account as the house's own login sees it: the plan and the
+/** OpenArt answered, but with an HTTP error rather than a reply. */
+export class OpenArtHttpError extends ImageGenError {
+  constructor(name: string, readonly status: number) {
+    super(`OpenArt MCP ${name}: HTTP ${status}.`);
+  }
+}
+
+/** Worth asking again: the line dropped, timed out or garbled, or OpenArt was
+ *  busy or briefly down. A plain no from OpenArt is not. */
+function isPassing(err: unknown): boolean {
+  if (err instanceof OpenArtHttpError) return err.status === 408 || err.status === 429 || err.status >= 500;
+  return !(err instanceof ImageGenError);
+}
+
+export interface OpenArtResult { status?: string; error?: string; resources?: Array<{ url?: string }> }
+
+/**
+ * Wait for a run OpenArt has already taken, and been paid for. A dropped
+ * connection while asking only means asking again: the picture is still being
+ * made over there. It gives up at the deadline, or after ten passing faults in
+ * a row, and then names the run so it can be found in their OpenArt history.
+ */
+export async function waitForOpenArtRun(
+  historyId: string,
+  opts: {
+    label: string; timeoutMs: number; startedAt?: number;
+    call?: typeof openartCall; pause?: (ms: number) => Promise<void>;
+  },
+): Promise<OpenArtResult> {
+  const call = opts.call ?? openartCall;
+  const pause = opts.pause ?? ((ms: number) => new Promise<void>((r) => { setTimeout(r, ms); }));
+  const deadline = (opts.startedAt ?? Date.now()) + opts.timeoutMs;
+  const kept = `OpenArt may still finish it; it is run ${historyId} in your OpenArt history.`;
+  let faults = 0;
+  while (Date.now() < deadline) {
+    let reply: OpenArtResult | null = null;
+    let why = 'an answer it could not read';
+    try {
+      reply = parseFirstJson(await call('openart_creation_wait', { historyId, timeoutSeconds: 90 })) as OpenArtResult | null;
+    } catch (err) {
+      if (!isPassing(err)) throw err;
+      why = err instanceof Error ? err.message : String(err);
+    }
+    if (!reply) {
+      if (++faults >= 10) throw new ImageGenError(`Lost touch with OpenArt while waiting for ${opts.label} (${why}). ${kept}`);
+      await pause(Math.min(faults * 2_000, 15_000));
+      continue;
+    }
+    faults = 0;
+    if (reply.status === 'COMPLETED') return reply;
+    if (reply.status === 'FAILED' || reply.status === 'CANCELLED') {
+      throw new ImageGenError(`${opts.label} ${reply.status.toLowerCase()}: ${reply.error || 'no reason given'}`);
+    }
+  }
+  throw new ImageGenError(`${opts.label} took longer than ${Math.round(opts.timeoutMs / 60_000)} min. ${kept}`);
+}
+
+/** Fetch a finished result, trying again when the line drops partway. */
+export async function downloadOpenArtResult(
+  url: string,
+  opts: { timeoutMs: number; get?: typeof fetch; pause?: (ms: number) => Promise<void> },
+): Promise<Buffer> {
+  const get = opts.get ?? fetch;
+  const pause = opts.pause ?? ((ms: number) => new Promise<void>((r) => { setTimeout(r, ms); }));
+  for (let attempt = 1; ; attempt++) {
+    let why: string;
+    try {
+      const resp = await get(url, { signal: AbortSignal.timeout(opts.timeoutMs) });
+      if (resp.ok) return Buffer.from(await resp.arrayBuffer());
+      why = String(resp.status);
+      if (resp.status < 500 && resp.status !== 408 && resp.status !== 429) attempt = 4;
+    } catch (err) {
+      why = err instanceof Error ? err.message : String(err);
+    }
+    if (attempt >= 4) throw new ImageGenError(`OpenArt finished, but the result would not download (${why}). It is in your OpenArt history.`);
+    await pause(attempt * 2_000);
+  }
+}
+
+/** Their OpenArt account as the house's own login sees it: the plan and the
  *  credits left. The raw reply goes to
  *  parseOpenArtAccount in image-credits.ts. */
 export async function openartAccountText(): Promise<string> {
@@ -588,30 +667,11 @@ export async function generateViaOpenArt(input: GenerateInput): Promise<Generate
     throw new ImageGenError(`OpenArt rejected the generation: ${gen?.error || genText.slice(0, 300)}`);
   }
 
-  interface WaitStatus { status?: string; error?: string; resources?: Array<{ url?: string }> }
-  let done: WaitStatus | null = null;
-  let blanks = 0;
-  while (Date.now() - start < timeoutMs) {
-    const w = parseFirstJson(await openartCall('openart_creation_wait', {
-      historyId: gen.historyId, timeoutSeconds: 90,
-    })) as WaitStatus | null;
-    if (!w) {
-      if (++blanks >= 3) throw new ImageGenError('OpenArt stopped returning parseable status.');
-      continue;
-    }
-    blanks = 0;
-    if (w.status === 'COMPLETED') { done = w; break; }
-    if (w.status === 'FAILED' || w.status === 'CANCELLED') {
-      throw new ImageGenError(`OpenArt generation ${w.status.toLowerCase()}: ${w.error || 'no reason given'}`);
-    }
-  }
-  if (!done) throw new ImageGenError(`OpenArt generation timed out (${Math.round(timeoutMs / 60000)} min).`);
+  const done = await waitForOpenArtRun(gen.historyId, { label: 'OpenArt generation', timeoutMs, startedAt: start });
   const url = done.resources?.[0]?.url;
   if (!url) throw new ImageGenError('OpenArt finished but returned no resource URL.');
 
-  const resp = await fetch(url, { signal: AbortSignal.timeout(180_000) });
-  if (!resp.ok) throw new ImageGenError(`Could not download OpenArt result (${resp.status}).`);
-  const buf = Buffer.from(await resp.arrayBuffer());
+  const buf = await downloadOpenArtResult(url, { timeoutMs: 180_000 });
 
   const urlExt = extname(new URL(url).pathname).toLowerCase();
   const ext = (media === 'video')
