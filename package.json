@@ -45,12 +45,14 @@
     "@capacitor/android": "8.5.1",
     "@capacitor/core": "8.5.1",
     "katex": "^0.18.2",
-    "postcss-selector-parser": "^7.1.6",
+    "postcss-selector-parser": "^7.1.8",
     "sass": "^1.105.1",
     "glob": "14.0.6",
     "minimatch@>=11.0.0 <11.0.10": "^11.0.10",
     "dompurify": "^3.5.0",
     "tar": "^8.0.4",
-    "cross-spawn@>=7.0.0 <7.1.1": "^7.1.0"
+    "cross-spawn@>=7.0.0 <7.1.1": "^7.1.0",
+    "hono": "^4.13.26",
+    "es-toolkit": "^1.53.1"
   }
 }
