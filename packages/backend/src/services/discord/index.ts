@@ -1150,7 +1150,10 @@ export class DiscordService {
     }
     const endsAt = cooldownEndsAt(turn.channelId) ?? Date.now();
     const wait = Math.max(1000, endsAt - Date.now() + 1500);
-    this.catchUps.set(turn.channelId, { turn, held: [...held], timer: setTimeout(() => void this.fireCatchUp(turn.channelId), wait) });
+    const timer = setTimeout(() => void this.fireCatchUp(turn.channelId), wait);
+    // The running house stays up on its own; this only stops a finished test waiting out the whole cool-off.
+    timer.unref();
+    this.catchUps.set(turn.channelId, { turn, held: [...held], timer });
     console.log(`[Discord] Catch-up set in ${turn.channelId} for when the cool-off ends (${Math.round(wait / 1000)}s)`);
   }
 
