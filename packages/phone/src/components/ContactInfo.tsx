@@ -514,8 +514,11 @@ export const ContactInfo: React.FC<ContactInfoProps> = ({ themeConfig, themeMode
                   while it lasts; a bell's word still wins while it is up for
                   him. */}
               <p
-                className={cn("text-xs font-bold uppercase tracking-[0.2em] flex items-center gap-2", statusWho && "cursor-pointer")}
-                style={{ color: displayAccent }}
+                className={cn("text-xs font-bold uppercase tracking-[0.2em] flex items-center gap-2 text-white", statusWho && "cursor-pointer")}
+                // The status sits on the photo, so it is white like the name in
+                // both modes; in Daylight a theme's dark accent vanished into
+                // it. The dot keeps the accent.
+                style={{ textShadow: '0 1px 3px rgba(0,0,0,.85), 0 0 8px rgba(0,0,0,.5)' }}
                 onClick={() => { if (statusWho) setEditingStatus((v) => !v); }}
                 title={isOwnerCard ? 'Change your status' : row ? 'Change their status' : undefined}
               >
@@ -537,7 +540,7 @@ export const ContactInfo: React.FC<ContactInfoProps> = ({ themeConfig, themeMode
               </p>
               {/* The mood ring, in words, so nobody has to guess a mood from its colors. */}
               {cardMood && (
-                <p className={cn('mt-1 flex items-center gap-1.5 text-xs', colors.textMuted)}>
+                <p className="mt-1 flex items-center gap-1.5 text-xs text-white/85" style={{ textShadow: '0 1px 3px rgba(0,0,0,.85), 0 0 8px rgba(0,0,0,.5)' }}>
                   <span
                     aria-hidden
                     className="inline-block h-3 w-3 rounded-full"

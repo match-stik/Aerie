@@ -247,9 +247,10 @@ export function threeDots(
   people: { slug: string; color?: string | null }[],
   mode: 'light' | 'dark',
   backdrops: string[],
+  ratio = 4.5,
 ): string[] {
   if (people.length === 0) return [];
-  const inked = people.slice(0, 3).map((p) => inkOn(p.slug, p.color ?? null, mode, backdrops));
+  const inked = people.slice(0, 3).map((p) => inkOn(p.slug, p.color ?? null, mode, backdrops, ratio));
   if (inked.length >= 3) return inked;
   if (inked.length === 2) {
     const a = rgbOf(inked[0]); const b = rgbOf(inked[1]);
@@ -257,7 +258,7 @@ export function threeDots(
     const [La, Ca, ha] = toOklch(a); const [Lb, Cb, hb] = toOklch(b);
     let dh = hb - ha; if (dh > 180) dh -= 360; if (dh < -180) dh += 360;
     const mid = toHex(fromOklch((La + Lb) / 2, (Ca + Cb) / 2, ha + dh / 2));
-    return [inked[0], inkOn('', mid, mode, backdrops), inked[1]];
+    return [inked[0], inkOn('', mid, mode, backdrops, ratio), inked[1]];
   }
   const rgb = rgbOf(inked[0]);
   if (!rgb) return [inked[0], inked[0], inked[0]];

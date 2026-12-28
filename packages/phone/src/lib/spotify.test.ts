@@ -354,15 +354,16 @@ const TAP_ALBUM = 'spotify:album:1ghzdXKc5kfvQbSpUgDpRS';
 
 test('a tapped song starts inside the playlist it was tapped in, else inside its album, else alone', async () => {
   assert.deepEqual(songPress({ uri: TAP_SONG, albumUri: TAP_ALBUM }, TAP_LIST), { kind: 'song', uri: TAP_SONG, playlistUri: TAP_LIST }, 'in a playlist, the playlist');
-  assert.deepEqual(songPress({ uri: TAP_SONG, albumUri: TAP_ALBUM }), { kind: 'song', uri: TAP_SONG, albumUri: TAP_ALBUM }, 'elsewhere, its album');
-  assert.deepEqual(songPress({ uri: TAP_SONG, albumUri: null }), { kind: 'song', uri: TAP_SONG }, 'with neither, the song alone');
-  assert.deepEqual(songPress({ uri: TAP_SONG, albumUri: TAP_LIST }), { kind: 'song', uri: TAP_SONG }, 'an address that is not an album is not one');
-  assert.deepEqual(songPress({ uri: TAP_SONG }, 'spotify:playlist:abc'), { kind: 'song', uri: TAP_SONG }, 'nor is a playlist the house would refuse');
+  assert.deepEqual(songPress({ uri: TAP_SONG, albumUri: TAP_ALBUM }), { kind: 'song', uri: TAP_SONG, albumUri: TAP_ALBUM, keepPlaying: true }, 'elsewhere, kept playing on with its album as the road when nothing is');
+  assert.deepEqual(songPress({ uri: TAP_SONG, albumUri: null }), { kind: 'song', uri: TAP_SONG, keepPlaying: true }, 'with neither, the song alone');
+  assert.deepEqual(songPress({ uri: TAP_SONG, albumUri: TAP_LIST }), { kind: 'song', uri: TAP_SONG, keepPlaying: true }, 'an address that is not an album is not one');
+  assert.deepEqual(songPress({ uri: TAP_SONG }, 'spotify:playlist:abc'), { kind: 'song', uri: TAP_SONG, keepPlaying: true }, 'nor is a playlist the house would refuse');
   assert.equal(songPress({ uri: 'spotify:episode:5googFqOqpopYdcvV22T3t', albumUri: TAP_ALBUM }, TAP_LIST), null, 'an episode is still no tap');
 
   const presses: Array<[SpotifyPress, unknown]> = [
     [{ kind: 'song', uri: TAP_SONG, playlistUri: TAP_LIST }, { trackUri: TAP_SONG, playlistUri: TAP_LIST }],
     [{ kind: 'song', uri: TAP_SONG, albumUri: TAP_ALBUM }, { trackUri: TAP_SONG, albumUri: TAP_ALBUM }],
+    [{ kind: 'song', uri: TAP_SONG, albumUri: TAP_ALBUM, keepPlaying: true }, { trackUri: TAP_SONG, albumUri: TAP_ALBUM, keepPlaying: true }],
   ];
   for (const [press, body] of presses) {
     const { fetcher, asked } = pressHouse({ '/api/spotify/play': [() => json({ ok: true })] });

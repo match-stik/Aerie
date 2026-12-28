@@ -121,6 +121,9 @@ export interface SpotifyPlayRequest {
   trackUri?: string;
   playlistUri?: string;
   albumUri?: string;
+  /** A song tapped from search: queue it and skip to it, so whatever was already playing carries on after
+   *  it, instead of the song's album. With nothing playing, the album as before. */
+  keepPlaying?: boolean;
 }
 
 export type SpotifySkipDirection = 'next' | 'previous';

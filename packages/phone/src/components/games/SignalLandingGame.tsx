@@ -524,7 +524,7 @@ export function SignalLandingGame({ colors: _colors, rawColors, onExit: _onExit 
       ctx.globalAlpha = 1;
     }
 
-    if (g.phase === 'playing' || g.phase === 'landed') drawGauges(ctx, g, p, t);
+    if (g.phase === 'playing' || g.phase === 'landed') drawGauges(ctx, g, p, gaugeTones(g, p));
   };
 
   // One loop for the life of the screen: physics on a fixed 60Hz step,
@@ -788,32 +788,44 @@ export function SignalLandingGame({ colors: _colors, rawColors, onExit: _onExit 
  * left. The fall bar marks the Perfect line and the safe line, and turns
  * warning-hot past it.
  */
+/** The gauges sit on a painted world that looks the same in Daylight and
+ *  Midnight, so they always wear the night tones: in Daylight they came out
+ *  near-black over the sea. */
+const nightTones = new WeakMap<Paint, { scene: unknown; t: LandingTones }>();
+function gaugeTones(g: Game, p: Paint): LandingTones {
+  const kept = nightTones.get(p);
+  if (kept && kept.scene === g.scene) return kept.t;
+  const t = g.scene.tones(p.light ? { ...p, light: false } : p);
+  nightTones.set(p, { scene: g.scene, t });
+  return t;
+}
+
 function drawGauges(ctx: CanvasRenderingContext2D, g: Game, p: Paint, t: LandingTones) {
   const x = 12;
   const w = 88;
   const l = g.lander;
-  const track = p.light ? 'rgba(0, 0, 0, 0.18)' : 'rgba(255, 255, 255, 0.16)';
+  const track = 'rgba(255, 255, 255, 0.2)';
   const blink = Math.floor(g.frames / 15) % 2 === 0;
 
   const full = Math.max(fuelFor(g.level), l.fuel);
   const fuel = Math.max(0, l.fuel) / full;
   const low = fuel < 0.25;
-  drawLabel(ctx, `Fuel ${Math.floor(Math.max(0, l.fuel))}`, x + w / 2, 21, p, { size: 10, ink: t.lander });
+  drawLabel(ctx, `Fuel ${Math.floor(Math.max(0, l.fuel))}`, x + w / 2, 21, p, { size: 10, ink: '#ffffff', plain: true });
   ctx.fillStyle = track;
   ctx.fillRect(x, 25, w, 5);
-  ctx.fillStyle = low && blink ? t.crash[0] : t.cell;
+  ctx.fillStyle = low && blink ? t.crash[0] : 'rgba(255, 255, 255, 0.9)';
   ctx.fillRect(x, 25, w * fuel, 5);
 
   const max = g.world.physics.maxSafe;
   const fall = Math.max(0, l.dy);
   const scale = max * 1.5;
   const over = fall > max;
-  drawLabel(ctx, `Fall ${fall.toFixed(1)}`, x + w / 2, 45, p, { size: 10, ink: t.lander });
+  drawLabel(ctx, `Fall ${fall.toFixed(1)}`, x + w / 2, 45, p, { size: 10, ink: '#ffffff', plain: true });
   ctx.fillStyle = track;
   ctx.fillRect(x, 49, w, 5);
-  ctx.fillStyle = over ? (blink ? t.crash[0] : t.lander) : fall <= max * 0.45 ? t.cell : t.pad;
+  ctx.fillStyle = over ? (blink ? t.crash[0] : '#ffffff') : fall <= max * 0.45 ? 'rgba(255, 255, 255, 0.9)' : t.pad;
   ctx.fillRect(x, 49, w * Math.min(1, fall / scale), 5);
-  // Ticks at the Perfect line and the safe line.
-  ctx.fillStyle = t.lander;
+  // Ticks at the Perfect line and the safe line, dark so they show on the white bar.
+  ctx.fillStyle = 'rgba(8, 10, 24, 0.75)';
   for (const at of [0.45, 1]) ctx.fillRect(x + w * ((max * at) / scale) - 0.5, 47, 1, 9);
 }

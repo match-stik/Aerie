@@ -1,4 +1,6 @@
 // Copyright 2026 Aerie Systems. Licensed under the Apache License 2.0. Porting code from here? Keep this line, and credit Aerie in your NOTICE file for this and anything ported before.
+import { speakerNamed, speakerOfHeader } from '@aerie/shared';
+
 export interface VoiceSpeaker {
   slug: string;
   display_name: string;
@@ -104,64 +106,6 @@ export function splitSegmentsForRender(
   return out;
 }
 
-function matchSpeakerLabel(label: string, companions: VoiceSpeaker[]): VoiceSpeaker | null {
-  const normalized = label.trim().replace(/:\s*$/, '').trim();
-  const lower = normalized.toLocaleLowerCase();
-
-  for (const companion of companions) {
-    const name = companion.display_name.trim();
-    if (!name) continue;
-
-    const nameLower = name.toLocaleLowerCase();
-    if (lower === nameLower) return companion;
-
-    // Sigils are deliberately matched by shape rather than configuration.
-    // That keeps house headers working if an emoji changes or is omitted from
-    // the companion record, without accepting prose such as "My Ivy".
-    //
-    // A TITLE after the name is forgiven too -- `**🌫️ Willow — the docs**`. The
-    // phone's bubble splitter learned that on Aug 14 2026 and this reader did
-    // not, so a titled header kept its avatar on screen and lost its VOICE:
-    // read-aloud failed the match, never changed speaker, and read one
-    // companion's words in the last one's voice. The trailing part has to open
-    // with a dash, colon or comma, which keeps a sentence that merely contains
-    // a name from being read as that companion speaking.
-    const at = lower.indexOf(nameLower);
-    if (at < 0) continue;
-    const prefix = normalized.slice(0, at).trim();
-    if (prefix.length > 8 || /[\p{L}\p{N}]/u.test(prefix)) continue;
-    const rest = normalized.slice(at + name.length);
-    if (rest.trim() === '') return companion;
-    if (/^\s*[—–:,-]\s*\S/.test(rest)) return companion;
-  }
-
-  return null;
-}
-
-function matchBoldSpeakerHeader(line: string, companions: VoiceSpeaker[]): VoiceSpeaker | null {
-  const trimmed = line.trim();
-  let label: string | null = null;
-
-  // A bold speaker marker is a header line, not merely any bold span that
-  // happens to contain a companion name. This distinction keeps phrases like
-  // "You said **Ivy and the clipboard**" intact for speech synthesis.
-  // A header is a short line. The bridged-lane regex below backtracks on a long
-  // line that opens with ** and never closes, so past 200 characters it is text.
-  const inner = trimmed.length <= 200 && trimmed.length >= 5 && trimmed.startsWith('**') && trimmed.endsWith('**')
-    ? trimmed.slice(2, -2).trim()
-    : '';
-  if (inner) {
-    label = inner;
-  } else if (trimmed.length <= 200) {
-    // Tolerate an older bridged-lane form with the sigil outside the bold:
-    // `🔥 **Ivy**`. The entire construct must still occupy its own line.
-    const drift = trimmed.match(/^(.{1,8}?)\s*\*\*\s*(.+?)\s*\*\*$/u);
-    if (drift && !/[\p{L}\p{N}]/u.test(drift[1])) label = drift[2];
-  }
-
-  return label === null ? null : matchSpeakerLabel(label, companions);
-}
-
 function matchColonSpeakerLine(
   line: string,
   companions: VoiceSpeaker[],
@@ -170,7 +114,7 @@ function matchColonSpeakerLine(
   const colon = trimmed.indexOf(':');
   if (colon < 0) return null;
 
-  const speaker = matchSpeakerLabel(trimmed.slice(0, colon), companions);
+  const speaker = speakerNamed(trimmed.slice(0, colon), companions);
   if (!speaker) return null;
 
   return {
@@ -208,7 +152,7 @@ export function splitCompanionVoiceSegments(
     const fence = /^\s*(```|~~~)/.test(line);
     if (fence) inFence = !inFence;
 
-    const boldSpeaker = inFence ? null : matchBoldSpeakerHeader(line, companions);
+    const boldSpeaker = inFence ? null : speakerOfHeader(line, companions);
     if (boldSpeaker) {
       flush();
       currentVoice = boldSpeaker.slug;

@@ -613,7 +613,12 @@ export function PressApp({ onClose, themeConfig, themeMode }: PressAppProps) {
       ) : (
             <>
         <div className="grid grid-cols-2 gap-3 pb-8 sm:grid-cols-3">
-          {issuesPage.visible.map((issue, index) => (
+          {issuesPage.visible.map((issue, index) => {
+            // Over a cover the words sit on its shade, which is dark in both modes.
+            const ink = issue.cover_thumbnail_file_id
+              ? { main: 'text-white', muted: 'text-white/75', line: 'border-white/30', accent: themeConfig.dark.accentInk }
+              : { main: colors.textMain, muted: colors.textMuted, line: colors.panelBorder, accent: colors.accentInk };
+            return (
             <article
               key={issue.id}
               className={cn('group relative aspect-[4/5] overflow-hidden rounded-[calc(21.6px*var(--shape-scale,1))] border shadow-lg', colors.panelBg, colors.panelBorder)}
@@ -636,7 +641,7 @@ export function PressApp({ onClose, themeConfig, themeMode }: PressAppProps) {
               <button onClick={() => openIssue(issue.id)} className="absolute inset-0 flex w-full flex-col p-3 text-left">
                 <div className="flex items-start justify-between">
                   <span className="px-2 py-1 text-[8px] font-black uppercase tracking-[0.22em]" style={{ background: 'color-mix(in srgb, var(--aerie-text) 90%, transparent)', color: 'var(--aerie-page)' }}>The Press</span>
-                  <span className={cn('text-[9px] font-bold uppercase tracking-[0.14em]', colors.textMuted)}>
+                  <span className={cn('text-[9px] font-bold uppercase tracking-[0.14em]', ink.muted)}>
                     {/* A custom page has no ratio worth naming, so it wears its own numbers. */}
                     {issue.format === 'custom' || !FORMAT_COPY[issue.format]
                       ? `${issue.page_width}×${issue.page_height}`
@@ -644,14 +649,14 @@ export function PressApp({ onClose, themeConfig, themeMode }: PressAppProps) {
                   </span>
                 </div>
                 <div className="mt-auto rotate-[-1deg]">
-                  <div className="text-[9px] font-bold uppercase tracking-[0.18em]" style={{ color: colors.accentInk }}>Issue {String(index + 1).padStart(2, '0')}</div>
-                  <h3 className={cn('mt-1 line-clamp-3 font-serif text-xl italic leading-[0.95]', colors.textMain)}>{issue.title}</h3>
-                  {issue.subtitle && <p className={cn('mt-2 line-clamp-2 text-[9px] leading-tight', colors.textMuted)}>{issue.subtitle}</p>}
+                  <div className="text-[9px] font-bold uppercase tracking-[0.18em]" style={{ color: ink.accent }}>Issue {String(index + 1).padStart(2, '0')}</div>
+                  <h3 className={cn('mt-1 line-clamp-3 font-serif text-xl italic leading-[0.95]', ink.main)}>{issue.title}</h3>
+                  {issue.subtitle && <p className={cn('mt-2 line-clamp-2 text-[9px] leading-tight', ink.muted)}>{issue.subtitle}</p>}
                   {/* pr-9 keeps the date clear of the delete button, which is absolutely
                       positioned at bottom-right on top of this row. On desktop the button
                       is invisible until hover so the overlap never showed; on a phone it
                       is always visible, and it was sitting on the date. */}
-                  <div className={cn('mt-3 flex items-center justify-between border-t pt-2 pr-9 text-[9px]', colors.panelBorder, colors.textMuted)}>
+                  <div className={cn('mt-3 flex items-center justify-between border-t pt-2 pr-9 text-[9px]', ink.line, ink.muted)}>
                     <span>{issue.spread_count || 0} {(issue.spread_count || 0) === 1 ? 'spread' : 'spreads'}</span>
                     <span>{formatDate(issue.updated_at)}</span>
                   </div>
@@ -671,7 +676,8 @@ export function PressApp({ onClose, themeConfig, themeMode }: PressAppProps) {
                 </span>
               </button>
             </article>
-          ))}
+            );
+          })}
         </div>
         <Paginator page={issuesPage.page} pageCount={issuesPage.pageCount} onPage={issuesPage.setPage} colors={colors} />
             </>

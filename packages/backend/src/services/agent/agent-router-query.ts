@@ -1,4 +1,5 @@
 // Copyright 2026 Aerie Systems. Licensed under the Apache License 2.0. Porting code from here? Keep this line, and credit Aerie in your NOTICE file for this and anything ported before.
+import { editMessage } from '../db/messages.js';
 import { withListening } from '../audio-perception.js';
 import type { AgentTurnPlatformOptions } from './agent-dispatch.js';
 import { isTurnAudience, guestToolRefusal, type TurnAudience } from '../turn-audience.js';
@@ -104,6 +105,8 @@ export async function processViaRouter(
   routing: AgentRouting = 'api',
   isAutonomous = false,
 ): Promise<string> {
+  // A deliver-only turn has nothing to say to a lane that keeps no outbox.
+  if (platformOpts?.lateOnly === true && routing !== 'cli') return '';
   const queryStartTime = Date.now();
 
   // History loader — pull recent messages from DB for context
@@ -499,6 +502,7 @@ export async function processViaRouter(
         : 'standard') as RuntimeTurnInput['serviceTier'],
       maxTurns: 30,
       isAutonomous,
+      lateOnly: platformOpts?.lateOnly === true,
       abortController: new AbortController(),
       imageBlocks: platformOpts?.imageBlocks as RuntimeTurnInput['imageBlocks'],
       audioFileIds: routing === 'codex-cli' && platform === 'web' && !codexLocked && !isAutonomous
@@ -741,6 +745,12 @@ export async function processViaRouter(
   // sharing the batch can't leak it) and reports the reason instead. The
   // emptiness check keeps a late reply that rode along with a quiet wake:
   // that turn is silent AND carrying someone's owed words, and the words win.
+  // A deliver-only turn that brought a late answer out also changes the
+  // timeout box above it, so the room says we came back.
+  if (platformOpts?.lateOnly === true && (brokenMessages > 0 || fullResponse.trim())) {
+    markTimeoutBoxBack(threadId);
+  }
+
   const deliberateSilence =
     fullResponse.trim() === '[SILENT]' ||
     (finishReason === 'silent' && !fullResponse.trim() && attachments.length === 0);
@@ -884,4 +894,28 @@ export async function processViaRouter(
 
   updateThreadActivity(threadId, new Date().toISOString(), true);
   return finalContent;
+}
+
+/** What the timeout box gains once the late answer has landed under it. */
+export const BACK_NOTE = ' We\'re back now, and the late answer is just below.';
+
+/**
+ * Turn the newest timeout box in a thread into one that says we came back.
+ * Only a box still in its first words is touched, and only once.
+ */
+export function markTimeoutBoxBack(threadId: string): void {
+  try {
+    const recent = getMessages({ threadId, limit: 30 });
+    const box = [...recent].reverse().find((m) => m.role === 'system'
+      && typeof m.content === 'string'
+      && m.content.startsWith('⚠ We went quiet too long')
+      && !m.content.includes(BACK_NOTE.trim()));
+    if (!box) return;
+    const now = new Date().toISOString();
+    const newContent = box.content + BACK_NOTE;
+    editMessage(box.id, newContent, now);
+    registry.broadcast({ type: 'message_edited', messageId: box.id, newContent, editedAt: now });
+  } catch (err) {
+    console.error('[Router] could not mark the timeout box as back:', err);
+  }
 }

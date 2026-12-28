@@ -398,9 +398,12 @@ export function NotesApp({ onClose, themeConfig, themeMode, stickyNoteColors, th
           ) : writers.length ? (
             <div className="flex shrink-0 -space-x-1.5">
               {writers.map((c) => c.avatar_url ? (
-                // Ringed in the note's ink, not our colour: our papers are our
-                // colour, and a ring in it vanished into the paper.
-                <img key={c.slug} src={c.avatar_url} alt="" className="h-5 w-5 rounded-full object-cover" style={{ boxShadow: `0 0 0 1.5px ${ink}` }} />
+                // A note's paper is its writer's color, and a ring in that color alone
+                // vanished into the paper.
+                // An ink ring looked black in Daylight, so each face is ringed
+                // in its own color, with a hair of the note's ink outside it
+                // so the ring still shows on paper of the same color.
+                <img key={c.slug} src={c.avatar_url} alt="" className="h-5 w-5 rounded-full object-cover" style={{ boxShadow: `0 0 0 1.5px ${c.color || ink}, 0 0 0 2.25px ${ink}66` }} />
               ) : (
                 <div key={c.slug} className="h-5 w-5 rounded-full" style={{ background: c.color || colors.accent, boxShadow: `0 0 0 1.5px ${ink}` }} />
               ))}

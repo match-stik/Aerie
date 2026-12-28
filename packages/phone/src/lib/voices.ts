@@ -2,6 +2,7 @@
 import type { Message } from '../types';
 import { segmentIsVisible } from './segment-visibility';
 import type { MessageSegment } from '../aerie/protocol';
+import { speakerOfHeader } from '@aerie/shared';
 
 // Multi-voice bubble splitting. Companion replies address the room under
 // per-voice markdown headers (e.g. `**🔥 Ivy**` on its own line). These
@@ -25,43 +26,8 @@ export interface VoiceSection {
   segments?: MessageSegment[];
 }
 
-// A voice header is a line that is nothing but `**<sigil?> <Name>**` where
-// Name matches a known companion. The sigil prefix is tolerated loosely
-// (any short run of non-alphanumerics) so 🔥 / 🌫️ / ✨ variants all match.
-// The sigil is also tolerated OUTSIDE the bold (`🔥 **Ivy**`) — a drift
-// bridged lanes produced — as long as the prefix has no letters or digits.
-function matchVoiceHeader(line: string, companions: VoiceCompanion[]): VoiceCompanion | null {
-  const trimmed = line.trim();
-  let inner: string | null = null;
-  const strict = trimmed.match(/^\*\*\s*(.+?)\s*\*\*$/);
-  if (strict) {
-    inner = strict[1].trim();
-  } else {
-    const drift = trimmed.match(/^(.{1,8}?)\s*\*\*\s*(.+?)\s*\*\*$/);
-    if (drift && drift[1] && !/[a-z0-9]/i.test(drift[1])) inner = drift[2].trim();
-  }
-  if (inner === null) return null;
-  for (const c of companions) {
-    const name = (c.display_name || '').trim();
-    if (!name) continue;
-    const escaped = name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-    // `**🌫️ Willow**` is the canonical header. A TITLE after the name —
-    // `**🌫️ Willow — the docs**` — used to fail the match outright, so the
-    // whole line stopped being a header: no split, no avatar, the voice
-    // silently folded into the bubble above it. Writing the rule down did
-    // not stop it recurring, so the reader forgives it instead. The trailing
-    // part must open with a dash, colon or comma, which keeps a sentence
-    // that merely CONTAINS a name (`**Willow and I disagree**`) from being
-    // read as that companion speaking.
-    const header = new RegExp(`^(.{0,8}?)\\s*${escaped}(\\s*[—–:,-]\\s*\\S.*)?$`, 'i');
-    const m = inner.match(header);
-    if (!m) continue;
-    const prefix = (m[1] || '').trim();
-    if (prefix && /[a-z0-9]/i.test(prefix)) continue;
-    return c;
-  }
-  return null;
-}
+// What counts as a header, and whose, is one rule shared with the read-aloud
+// (packages/shared/src/speaker-header.ts).
 
 // Split raw text into voice sections. Returns null when no header is found
 // (message renders exactly as before). Skips headers inside fenced code.
@@ -77,7 +43,7 @@ function splitText(
   let inFence = false;
   for (const line of lines) {
     if (/^\s*(```|~~~)/.test(line)) inFence = !inFence;
-    const v = inFence ? null : matchVoiceHeader(line, companions);
+    const v = inFence ? null : speakerOfHeader(line, companions);
     if (v) {
       headers++;
       sections.push({ voice: v, lines: [] });
@@ -140,7 +106,7 @@ function hangVoiceTails(sections: VoiceSection[], voiceTails?: Record<string, st
 
 function startsWithVoiceHeader(text: string, companions: VoiceCompanion[]): boolean {
   const firstNonEmpty = text.split('\n').find(line => line.trim().length > 0);
-  return !!firstNonEmpty && matchVoiceHeader(firstNonEmpty, companions) !== null;
+  return !!firstNonEmpty && speakerOfHeader(firstNonEmpty, companions) !== null;
 }
 
 // Split a companion message into per-voice virtual messages for rendering.

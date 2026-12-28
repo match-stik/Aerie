@@ -431,7 +431,27 @@ test('a song tapped with its playlist or album starts that playlist or album at 
   assert.match(lines[0], new RegExp(`play ${SONG} in ${SUNDAY}: the server took it`), 'the log says which song in which playlist');
 });
 
-test('what is playing carries how far in and how long the song is, when their server says them plainly', async () => {
+test('a searched song with something already playing goes into the queue and is skipped to, so the music that was on carries on after it; with nothing playing it starts its album', async () => {
+  assert.deepEqual(readPlayRequest({ trackUri: SONG, albumUri: ALBUM, keepPlaying: true }), { ok: true, value: { trackUri: SONG, albumUri: ALBUM, keepPlaying: true } });
+  assert.equal(readPlayRequest({ albumUri: ALBUM, keepPlaying: true }).ok, false, 'keep playing goes with a song');
+  assert.equal(readPlayRequest({ trackUri: SONG, keepPlaying: 'yes' }).ok, false, 'and only as true or false');
+  const yes = () => json(toolAnswer({ success: true }));
+  const awake = fakeNet({ spotify_player_state: () => json(toolAnswer({ active: true, playing: true })), spotify_queue: yes, spotify_skip: yes, spotify_play: yes });
+  assert.deepEqual(await createSpotify({ fetch: awake.fetcher, server, coverFile: null, log: () => {} }).play({ trackUri: SONG, albumUri: ALBUM, keepPlaying: true }), { ok: true });
+  assert.deepEqual(awake.calls, [
+    { tool: 'spotify_player_state', args: {} },
+    { tool: 'spotify_queue', args: { uri: SONG } },
+    { tool: 'spotify_skip', args: { direction: 'next' } },
+  ]);
+  const asleep = fakeNet({ spotify_player_state: () => json(toolAnswer({ active: false })), spotify_play: yes });
+  assert.deepEqual(await createSpotify({ fetch: asleep.fetcher, server, coverFile: null, log: () => {} }).play({ trackUri: SONG, albumUri: ALBUM, keepPlaying: true }), { ok: true });
+  assert.deepEqual(asleep.calls, [
+    { tool: 'spotify_player_state', args: {} },
+    { tool: 'spotify_play', args: { context_uri: ALBUM, offset_uri: SONG } },
+  ]);
+});
+
+test('what is playing carries how far in and how long the song is, when the server says them plainly', async () => {
   const net = fakeNet(
     { spotify_now_playing: () => json(toolAnswer({ playing: true, track: 'Rain', artist: 'Sleep Token', album: 'Sundowning', progress_ms: 61234, duration_ms: 241000, uri: 'spotify:track:463ahmflVo5cjEewhhbgAJ' })) },
     { [page('track', '463ahmflVo5cjEewhhbgAJ')]: 'https://i.scdn.co/image/rain' },

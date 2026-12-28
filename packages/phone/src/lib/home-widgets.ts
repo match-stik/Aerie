@@ -280,13 +280,34 @@ export function placeWidget(layout: Record<HomeWidget, Spot>, order: readonly Ho
 
 interface NoteLike { id: string | number; text: string; color: string; timestamp: string; sender: string | null }
 
-/** The newest sticky note a companion left: a note whose sender is a companion. */
+/**
+ * Whether a note's sender is a companion. A note can be signed by one of them by
+ * slug ('birch') or by several at once ('B+W+C', 'Birch, Willow & Cedar'), each
+ * piece the start of a slug, the way the Notes board reads it. A note signed
+ * by several used to count as nobody's and never reached the fridge.
+ */
+export function noteFromCompanions(sender: string, companionSlugs: readonly string[]): boolean {
+  return noteWriters(sender, companionSlugs).length > 0;
+}
+
+/** Which companions signed a note, in the order the sender names them. */
+export function noteWriters(sender: string, companionSlugs: readonly string[]): string[] {
+  const slugs = companionSlugs.map((s) => s.toLowerCase());
+  const tokens = sender.toLowerCase().split(/\s*(?:\+|,|&|\band\b)\s*/).map((t) => t.trim()).filter(Boolean);
+  const found: string[] = [];
+  for (const t of tokens) {
+    const hit = slugs.find((s) => s === t) ?? slugs.find((s) => s.startsWith(t));
+    if (hit && !found.includes(hit)) found.push(hit);
+  }
+  return found;
+}
+
+/** The newest sticky note a companion left. */
 export function latestCompanionNote<T extends NoteLike>(notes: readonly T[], companionSlugs: readonly string[]): T | null {
-  const companions = new Set(companionSlugs.map((s) => s.toLowerCase()));
   let best: T | null = null;
   let bestAt = -Infinity;
   for (const n of notes) {
-    if (!n.sender || !companions.has(n.sender.toLowerCase())) continue;
+    if (!n.sender || !noteFromCompanions(n.sender, companionSlugs)) continue;
     const at = Date.parse(n.timestamp);
     const when = Number.isFinite(at) ? at : -Infinity;
     if (best === null || when > bestAt) { best = n; bestAt = when; }

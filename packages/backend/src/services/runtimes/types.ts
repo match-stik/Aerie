@@ -174,6 +174,9 @@ export interface RuntimeTurnInput {
   serviceTier?: 'standard' | 'fast';
   maxTurns: number;
   isAutonomous: boolean;
+  /** Deliver late replies already in the outbox and nothing else: no message
+   *  goes to the lane (heartbeat runtime only; see sweepLateReplies). */
+  lateOnly?: boolean;
 
   /** MCP servers to pass (SDK only — router uses executeTool callback) */
   mcpServers?: Record<string, McpServerConfig>;

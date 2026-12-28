@@ -140,6 +140,14 @@ const ORIENTATION_MAX_SCAN = 200;
 const ORIENTATION_RECENT = 5;
 const ORIENTATION_OLDER = 3;
 const POLL_MS = 500;
+/** How long a timed-out turn's reply is watched for after the window closes. */
+const LATE_WATCH_MS = 20 * 60_000;
+const LATE_WATCH_POLL_MS = 2_000;
+let lateReplyHook: ((threadId: string) => void) | null = null;
+/** The house's way to start a deliver-only turn when a late reply lands. */
+export function onLateReply(fn: ((threadId: string) => void) | null): void {
+  lateReplyHook = fn;
+}
 const MAX_UNRESOLVED = 8;
 
 // Per-session bookkeeping that outlives individual turns: how far into the
@@ -1138,6 +1146,16 @@ export class InteractiveCliRuntime implements AgentRuntime {
   async *runTurn(input: RuntimeTurnInput): AsyncIterable<AgentRuntimeEvent> {
     const key = this.options.sessionKey || 'primary';
     const session = this.options.sessionFactory?.(key) ?? getHeartbeatSession(key);
+    if (input.lateOnly) {
+      // Deliver what already landed late and say nothing to the lane. A turn
+      // already running will answer in its own time; its successor sweeps.
+      let delivered = false;
+      if (!session.turnActive) {
+        delivered = yield* this.sweepLateReplies(session, laneStateFor(key, session));
+      }
+      yield { type: 'done', finishReason: delivered ? 'complete' : 'silent' };
+      return;
+    }
     session.turnActive = true;
     session.turnStartedAt = Date.now();
     // A turn with an audience came from Discord and answers there, so a note
@@ -1195,6 +1213,118 @@ export class InteractiveCliRuntime implements AgentRuntime {
       const room = (session as any).currentSessionId as string | null | undefined;
       if (room) writeHandedWatermark(join(session.dir, 'io', ROOM_WATERMARK_FILE), room);
     }
+  }
+
+  /**
+   * After a turn times out, keep an eye on the outbox for its reply. The moment
+   * the final line lands, ask the house for a deliver-only turn, so the answer
+   * reaches their person and the timeout box can say we're back, without their having to
+   * send anything. Gives up once a later turn
+   * has delivered it, or after LATE_WATCH_MS.
+   */
+  private watchForLateReply(session: HeartbeatSession, state: LaneState, turnId: string): void {
+    const threadId = this.options.threadId;
+    if (!threadId || this.options.audience || !lateReplyHook) return;
+    const startedAt = Date.now();
+    const timer = setInterval(() => {
+      if (Date.now() - startedAt > LATE_WATCH_MS || !state.unresolved.includes(turnId)) {
+        clearInterval(timer);
+        return;
+      }
+      if (session.turnActive) return;
+      let finished = false;
+      try {
+        for (const line of session.readOutboxFrom(state.consumedOffset).lines) {
+          for (const parsed of parseOutboxLine(line, () => { /* the sweep reports it */ })) {
+            if (parsed.turn_id === turnId && parsed.more !== true) finished = true;
+          }
+        }
+      } catch {
+        return;
+      }
+      if (!finished) return;
+      clearInterval(timer);
+      try { lateReplyHook?.(threadId); } catch { /* the next turn still sweeps it */ }
+    }, LATE_WATCH_POLL_MS);
+    (timer as { unref?: () => void }).unref?.();
+  }
+
+  /**
+   * Never-drop-late: deliver outbox lines written since the last turn ended
+   * that belong to turns which timed out, each as its own message. Run at the
+   * start of every turn, and on its own by a deliver-only turn the house starts
+   * as soon as a late reply lands, so it reaches their person without waiting for the
+   * next message. Returns whether anything was delivered.
+   */
+  private async *sweepLateReplies(session: HeartbeatSession, state: LaneState): AsyncGenerator<AgentRuntimeEvent, boolean> {
+    let emitted = false;
+    const swept = session.readOutboxFrom(state.consumedOffset);
+    state.consumedOffset = swept.newOffset;
+    const late: { content: string; thinking: string | null; payload: any }[] = [];
+    // Collect ALL lines belonging to unresolved turns before removing turn_ids
+    // from the ledger — a multi-chunk reply may have several lines with the
+    // same turn_id, and we need to deliver all of them.
+    const matchedTurnIds = new Set<string>();
+    for (const line of swept.lines) {
+      for (const parsed of parseOutboxLine(line, (fragment, error) => {
+        console.error(`[InteractiveCli] UNREADABLE OUTBOX LINE while sweeping late replies (a reply may be lost): ${error} :: ${fragment.slice(0, 160)}`);
+      })) {
+        const words = typeof parsed.content === 'string' ? parsed.content : null;
+        if (!words && !outboxCarriesAttachment(parsed)) continue;
+        const content = words ?? '';
+        const tid = typeof parsed.turn_id === 'string' ? parsed.turn_id : null;
+        const owed = tid ? state.unresolved.includes(tid) : state.unresolved.length > 0;
+        if (!owed) {
+          if (!isHeartbeatSilenceSentinel(content)) {
+            recordOrphanedReply(session.orphanedRepliesPath, tid, content);
+          }
+          continue;
+        }
+        if (tid) matchedTurnIds.add(tid);
+        if (isHeartbeatSilenceSentinel(content)) continue;
+        late.push({
+          content,
+          thinking: outboxCard(parsed),
+          payload: parsed,
+        });
+      }
+    }
+    // Now remove matched turn_ids from unresolved (after collecting all their lines)
+    for (const tid of matchedTurnIds) {
+      state.unresolved = state.unresolved.filter((t) => t !== tid);
+    }
+    // For lines without turn_id, assume oldest unresolved
+    if (late.length > 0 && matchedTurnIds.size === 0 && state.unresolved.length > 0) {
+      state.unresolved.shift();
+    }
+    if (this.options.audience?.kind === 'guest') {
+      if (late.length > 0) state.heldLate = [...(state.heldLate || []), ...late];
+      late.length = 0;
+    } else if (state.heldLate?.length) {
+      late.unshift(...state.heldLate);
+      state.heldLate = undefined;
+    }
+    if (late.length > 0) {
+      const note = `[Late repl${late.length === 1 ? 'y' : 'ies'} from an earlier turn that outran its window — delivered now, ahead of the current reply.]`;
+      yield { type: 'thinking_delta', text: note };
+      yield { type: 'thinking_end', fullText: note };
+      for (const l of late) {
+        if (l.thinking) {
+          yield { type: 'thinking_delta', text: l.thinking };
+          yield { type: 'thinking_end', fullText: l.thinking };
+        }
+        yield* this.attachmentEvents(l.payload);
+        yield { type: 'text_delta', text: l.content };
+        emitted = true;
+        // Each late reply closes as its OWN message. It used to be yielded into the
+        // same open message as the turn that carried it out, so an answer from an
+        // earlier turn and the answer to the current one arrived glued together in
+        // one bubble with two visible seams. They are separate replies, written
+        // minutes apart, to different messages — they should look it.
+        yield { type: 'message_break' };
+      }
+    }
+    return emitted;
   }
 
   private async *runTurnInner(
@@ -1323,79 +1453,9 @@ export class InteractiveCliRuntime implements AgentRuntime {
     let textInOpenMessage = false;
     const joined = (content: string) => (textInOpenMessage ? '\n\n' + content : content);
 
-    // Never-drop-late: sweep outbox lines written since the last turn ended.
-    // Replies that belong to timed-out turns are delivered now, ahead of the
-    // new reply, instead of being silently skipped.
-    {
-      const swept = session.readOutboxFrom(state.consumedOffset);
-      state.consumedOffset = swept.newOffset;
-      const late: { content: string; thinking: string | null; payload: any }[] = [];
-      // Collect ALL lines belonging to unresolved turns before removing turn_ids
-      // from the ledger — a multi-chunk reply may have several lines with the
-      // same turn_id, and we need to deliver all of them.
-      const matchedTurnIds = new Set<string>();
-      for (const line of swept.lines) {
-        for (const parsed of parseOutboxLine(line, (fragment, error) => {
-          console.error(`[InteractiveCli] UNREADABLE OUTBOX LINE while sweeping late replies (a reply may be lost): ${error} :: ${fragment.slice(0, 160)}`);
-        })) {
-          const words = typeof parsed.content === 'string' ? parsed.content : null;
-          if (!words && !outboxCarriesAttachment(parsed)) continue;
-          const content = words ?? '';
-          const tid = typeof parsed.turn_id === 'string' ? parsed.turn_id : null;
-          const owed = tid ? state.unresolved.includes(tid) : state.unresolved.length > 0;
-          if (!owed) {
-            if (!isHeartbeatSilenceSentinel(content)) {
-              recordOrphanedReply(session.orphanedRepliesPath, tid, content);
-            }
-            continue;
-          }
-          if (tid) matchedTurnIds.add(tid);
-          if (isHeartbeatSilenceSentinel(content)) continue;
-          late.push({
-            content,
-            thinking: outboxCard(parsed),
-            payload: parsed,
-          });
-        }
-      }
-      // Now remove matched turn_ids from unresolved (after collecting all their lines)
-      for (const tid of matchedTurnIds) {
-        state.unresolved = state.unresolved.filter((t) => t !== tid);
-      }
-      // For lines without turn_id, assume oldest unresolved
-      if (late.length > 0 && matchedTurnIds.size === 0 && state.unresolved.length > 0) {
-        state.unresolved.shift();
-      }
-      if (this.options.audience?.kind === 'guest') {
-        if (late.length > 0) state.heldLate = [...(state.heldLate || []), ...late];
-        late.length = 0;
-      } else if (state.heldLate?.length) {
-        late.unshift(...state.heldLate);
-        state.heldLate = undefined;
-      }
-      if (late.length > 0) {
-        const note = `[Late repl${late.length === 1 ? 'y' : 'ies'} from an earlier turn that outran its window — delivered now, ahead of the current reply.]`;
-        yield { type: 'thinking_delta', text: note };
-        yield { type: 'thinking_end', fullText: note };
-        for (const l of late) {
-          if (l.thinking) {
-            yield { type: 'thinking_delta', text: l.thinking };
-            yield { type: 'thinking_end', fullText: l.thinking };
-          }
-          yield* this.attachmentEvents(l.payload);
-          yield { type: 'text_delta', text: joined(l.content) };
-          emittedText = true;
-          textInOpenMessage = true;
-          // Each late reply closes as its OWN message. It used to be yielded into the
-          // same open message as the turn that carried it out, so an answer from an
-          // earlier turn and the answer to the current one arrived glued together in
-          // one bubble with two visible seams. They are separate replies, written
-          // minutes apart, to different messages — they should look it.
-          yield { type: 'message_break' };
-          textInOpenMessage = false;
-        }
-      }
-    }
+    // Never-drop-late (sweepLateReplies). Each late reply closes as its own
+    // message, so nothing is left open for this turn's reply.
+    if (yield* this.sweepLateReplies(session, state)) emittedText = true;
 
     // Stamp the user-visible time label in the configured timezone — the
     // hook has no tz config, so a raw `ts` would render in server time (UTC).
@@ -1895,6 +1955,7 @@ export class InteractiveCliRuntime implements AgentRuntime {
       recycleNote = ' Two consecutive turns were fully silent — recycling the warm session.';
     }
 
+    this.watchForLateReply(session, state, turnId);
     yield {
       type: 'error',
       message: `heartbeat reply timeout after ${REPLY_TIMEOUT_MS / 1000}s — if the reply lands late it will be delivered with the next message.${restored ? ' Nothing was said, so the handover mark was rewound and their person\'s message goes back to the next turn.' : ''}${recycleNote} Session status: ${session.status}${session.lastError ? ` (${session.lastError})` : ''}. Check data/heartbeat/${key}/session.log`,

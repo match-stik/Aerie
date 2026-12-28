@@ -19,6 +19,7 @@ import { processViaRouter } from './agent/agent-router-query.js';
 import { noteTurnStopped, dispatchAgentTurn } from './agent/agent-dispatch.js';
 import { listAgentSessions } from './agent/session-list.js';
 import { deliverSideNoteToBusySession, busyHeartbeatSessionCount } from './heartbeat/supervisor.js';
+import { onLateReply } from './heartbeat/runtime.js';
 import { deliverSideNoteToBusyCodexLane } from './runtimes/codex-side-notes.js';
 import { ownMessagesRead, alreadyHandedOver } from './own-messages-read.js';
 import type { AgentRouting } from './agent/agent-route-selection.js';
@@ -99,6 +100,15 @@ export function getContextTokensUsed(): number {
 
 export class AgentService {
   private pushService: PushService | null = null;
+
+  constructor() {
+    // A lane whose late reply has just landed asks for a deliver-only turn.
+    onLateReply((threadId) => {
+      void this.deliverLateReplies(threadId).catch((err) => {
+        console.error('[Agent] late reply delivery failed; the next turn still carries it:', err);
+      });
+    });
+  }
 
   setPushService(service: PushService): void {
     this.pushService = service;
@@ -253,6 +263,9 @@ export class AgentService {
     /** The stored row of their person's message, so it can be ticked read when
      *  a companion is actually handed it (services/own-messages-read.ts). */
     messageId?: string;
+    /** Called with each companion's answer as he finishes, in a room where
+     *  each companion has their own lane (Discord posts them one by one). */
+    onLaneReply?: (reply: string) => Promise<void> | void;
   }): Promise<string> {
     // Determine priority based on platform
     const platform = opts?.platform || 'web';
@@ -332,6 +345,18 @@ export class AgentService {
    * the one that has been in the room. Omitted, the thread default decides,
    * which is what every wake did before bells had owners.
    */
+  /**
+   * A deliver-only turn: hand their person the late answers already waiting in this
+   * thread's lanes and send nothing to any companion. Started by a lane the moment
+   * a reply that missed its window lands (heartbeat runtime onLateReply), so
+   * their person doesn't have to send a message to receive it.
+   */
+  async deliverLateReplies(threadId: string): Promise<string> {
+    return queryQueue.enqueue(PRIORITIES.web_interactive, async () => {
+      return this._processQuery(threadId, '', false, undefined, { platform: 'web', lateOnly: true } as never);
+    }, queueTimeoutFor('web'));
+  }
+
   async processAutonomous(threadId: string, prompt: string, wakeCompanionId?: string): Promise<string> {
     return queryQueue.enqueue(PRIORITIES.autonomous, async () => {
       return this._processQuery(threadId, prompt, true, undefined, undefined, wakeCompanionId);
@@ -373,7 +398,7 @@ export class AgentService {
     );
   }
 
-  private async _processQuery(threadId: string, content: string, isAutonomous = false, threadMeta?: { name: string; type: 'daily' | 'named' | 'treehouse' }, platformOpts?: { platform?: 'web' | 'discord' | 'telegram' | 'api'; platformContext?: string; imageBlocks?: ImageBlockParam[]; audioFileIds?: string[]; discordAuthor?: string; withdrawn?: string; inboundSequence?: number; audience?: TurnAudience }, wakeCompanionId?: string): Promise<string> {
+  private async _processQuery(threadId: string, content: string, isAutonomous = false, threadMeta?: { name: string; type: 'daily' | 'named' | 'treehouse' }, platformOpts?: { platform?: 'web' | 'discord' | 'telegram' | 'api'; platformContext?: string; imageBlocks?: ImageBlockParam[]; audioFileIds?: string[]; discordAuthor?: string; withdrawn?: string; inboundSequence?: number; audience?: TurnAudience; onLaneReply?: (reply: string) => Promise<void> | void }, wakeCompanionId?: string): Promise<string> {
     return dispatchAgentTurn(
       threadId,
       content,

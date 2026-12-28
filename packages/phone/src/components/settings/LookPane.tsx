@@ -53,13 +53,13 @@ export function LookPane({ s }: { s: SettingsState }) {
       // ours with Dots on, the theme's three otherwise, each fitted to read.
       const dotMode = theme.mode === "light" ? "light" : "dark";
       const previewDots = look.dotColors
-        ? threeDots(roster.length ? roster : [{ slug: "", color: resolveThemeColors(colors).accent }], dotMode, [page])
+        ? threeDots(roster.length ? roster : [{ slug: "", color: resolveThemeColors(colors).accent }], dotMode, [page], 3)
         : (activeTheme.palette
             ? (dotMode === "dark"
-              ? [activeTheme.palette.night.primary, activeTheme.palette.night.secondary, activeTheme.palette.night.spark]
-              : [activeTheme.palette.day.primary, activeTheme.palette.day.secondary, activeTheme.palette.day.spark])
+              ? [activeTheme.palette.night.primary, activeTheme.palette.night.secondary, activeTheme.palette.night.glow]
+              : [activeTheme.palette.day.primary, activeTheme.palette.day.secondary, activeTheme.palette.day.glow])
             : accentTriad(resolveThemeColors(colors).accent)
-          ).map((c) => inkOn("", c, dotMode, [page]));
+          ).map((c) => inkOn("", c, dotMode, [page], 3));
       const tailChip = (on: boolean) => cn(
         "flex items-center justify-center px-3 py-2 rounded-2xl border text-[11px] font-bold uppercase tracking-widest",
         on ? "border-transparent" : `${colors.panelBg} ${colors.panelBorder} ${colors.accentText}`,

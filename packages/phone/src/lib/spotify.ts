@@ -208,7 +208,7 @@ export function largerCover(url: string | null | undefined): string | null {
 /** What their person pressed. */
 export type SpotifyPress =
   /** A song; with `playlistUri` or `albumUri`, that playlist or album started at the song. */
-  | { kind: 'song'; uri: string; playlistUri?: string; albumUri?: string }
+  | { kind: 'song'; uri: string; playlistUri?: string; albumUri?: string; keepPlaying?: boolean }
   /** `songs`: the playlist's own songs when they are on screen, so the look after can tell it is playing. */
   | { kind: 'playlist'; uri: string; songs: string[] | null }
   | { kind: 'resume' }
@@ -248,8 +248,10 @@ export function playableSong(uri: string | null | undefined): uri is string {
 export function songPress(track: { uri: string | null; albumUri?: string | null }, playlistUri: string | null = null): SpotifySongPress | null {
   if (!playableSong(track.uri)) return null;
   if (isPlayablePlaylistUri(playlistUri)) return { kind: 'song', uri: track.uri, playlistUri };
-  if (isPlayableAlbumUri(track.albumUri)) return { kind: 'song', uri: track.uri, albumUri: track.albumUri };
-  return { kind: 'song', uri: track.uri };
+  // Outside a playlist (search, recently played) the house queues the song and skips to it when something is
+  // already playing, so their own music carries on after it; the album is the road when not.
+  if (isPlayableAlbumUri(track.albumUri)) return { kind: 'song', uri: track.uri, albumUri: track.albumUri, keepPlaying: true };
+  return { kind: 'song', uri: track.uri, keepPlaying: true };
 }
 
 /** The address a playlist is played by, or null when it has none the house would pass on. */
@@ -264,13 +266,17 @@ export function playingUri(read: SpotifyRead<SpotifyNowView> | null | undefined)
 }
 
 /** Where a press goes in the house, and what it carries. */
-export function pressRequest(press: SpotifyPress): { url: string; body: Record<string, string> } {
+export function pressRequest(press: SpotifyPress): { url: string; body: Record<string, string | boolean> } {
   switch (press.kind) {
     case 'song': return {
       url: '/api/spotify/play',
       body: press.playlistUri
         ? { trackUri: press.uri, playlistUri: press.playlistUri }
-        : press.albumUri ? { trackUri: press.uri, albumUri: press.albumUri } : { trackUri: press.uri },
+        : {
+          trackUri: press.uri,
+          ...(press.albumUri ? { albumUri: press.albumUri } : {}),
+          ...(press.keepPlaying ? { keepPlaying: true } : {}),
+        },
     };
     case 'playlist': return { url: '/api/spotify/play', body: { playlistUri: press.uri } };
     case 'resume': return { url: '/api/spotify/play', body: {} };

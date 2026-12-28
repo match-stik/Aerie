@@ -224,3 +224,9 @@ test('a voice section holds its own words as written, bold kept and no header (w
   assert.equal(sections[0].content.trim(), '**What it does for you**\nIt remembers.');
   assert.equal(sections[1].content.trim(), 'Post 2, 40 characters.');
 });
+
+test('a companion whose name holds another\'s keeps their own words, and a colon in the bold still splits', () => {
+  const pair = [companions[0], { ...companions[0], slug: 'twin', display_name: `${companions[0].display_name}-Ann` }];
+  const sections = splitMessageVoices({ direction: 'outbound', content: `**${pair[1].display_name}**\nmine\n**${pair[0].display_name}:**\nand mine` } as Message, pair);
+  assert.deepEqual(sections?.map((s) => [s.voice?.slug, s.content]), [['twin', 'mine'], [pair[0].slug, 'and mine']]);
+});

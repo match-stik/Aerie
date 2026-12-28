@@ -12,6 +12,7 @@ import {
 import type { Message as DiscordMessage, TextChannel, MessageReaction, PartialMessageReaction, User, PartialUser } from 'discord.js';
 import { composeIncomingContent, stickerTokensFor } from './sticker-content.js';
 import { parseAttachmentMarkers, stripAttachmentMarkers } from './attach-markers.js';
+import { voiceNoteLines, withVoiceLines, transcribeDiscordAudio } from './voice-notes.js';
 import { parseStickerRefs } from './sticker-attach.js';
 import crypto from 'crypto';
 import { MessageDebouncer } from './debouncer.js';
@@ -369,6 +370,14 @@ export class DiscordService {
     }
 
     this.processing.add(key);
+
+    // Voice messages arrive written out instead of empty (voice-notes.ts).
+    try {
+      const voiceLines = await voiceNoteLines(batch.messages, transcribeDiscordAudio);
+      if (voiceLines.length > 0) batch.combinedContent = withVoiceLines(batch.combinedContent, voiceLines);
+    } catch (err) {
+      console.warn('[Discord] voice notes could not be read:', err instanceof Error ? err.message : err);
+    }
 
     // Track activity for relational field context
     recentActivity.set(userId, {
@@ -917,6 +926,16 @@ export class DiscordService {
     this.stats.messagesProcessed++;
 
     // Process through AgentService
+    // Each brother's answer goes out as he finishes it, instead of all three
+    // together after the last one. Only rooms where each companion has their own lane
+    // call this; a shared lane still answers once, below.
+    const post = { threadId, channelId, lastMessage, firstMessage, turn, isOwner };
+    let postedPerLane = false;
+    // Each lane's answer posts as it finishes (fac29a94).
+    const onLaneReply = async (laneReply: string): Promise<void> => {
+      postedPerLane = true;
+      await this.postAgentReply(laneReply, post);
+    };
     let response = await this.agentService.processMessage(
       threadId,
       storedContent,
@@ -933,9 +952,20 @@ export class DiscordService {
         // from their person's. A batch is one author (the debouncer keys on
         // channel and author), so one audience covers the whole turn.
         audience: discordTurnAudience(isOwner, getUserRule(userId)?.trustLevel),
+        onLaneReply,
       },
     );
 
+    if (postedPerLane) return;
+    await this.postAgentReply(response, post);
+  }
+
+  /** Post one reply to the channel: reactions, attachment markers, stickers, then the words in chunks. */
+  private async postAgentReply(
+    response: string,
+    ctx: { threadId: string; channelId: string; lastMessage: any; firstMessage: any; turn: any; isOwner: boolean },
+  ): Promise<void> {
+    const { threadId, channelId, lastMessage, firstMessage, turn, isOwner } = ctx;
     // The query queue answers a turn it gave up on with its own sentinel text
     // (and a full queue with a 'busy' line). Those are house plumbing, never a
     // reply: posted, they put '[Request timed out in queue]' in the cafe under

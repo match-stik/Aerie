@@ -485,7 +485,7 @@ function fieldsOf(body: unknown): Record<string, unknown> | null {
   return isRecord(body) ? body : null;
 }
 
-const PLAY_FIELDS = new Set(['trackUri', 'playlistUri', 'albumUri']);
+const PLAY_FIELDS = new Set(['trackUri', 'playlistUri', 'albumUri', 'keepPlaying']);
 
 /**
  * POST /api/spotify/play's body: a song, a playlist or an album, a song with
@@ -497,11 +497,15 @@ export function readPlayRequest(body: unknown): PressRequest<SpotifyPlayRequest>
   if (!fields || Object.keys(fields).some((key) => !PLAY_FIELDS.has(key))) {
     return { ok: false, error: 'Play takes a song, a playlist or an album, and nothing else.' };
   }
-  const { trackUri, playlistUri, albumUri } = fields;
+  const { trackUri, playlistUri, albumUri, keepPlaying } = fields;
   if (playlistUri !== undefined && albumUri !== undefined) {
     return { ok: false, error: 'Play takes a playlist or an album, not both.' };
   }
+  if (keepPlaying !== undefined && (typeof keepPlaying !== 'boolean' || trackUri === undefined)) {
+    return { ok: false, error: 'Keep playing goes with a song, as true or false.' };
+  }
   const value: SpotifyPlayRequest = {};
+  if (keepPlaying) value.keepPlaying = true;
   if (trackUri !== undefined) {
     if (!isPlayableTrackUri(trackUri)) return { ok: false, error: 'That is not a Spotify song.' };
     value.trackUri = trackUri;
@@ -802,6 +806,17 @@ export function createSpotify(deps: SpotifyDeps = {}) {
   }
 
   /** One press: the tool asked once, its answer logged, and only a plain yes or a SpotifyError back. */
+  /** Whether Spotify has a device awake to queue onto; a failed read counts as no. */
+  async function somethingActive(): Promise<boolean> {
+    try {
+      const { value } = await call('spotify_player_state', {});
+      const state = typeof value === 'string' ? JSON.parse(value) : value;
+      return !!(state && typeof state === 'object' && (state as { active?: unknown }).active === true);
+    } catch {
+      return false;
+    }
+  }
+
   async function press(what: string, tool: string, args: Record<string, unknown>): Promise<SpotifyPressAnswer> {
     try {
       const { value } = await call(tool, args, pressProblemFrom);
@@ -1000,7 +1015,14 @@ export function createSpotify(deps: SpotifyDeps = {}) {
      * while every playlist did.
      */
     async play(request: SpotifyPlayRequest = {}): Promise<SpotifyPressAnswer> {
-      const { trackUri, playlistUri, albumUri } = checked(readPlayRequest(request));
+      const { trackUri, playlistUri, albumUri, keepPlaying } = checked(readPlayRequest(request));
+      // A searched song with something already playing on the device: into the queue and straight to it,
+      // so their own music carries on after it (tried on a real phone: queued and skipped to
+      // played at once). Nothing active, or the read failing, leaves the album road below.
+      if (trackUri && keepPlaying && !playlistUri && await somethingActive()) {
+        await press(`queue ${trackUri}`, 'spotify_queue', { uri: trackUri });
+        return press(`skip to ${trackUri}`, 'spotify_skip', { direction: 'next' });
+      }
       const within = playlistUri ?? albumUri;
       if (trackUri && within) return press(`play ${trackUri} in ${within}`, 'spotify_play', { context_uri: within, offset_uri: trackUri });
       if (trackUri) return press(`play ${trackUri}`, 'spotify_play', { track_uri: trackUri });

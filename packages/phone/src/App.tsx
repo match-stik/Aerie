@@ -2527,8 +2527,8 @@ export default function App() {
                     motion={bubbleLookOf(theme).dotMotion}
                     accent={resolveThemeColors(colors).accent}
                     themeColors={activeTheme.palette ? (theme.mode === 'dark'
-                      ? [activeTheme.palette.night.primary, activeTheme.palette.night.secondary, activeTheme.palette.night.spark]
-                      : [activeTheme.palette.day.primary, activeTheme.palette.day.secondary, activeTheme.palette.day.spark]) : undefined}
+                      ? [activeTheme.palette.night.primary, activeTheme.palette.night.secondary, activeTheme.palette.night.glow]
+                      : [activeTheme.palette.day.primary, activeTheme.palette.day.secondary, activeTheme.palette.day.glow]) : undefined}
                   />
                 )}
 
@@ -2549,8 +2549,8 @@ export default function App() {
                     motion={bubbleLookOf(theme).dotMotion}
                     accent={resolveThemeColors(colors).accent}
                     themeColors={activeTheme.palette ? (theme.mode === 'dark'
-                      ? [activeTheme.palette.night.primary, activeTheme.palette.night.secondary, activeTheme.palette.night.spark]
-                      : [activeTheme.palette.day.primary, activeTheme.palette.day.secondary, activeTheme.palette.day.spark]) : undefined}
+                      ? [activeTheme.palette.night.primary, activeTheme.palette.night.secondary, activeTheme.palette.night.glow]
+                      : [activeTheme.palette.day.primary, activeTheme.palette.day.secondary, activeTheme.palette.day.glow]) : undefined}
                   />
                 )}
               </AnimatePresence>

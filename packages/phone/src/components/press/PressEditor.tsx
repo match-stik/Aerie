@@ -2564,7 +2564,7 @@ export default function PressEditor({
               <div className={cn('text-[9px] font-black uppercase tracking-[0.18em]', colors.textMuted)}>{materialTab === 'packs' ? 'House storeroom' : 'Materials tray'}</div>
               <div className={cn('font-serif text-base italic', colors.textMain)}>{materialTab === 'packs' ? 'Shelve, browse, place.' : 'Cut, frame, fasten.'}</div>
             </div>
-            <button onClick={() => { selectionHoldUntilRef.current = 0; setSheetOpen(false); }} className={cn('rounded-full p-2', colors.textMuted)}><X size={18} /></button>
+            <button onClick={() => { selectionHoldUntilRef.current = 0; setSheetOpen(false); }} aria-label="Close" className={cn('rounded-full p-2', colors.textMuted)}><X size={18} /></button>
           </header>
           <nav className="grid shrink-0 grid-cols-4 gap-1 px-3 pb-2">
             {([
@@ -2619,7 +2619,7 @@ export default function PressEditor({
             >
               <RotateCcw size={17} />
             </button>
-            <button disabled={!!busy} onClick={cancelPhotoLab} className={cn('rounded-full p-2 disabled:opacity-35', colors.textMuted)}><X size={18} /></button>
+            <button disabled={!!busy} onClick={cancelPhotoLab} aria-label="Close" className={cn('rounded-full p-2 disabled:opacity-35', colors.textMuted)}><X size={18} /></button>
           </header>
 
           <div className="min-h-0 flex-1 overflow-y-auto px-3 pb-3 scrollbar-hide">

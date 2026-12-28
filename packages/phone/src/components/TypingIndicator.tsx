@@ -34,6 +34,11 @@ interface TypingIndicatorProps {
   mine?: boolean;
 }
 
+/** Dots are marks, not words, so they only need the contrast a mark needs
+ *  (3:1); held to the text bar, companion colors were darkened toward black in
+ *  Daylight. */
+const DOT_RATIO = 3;
+
 export function TypingIndicator({ themeConfig, themeMode, companions = [], accent, themeColors, faces = [], themeRing = false, motion: dotMotion = 'bounce', mine = false }: TypingIndicatorProps) {
   const colors = themeConfig[themeMode];
   const reduceMotion = useReducedMotion();
@@ -46,6 +51,10 @@ export function TypingIndicator({ themeConfig, themeMode, companions = [], accen
   const bubbleRef = React.useRef<HTMLDivElement>(null);
   const [under, setUnder] = React.useState<string | null>(null);
   React.useLayoutEffect(() => {
+    // Read once now and again a frame later: on a switch between Daylight and
+    // Midnight the page color can still be the old mode's on the first read,
+    // which once fitted the dots to a dark page and drew them black.
+    const read = () => {
     const el = bubbleRef.current;
     if (!el) return;
     // With no card behind the dots, what they sit on is the page itself.
@@ -54,12 +63,19 @@ export function TypingIndicator({ themeConfig, themeMode, companions = [], accen
     if (!clear && m) { setUnder('#' + m.slice(0, 3).map((n) => Math.round(Number(n)).toString(16).padStart(2, '0')).join('')); return; }
     const page = getComputedStyle(document.documentElement).getPropertyValue('--aerie-page').trim();
     setUnder(/^#[0-9a-f]{6}$/i.test(page) ? page : null);
+    };
+    read();
+    const frame = requestAnimationFrame(read);
+    const later = window.setTimeout(read, 300);
+    return () => { cancelAnimationFrame(frame); window.clearTimeout(later); };
   }, [themeConfig, themeMode]);
-  const dots = companions.length > 0
-    ? threeDots(companions, themeMode === 'light' ? 'light' : 'dark', under ? [under] : [])
+  const tone = themeMode === 'light' ? 'light' : 'dark';
+  const backs = under ? [under] : [];
+  const dots: (string | null)[] = companions.length > 0
+    ? threeDots(companions, tone, backs, DOT_RATIO)
     : accent
       ? (themeColors && themeColors.length >= 3 ? themeColors.slice(0, 3) : accentTriad(accent))
-          .map((c) => inkOn('', c, themeMode === 'light' ? 'light' : 'dark', under ? [under] : []))
+          .map((c) => inkOn('', c, tone, backs, DOT_RATIO))
       : [null, null, null];
 
   return (

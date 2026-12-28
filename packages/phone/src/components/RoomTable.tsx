@@ -148,11 +148,11 @@ export function RoomTyping({ companions, label }: { companions: VoiceCompanion[]
   const dots: (string | null)[] = (() => {
     if (!settings) return [null, null, null];
     const mode = settings.themeMode === 'light' ? 'light' : 'dark';
-    if (settings.look.dotColors && companions.length) return threeDots(companions, mode, []);
+    if (settings.look.dotColors && companions.length) return threeDots(companions, mode, [], 3);
     const theme = settings.themeConfig;
-    const palette = theme.palette ? (mode === 'dark' ? [theme.palette.night.primary, theme.palette.night.secondary, theme.palette.night.spark] : [theme.palette.day.primary, theme.palette.day.secondary, theme.palette.day.spark]) : null;
+    const palette = theme.palette ? (mode === 'dark' ? [theme.palette.night.primary, theme.palette.night.secondary, theme.palette.night.glow] : [theme.palette.day.primary, theme.palette.day.secondary, theme.palette.day.glow]) : null;
     const accent = resolveThemeColors(theme[settings.themeMode]).accent;
-    return (palette ?? accentTriad(accent)).map((c) => inkOn('', c, mode, []));
+    return (palette ?? accentTriad(accent)).map((c) => inkOn('', c, mode, [], 3));
   })();
   return (
     <div className="flex items-end gap-3 py-2 pl-1" role="status" aria-label={label || 'Somebody at the table is writing'}>

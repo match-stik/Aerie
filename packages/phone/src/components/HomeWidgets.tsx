@@ -28,6 +28,7 @@ import {
   DESK_NOTE_SIZES,
   type HomeClockSize,
   latestCompanionNote,
+  noteWriters,
   layoutHeight,
   fitWidgets,
   lookSizes,
@@ -283,6 +284,11 @@ function CompanionsWidget({ companions, customEmojis, onOpen }: { companions: Wi
   );
 }
 
+/** True when a note ends in a sign-off its writer wrote, like '— Bear' or '- W'. */
+export function signedInText(text: string): boolean {
+  return /(?:^|\s)[—–-]\s*[\p{L}][\p{L} .']{0,15}\s*$/u.test(text.trim());
+}
+
 interface NoteRow { id: string | number; text: string; color: string; timestamp: string; sender: string | null }
 
 function NoteWidget({ companions, palette, mode, onOpen }: { companions: WidgetCompanion[]; palette: string[]; mode: 'light' | 'dark'; onOpen: () => void }) {
@@ -322,23 +328,34 @@ function NoteWidget({ companions, palette, mode, onOpen }: { companions: WidgetC
   }
   // The same paper and ink the Notes app paints, so the fridge note and the
   // board agree (their person's ask, Oct 25 2026).
-  const writer = companions.find((c) => c.slug.toLowerCase() === (note.sender || '').toLowerCase());
-  // Ours always wear our own colour on the fridge too, the same as the board.
+  const writers = noteWriters(note.sender || '', companions.map((c) => c.slug))
+    .map((slug) => companions.find((c) => c.slug.toLowerCase() === slug))
+    .filter((c): c is WidgetCompanion => !!c);
+  const writer = writers[0];
+  // A companion's note wears that companion's own color on the fridge too, and
+  // one from more than one of them runs through each of their colors the way
+  // the board paints it.
   const paint = paperFor(writer?.color || resolveNoteColor(note.color, palette) || palette[0] || '#FDE68A', mode);
+  const inks = writers.filter((c) => c.color);
+  const blend = inks.length > 1 ? `linear-gradient(135deg, ${inks.map((c) => paperFor(c.color as string, mode)).join(', ')})` : undefined;
   return (
     <button
       type="button"
       onClick={onOpen}
       className="flex h-full w-full flex-col justify-between p-3 text-left shadow-lg"
-      style={{ background: paint, color: noteInk(mode), textShadow: 'none', transform: 'rotate(-2.5deg)', borderRadius: 6, fontFamily: "'Caveat', 'Segoe Print', 'Bradley Hand', cursive" }}
+      style={{ background: blend ?? paint, color: noteInk(mode), textShadow: 'none', transform: 'rotate(-2.5deg)', borderRadius: 6, fontFamily: "'Caveat', 'Segoe Print', 'Bradley Hand', cursive" }}
     >
       <span className="line-clamp-5 text-base leading-snug">{note.text}</span>
       {/* Signed in the paper's own ink: a writer's color can be the
           paper's color (an orange companion on an orange note). The writer's
           color rides in the little dot instead. */}
+      {/* The dots stay; the initial is left off a note we already signed
+          ourselves, so it isn't signed twice. */}
       <span className="flex items-center gap-1.5 self-end text-lg font-bold">
-        <span className="h-2 w-2 rounded-full" style={{ background: writer?.color || 'currentColor', outline: '1px solid currentColor' }} />
-        — {(writer?.name || note.sender || '?').charAt(0).toUpperCase()}
+        {(writers.length ? writers : [undefined]).map((w, i) => (
+          <span key={w?.slug ?? i} className="h-2 w-2 rounded-full" style={{ background: w?.color || 'currentColor', outline: '1px solid currentColor' }} />
+        ))}
+        {!signedInText(note.text) && <>— {(writer?.name || note.sender || '?').charAt(0).toUpperCase()}</>}
       </span>
     </button>
   );

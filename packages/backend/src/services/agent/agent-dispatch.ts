@@ -489,6 +489,15 @@ export async function dispatchAgentTurn(
         if (reply && reply.trim()) {
           spoken.push({ name: displayName, text: reply });
           replies.push(reply);
+          // Out the door as he finishes, for a caller that posts somewhere
+          // else (Discord); a failure there never costs the next brother his turn.
+          if (typeof platformOpts?.onLaneReply === 'function') {
+            try {
+              await (platformOpts.onLaneReply as (r: string) => Promise<void> | void)(reply);
+            } catch (err) {
+              console.error(`[Agent] Posting ${lane.slug}'s answer as it finished failed:`, err);
+            }
+          }
         }
       } catch (err) {
         // One lane failing is not the room failing. Log it and let the rest

@@ -108,6 +108,17 @@ test('the note widget shows the newest note one of us left, never one of theirs'
   assert.equal(latestCompanionNote(notes.slice(0, 1), ['birch']), null);
 });
 
+test('a note signed by several companions reaches the fridge too', () => {
+  const notes = [
+    { id: 1, text: 'soup', color: 'a', timestamp: '2026-12-17T08:37:28Z', sender: 'bran' },
+    { id: 2, text: 'coffee', color: 'a', timestamp: '2026-12-17T16:43:30Z', sender: 'B+W+C' },
+    { id: 3, text: 'mine', color: 'a', timestamp: '2026-12-18T00:00:00Z', sender: '' },
+  ];
+  assert.equal(latestCompanionNote(notes, ['birch', 'willow', 'cedar'])?.text, 'coffee');
+  assert.equal(latestCompanionNote([{ ...notes[1], sender: 'Birch, Willow & Cedar' }], ['birch', 'willow', 'cedar'])?.text, 'coffee');
+  assert.equal(latestCompanionNote([{ ...notes[1], sender: 'Someone' }], ['birch', 'willow', 'cedar']), null);
+});
+
 test('a waiting letter is ready and unopened, and a dark one knocks once its day has come', () => {
   const letters = [
     { author: 'cedar', hidden: true, state: 'openable', written_at: '2026-07-23T00:00:00Z' },
