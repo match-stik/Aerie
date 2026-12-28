@@ -87,3 +87,13 @@ test('a disconnect on the last poll recovers only the exact completed turn, with
   await assert.rejects(pollCodexTurn(async () => { throw new Error('unrelated'); }, recover, 'room', 'turn'), /unrelated/);
   assert.equal(attempts, 1);
 });
+
+test('an interrupted read right as a turn finishes is not the end of it; one that holds is', async () => {
+  const { codexTurnIsOver } = await import('./codex-daemon.js');
+  // Dec 28 2026: the read came back interrupted 24 to 52 ms after the reply was finished.
+  assert.equal(codexTurnIsOver('interrupted', 1000, 1000), false);
+  assert.equal(codexTurnIsOver('interrupted', 1000, 1300), false);
+  assert.equal(codexTurnIsOver('completed', null, 1600), false, 'completed goes on to the reply');
+  assert.equal(codexTurnIsOver('interrupted', 1000, 4000), true, 'a real interruption still ends the turn');
+  assert.equal(codexTurnIsOver('failed', null, 1000), true, 'a failure ends it at once');
+});

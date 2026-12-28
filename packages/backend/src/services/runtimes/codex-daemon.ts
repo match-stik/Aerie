@@ -809,6 +809,15 @@ async function readAfterDisconnect(threadId: string): Promise<any> {
   }
 }
 
+const INTERRUPTED_SETTLE_MS = 3000;
+
+/** Whether a polled status means the turn ended without a reply. A failure counts at once; an
+ *  interruption only once it has read that way for INTERRUPTED_SETTLE_MS. */
+export function codexTurnIsOver(status: string, interruptedSince: number | null, now = Date.now()): boolean {
+  if (status === 'failed') return true;
+  return status === 'interrupted' && interruptedSince !== null && now - interruptedSince >= INTERRUPTED_SETTLE_MS;
+}
+
 export async function pollCodexTurn(
   poll: () => Promise<any>,
   recover: (threadId: string) => Promise<any>,
@@ -1351,6 +1360,7 @@ export class InteractiveCodexRuntime implements AgentRuntime {
     // The hard ceiling prevents an endlessly noisy process from living forever.
     const silenceTimeout = 20 * 60 * 1000;
     const hardTimeout = 60 * 60 * 1000;
+    let interruptedSince: number | null = null;
 
     while (!this.aborted) {
       if (Date.now() - lastActivityAt > silenceTimeout || Date.now() - startTime > hardTimeout) {
@@ -1390,7 +1400,12 @@ export class InteractiveCodexRuntime implements AgentRuntime {
       }
       // A turn that failed or was interrupted is over too; waiting the full
       // window for a 'completed' that will never come held the turn 20 minutes.
-      if (lastTurn.status === 'failed' || lastTurn.status === 'interrupted') {
+      // 'interrupted' has to hold: for a few hundredths of a second after a turn finishes, thread/read
+      // can say it before the turn is marked completed, and believing that dropped three finished
+      // replies on Dec 28 2026.
+      if (lastTurn.status !== 'interrupted') interruptedSince = null;
+      else interruptedSince ??= Date.now();
+      if (codexTurnIsOver(lastTurn.status, interruptedSince)) {
         console.warn(`[CodexDaemon] Turn ended ${lastTurn.status}`);
         this.activeTurnId = null;
         yield { type: 'error', message: `Codex ended the turn as ${lastTurn.status}.` };
