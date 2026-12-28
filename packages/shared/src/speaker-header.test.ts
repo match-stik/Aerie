@@ -50,5 +50,6 @@ test('a line that only mentions somebody is a line', () => {
 test('a long line of stars is read in no time', () => {
   const began = performance.now();
   for (const line of ['**'.repeat(50_000), `**${' '.repeat(100_000)}`, `${'🔥'.repeat(60)}**${'a '.repeat(60)}`]) headerWords(line);
+  for (const label of [`Ivy${' '.repeat(100_000)}x`, '\t'.repeat(100_000), `${' '.repeat(100_000)}:`]) assert.equal(speakerNamed(label, [{ display_name: 'Ivy' }, { display_name: `${' '.repeat(100_000)}x` }]), null);
   assert.ok(performance.now() - began < 200);
 });

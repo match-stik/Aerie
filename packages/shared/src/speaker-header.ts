@@ -16,18 +16,25 @@ const NOT_A_NAME = new Set(['the', 'a', 'an', 'mr', 'mrs', 'ms', 'miss', 'dr', '
 // A sigil is anything that isn't a letter or a number, or one character that is
 // a picture of a word: a model whose first language is Chinese once signed 烟 Ivy.
 const SIGILS_BEFORE = /^[^\p{L}\p{N}]*(?:\p{Script=Han}{1,2}\s+)?[^\p{L}\p{N}]*/u;
-const SIGILS_AFTER = /[\p{Extended_Pictographic}\p{Emoji_Modifier}\p{Regional_Indicator}\u200d\ufe0e\ufe0f\u20e3\s]+$/u;
+const SIGIL_AFTER = /[\p{Extended_Pictographic}\p{Emoji_Modifier}\p{Regional_Indicator}\u200d\ufe0e\ufe0f\u20e3\s]/u;
+
+/** Without a colon at the end. */
+const uncoloned = (text: string) => text.endsWith(':') ? text.slice(0, -1).trimEnd() : text;
 
 /** One way of writing a name: composed accents, straight quotes, single spaces, lower case. */
 function plain(text: string): string {
-  return text.normalize('NFC').replace(/[\u2018\u2019\u02bc\u0060\u00b4]/g, "'").replace(/[\u201c\u201d]/g, '"')
+  return text.slice(0, LONGEST_HEADER).normalize('NFC').replace(/[\u2018\u2019\u02bc\u0060\u00b4]/g, "'").replace(/[\u201c\u201d]/g, '"')
     .replace(/[\u2010\u2011]/g, '-').replace(/\s+/g, ' ').trim().toLowerCase();
 }
 
 /** The name without the emoji round it. A name that is nothing but a sign keeps it. */
 function bare(text: string): string {
   const whole = plain(text);
-  return whole.replace(SIGILS_BEFORE, '').replace(SIGILS_AFTER, '') || whole;
+  // Walked back a character at a time: a pattern that looks for an ending tries
+  // again from every space, and a long run of them takes it a very long time.
+  const letters = Array.from(whole.replace(SIGILS_BEFORE, ''));
+  while (letters.length && SIGIL_AFTER.test(letters[letters.length - 1])) letters.pop();
+  return letters.join('') || whole;
 }
 
 /**
@@ -39,7 +46,8 @@ function bare(text: string): string {
  * `Red: the good one` at the start of a line is not Red Fox speaking).
  */
 export function speakerNamed<T extends { display_name: string; slug?: string }>(label: string, companions: readonly T[], { firstNames = false, titles = true } = {}): T | null {
-  const words = plain(label).replace(/\s*:$/, '');
+  if (label.length > LONGEST_HEADER) return null;
+  const words = uncoloned(plain(label));
   const said = bare(words);
   if (!said) return null;
   const known = companions
@@ -76,7 +84,7 @@ export function headerWords(line: string): string | null {
   }
   // The sigil can sit outside the bold, and so can the colon.
   if (/[\p{L}\p{N}]/u.test(text.slice(0, at))) return null;
-  const inside = text.slice(at + 2).replace(/\s*:$/, '');
+  const inside = uncoloned(text.slice(at + 2));
   if (!inside.endsWith('**')) return null;
   const words = inside.slice(0, -2).trim();
   return words && !words.includes('**') ? words : null;
