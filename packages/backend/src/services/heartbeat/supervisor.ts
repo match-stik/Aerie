@@ -29,7 +29,7 @@ import { outageNotices, type OutageKind } from './outage-notices.js';
 import { atomicWrite } from './atomic-write.js';
 import { ROOM_BORN_FILE, ROOM_NUDGE_ASKED_FILE } from './room-age.js';
 import { laneDirName } from './lane-dir.js';
-import { laneSwitchEnv } from './lane-switches.js';
+import { laneSwitchEnv, squashLogOn, SQUASH_LOG_FILTER } from './lane-switches.js';
 import { lastInjectedClaudeMd, planHold } from './held-instructions.js';
 import { quoteForWindowsShell } from '../windows-shell.js';
 
@@ -425,6 +425,7 @@ export function buildLaunchArgs(input: {
   freshPrompt: string;
   resumePrompt: string;
   autocompactTokens?: number | null;
+  squashLogPath?: string | null;
 }): string[] {
   const args = input.resuming
     ? ['--resume', input.sessionId]
@@ -435,6 +436,11 @@ export function buildLaunchArgs(input: {
   // dash in the next slot opens the interactive session picker.
   if (input.autocompactTokens != null) {
     args.push('--autocompact', String(input.autocompactTokens));
+  }
+  // --debug takes an optional value too, so its filter rides on the same word:
+  // apart, the CLI could read the filter as the prompt.
+  if (input.squashLogPath) {
+    args.push(`--debug=${SQUASH_LOG_FILTER}`, '--debug-file', input.squashLogPath);
   }
   args.push(
     '--dangerously-skip-permissions',
@@ -914,6 +920,15 @@ export class HeartbeatSession {
     // one that can resume, so the id it needs has to be in hand before it runs.
     this.sessionId = readSessionId(this.ioPath(SESSION_ID_FILE));
     this.roomId = readSessionId(this.ioPath(ROOM_ID_FILE)) ?? this.sessionId;
+  }
+
+  /** Where this lane's squash log goes, or null when it is off or its folder
+   *  cannot be made: a log is never a reason for a room not to open. */
+  private squashLogPath(): string | null {
+    if (!squashLogOn(getConfig('heartbeat.squash_log'))) return null;
+    const dir = this.ioPath('squash-log');
+    try { mkdirSync(dir, { recursive: true, mode: 0o700 }); } catch { return null; }
+    return join(dir, 'squash.log');
   }
 
   private ioPath(name: string): string {
@@ -1596,6 +1611,7 @@ export class HeartbeatSession {
       freshPrompt: INITIAL_PROMPT,
       resumePrompt: resumePromptWithHeld(resumePrompt, IS_WIN ? heldNoteByFile(this.ioPath('.held-walls.md'), heldNote) : heldNote),
       autocompactTokens: autocompactFor(this.model, getConfig('heartbeat.autocompact_tokens')),
+      squashLogPath: this.squashLogPath(),
     });
     const child = spawn('claude', IS_WIN ? args.map(quoteForWindowsShell) : args, {
       cwd: this.dir,

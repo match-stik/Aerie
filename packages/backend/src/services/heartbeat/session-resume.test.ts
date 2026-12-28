@@ -183,6 +183,20 @@ test('a set value rides along on both doors', () => {
   );
 });
 
+test('the squash log is off unless a path is given, and rides before the prompt on both doors', () => {
+  assert.equal(args().some((a) => a.startsWith('--debug')), false);
+  for (const resuming of [false, true]) {
+    const a = args({ resuming, squashLogPath: '/tmp/squash.log' });
+    const at = a.indexOf('--debug-file');
+    assert.equal(a[at + 1], '/tmp/squash.log');
+    // One word: a bare --debug takes an optional value and would swallow the next.
+    assert.equal(a.includes('--debug'), false);
+    assert.match(a[at - 1], /^--debug=precomputed compact,/);
+    assert.equal(a.at(-1), resuming ? 'RESUMED' : 'FRESH');
+    if (resuming) assert.equal(a[a.indexOf('--resume') + 1], ID);
+  }
+});
+
 test('it never lands between --resume and the id', () => {
   // Same trap the effort flag has to dodge: --resume takes an OPTIONAL value,
   // so a dash in that slot opens the interactive picker.

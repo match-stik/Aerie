@@ -163,6 +163,7 @@ them does nothing: `hooks.context_injection` and `hooks.safe_write_prefixes`
 | `heartbeat.refusal_fallback` | on | Claude Code quietly retries a safety-flagged reply on a different, older model. off stops that, and the house hands the message to the next room instead, so the answer always comes from the lane's own model. |
 | `heartbeat.prompt_sections` | none | Turns on Claude Code prompt sections it otherwise gives only some models (`corrections`, `delivering_work`). If a future version renames them, they're ignored. |
 | `heartbeat.silent_nudge_text`, `heartbeat.silent_nudge_seconds` | Claude Code's own | Replaces the note Claude Code drops into a long quiet turn, which can read as a reason to stop. |
+| `heartbeat.squash_log` | off | on keeps Claude Code's own notes about squashing for each lane in `io/squash-log/squash.log`, and nothing else from its debug log. It can write a squash's summary ahead of time so the room barely waits; when it doesn't, this is the only place it says why. Read when a lane starts. |
 | `heartbeat.fresh_room_after_days` | unset (never) | Once a room is this many days old, turns carry one line asking the companions to offer a fresh room at a natural pause. It only ever asks; only your person's yes ends a room. |
 | `heartbeat.fresh_room_reask_days` | 7 | How long that question rests once asked. |
 

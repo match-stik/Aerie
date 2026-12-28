@@ -34,8 +34,24 @@
 //   that reads as a reason to stop. These replace the wording and the wait
 //   with the house's own. Read out of the 2.1.319 and
 //   2.1.322 programs; unset leaves Claude Code's own.
+//
+// heartbeat.squash_log = 'on'
+//   Claude Code can write a squash's summary ahead of time, so the room only
+//   waits a moment, and it decides by its own checks whether to. When it
+//   doesn't, the reason goes nowhere but its debug log. On keeps that log for
+//   the lane (io/squash-log/squash.log), filtered to the lines about squashing
+//   and nothing else, because the whole debug log is large and full of things
+//   nobody asked it to write down. The names were read out of 2.1.354; if a
+//   later version renames them the log goes quiet and nothing breaks.
 
 import { getConfig } from '../db.js';
+
+/** The parts of Claude Code's debug log that say what a squash did and why. */
+export const SQUASH_LOG_FILTER = 'precomputed compact,autocompact,reactive compact,compaction';
+
+export function squashLogOn(raw: string | null | undefined): boolean {
+  return (raw || '').trim().toLowerCase() === 'on';
+}
 
 const SECTION_ENV: Record<string, string> = {
   corrections: 'CLAUDE_CODE_LARCH_CISTERN',

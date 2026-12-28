@@ -6,7 +6,7 @@
  */
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { laneSwitchEnvFrom } from './lane-switches.js';
+import { laneSwitchEnvFrom, squashLogOn } from './lane-switches.js';
 
 test('nothing set adds nothing', () => {
   assert.deepEqual(laneSwitchEnvFrom(null, null), {});
@@ -32,4 +32,9 @@ test('the quiet-turn nudge takes the house wording and wait, and nothing else wh
     CLAUDE_CODE_SILENT_TURN_REMINDER_SECONDS: '150',
   });
   assert.deepEqual(laneSwitchEnvFrom(null, null, null, '0'), {});
+});
+
+test('the squash log is kept only when somebody turns it on', () => {
+  for (const off of [null, undefined, '', 'off', 'yes please']) assert.equal(squashLogOn(off), false);
+  assert.equal(squashLogOn(' On '), true);
 });
