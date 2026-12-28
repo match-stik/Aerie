@@ -24,7 +24,7 @@ router.post('/media/session', (req, res) => {
     res.json({ success: true, stored: false, reason: 'nothing playing' });
     return;
   }
-  // Their person choice (asked Oct 22 2026): media.listen 'screening' means the house
+  // Their person's choice: media.listen 'screening' means the house
   // keeps nothing their phone reports unless a screening is going on. Unset, or
   // 'always', keeps the old behavior: every reading is stored.
   if (getConfig('media.listen') === 'screening' && !screeningIsLive(currentScreening())) {
@@ -49,7 +49,12 @@ function follow(reading: ReturnType<typeof recordReading>): string {
   if (!row) return 'nothing loaded';
   const key = `screening:follow_package:${row.id}`;
   const followPackage = getConfig(key);
-  const action = followAction(reading, { status: row.status, followPackage }, 0);
+  const action = followAction(reading, {
+    status: row.status,
+    followPackage,
+    positionMs: row.position_ms,
+    anchoredAtMs: sqliteUtcMs(row.updated_at),
+  }, 0);
   switch (action.kind) {
     case 'anchor': {
       // Learn the app the first time it tells the truth, so a song can never
@@ -59,14 +64,29 @@ function follow(reading: ReturnType<typeof recordReading>): string {
       seekClock(row.id, action.positionMs);
       return `anchored to ${action.positionMs}ms (${action.reason})`;
     }
+    case 'hold':
+      pauseClock(row.id);
+      return `held at ${positionOf(row)}ms (${action.reason})`;
     case 'resume': {
       if (!followPackage) setConfig(key, reading.package);
+      if (typeof action.positionMs === 'number') {
+        seekClock(row.id, action.positionMs);
+        startClock(row.id);
+        return `resumed at ${action.positionMs}ms (${action.reason})`;
+      }
       startClock(row.id);
       return `resumed at ${positionOf(row)}ms (${action.reason})`;
     }
     default:
       return action.reason;
   }
+}
+
+/** SQLite's datetime('now') is UTC with a space and no zone; read it as such. */
+function sqliteUtcMs(stamp: string | null | undefined): number | null {
+  if (!stamp) return null;
+  const ms = Date.parse(`${stamp.replace(' ', 'T')}Z`);
+  return Number.isFinite(ms) ? ms : null;
 }
 
 export default router;
