@@ -191,6 +191,9 @@ export const ContactInfo: React.FC<ContactInfoProps> = ({ themeConfig, themeMode
   const statusWho = isOwnerCard ? 'owner' : row?.slug ?? null;
   const bellUpForCard = !!statusWord.word?.trim() && !!row && (statusWord.companions.length === 0 || statusWord.companions.includes(row.slug));
   useEffect(() => { setEditingStatus(false); }, [activeId]);
+  // Opened from the photo, so the part of the card it opens in comes into view.
+  const contentRef = useRef<HTMLDivElement>(null);
+  useEffect(() => { if (editingStatus) contentRef.current?.scrollTo({ top: 0, behavior: 'smooth' }); }, [editingStatus]);
 
   // Keep the state in step with what is actually being shown, so edits and the
   // switcher act on the card their person is looking at.
@@ -543,18 +546,6 @@ export const ContactInfo: React.FC<ContactInfoProps> = ({ themeConfig, themeMode
                   {isOwnerCard ? 'Your mood' : 'Mood'}: {cardMood.emoji} {cardMood.word}
                 </p>
               )}
-              {editingStatus && statusWho && (
-                <div className={surface(colors, "mt-3 p-3")}>
-                  <StatusEditor
-                    who={statusWho}
-                    current={cardStatusLine}
-                    colors={colors}
-                    customEmojis={customEmojis}
-                    emojiPacks={emojiPacks}
-                    onDone={() => setEditingStatus(false)}
-                  />
-                </div>
-              )}
             </div>
           </div>
         </div>
@@ -600,7 +591,25 @@ export const ContactInfo: React.FC<ContactInfoProps> = ({ themeConfig, themeMode
         </div>
 
         {/* Content */}
-        <div className="p-6 sm:p-8 space-y-8 flex-1 overflow-y-auto scrollbar-hide">
+        <div ref={contentRef} className="p-6 sm:p-8 space-y-8 flex-1 min-h-0 overflow-y-auto scrollbar-hide">
+          {/* The status being changed opens here, not on the photo: the photo is a fixed height, so on it the
+              editor pushed the name off the top and its icon picker ran off the side. */}
+          {editingStatus && statusWho && (
+            <div className="space-y-4">
+              <h3 className={cn("micro-label", colors.accentText)}>Status</h3>
+              <div className={surface(colors, "p-3")}>
+                <StatusEditor
+                  who={statusWho}
+                  current={cardStatusLine}
+                  colors={colors}
+                  customEmojis={customEmojis}
+                  emojiPacks={emojiPacks}
+                  onDone={() => setEditingStatus(false)}
+                />
+              </div>
+            </div>
+          )}
+
           {/* Phone Number */}
           <div className="space-y-4">
             <h3 className={cn("micro-label", colors.accentText)}>Phone Number</h3>

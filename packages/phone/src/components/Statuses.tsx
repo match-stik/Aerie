@@ -82,7 +82,7 @@ export function StatusEditor({ who, current, colors, customEmojis, emojiPacks, f
           />
         </div>
       )}
-      <div className="flex items-center gap-2">
+      <div className="flex flex-wrap items-center gap-2">
         <button
           type="button"
           disabled={busy || !text.trim()}
@@ -97,7 +97,7 @@ export function StatusEditor({ who, current, colors, customEmojis, emojiPacks, f
             type="button"
             disabled={busy}
             onClick={() => void save('', null)}
-            className={cn('px-3 py-1.5 rounded-xl border text-xs font-bold uppercase tracking-wider', colors.panelBorder, colors.textMuted)}
+            className={cn('px-3 py-1.5 rounded-xl border text-xs font-bold uppercase tracking-wider whitespace-nowrap', colors.panelBorder, colors.textMuted)}
           >
             Back to {HOME_WORD}
           </button>
