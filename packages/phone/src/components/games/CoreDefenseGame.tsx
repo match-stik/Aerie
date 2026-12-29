@@ -58,7 +58,7 @@ type Phase = 'ready' | 'playing' | 'between' | 'over';
 interface Foe extends Creature { dx: number; dy: number; base: number; age: number; split: boolean }
 interface Ember { x: number; y: number; px: number; py: number; dx: number; dy: number }
 interface Particle { x: number; y: number; vx: number; vy: number; life: number; max: number; color: string; size: number }
-interface Floater { text: string; x: number; y: number; life: number; max: number; color: string; big?: boolean }
+interface Floater { text: string; x: number; y: number; life: number; max: number; color: string; big?: boolean; behind?: string }
 interface RunResult { score: number; hour: string; kills: number; bestChain: number; newBest: boolean }
 
 export function CoreDefenseGame({ colors, rawColors, onExit: _onExit }: { colors: any; rawColors: any; onExit: () => void }) {
@@ -452,7 +452,7 @@ export function CoreDefenseGame({ colors, rawColors, onExit: _onExit }: { colors
 
     for (const f of g.floaters) {
       ctx.globalAlpha = Math.min(1, (f.life / f.max) * 1.6);
-      drawLabel(ctx, f.text, f.x, f.y, p, { size: f.big ? 24 : 11, ink: f.color });
+      drawLabel(ctx, f.text, f.x, f.y, p, { size: f.big ? 24 : 11, ink: f.color, memo: f });
     }
     ctx.globalAlpha = 1;
     ctx.restore();

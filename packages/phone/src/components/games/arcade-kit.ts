@@ -1,5 +1,5 @@
 // Copyright 2026 Aerie Systems. Licensed under the Apache License 2.0. Porting code from here? Keep this line, and credit Aerie in your NOTICE file for this and anything ported before.
-// What every canvas game in the arcade needs: them palette as colours a canvas
+// What every canvas game in the arcade needs: the palette as colours a canvas
 // can paint with, and best scores that survive storage being unavailable.
 
 import { inkOn } from '../../lib/bubble-look';
@@ -53,7 +53,7 @@ export function canvasColor(value: string | undefined, fallback: string): string
   return /^(#|rgb|hsl)/i.test(v) ? v : fallback;
 }
 
-/** Them live palette, read off the page, with the theme's flat colours as the fallback. */
+/** The live palette, read off the page, with the theme's flat colours as the fallback. */
 export function readPaint(raw: any): Paint {
   const css = getComputedStyle(document.documentElement);
   const pal = (name: string, fallback: string) => canvasColor(css.getPropertyValue(name), fallback);
@@ -193,11 +193,26 @@ function fontFamily(): string {
   return houseFont;
 }
 
+const behindSeen = new Map<string, { color: string | null; at: number }>();
+const BEHIND_FRESH_MS = 400;
+
+/** colorBehind, reused for a moment in the same spot so a still label is not re-read every frame. */
+function sampledBehind(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h: number): string | null {
+  const key = `${Math.round(x / 16)}|${Math.round(y / 16)}|${Math.round(w / 16)}|${Math.round(h / 8)}`;
+  const now = typeof performance !== 'undefined' ? performance.now() : Date.now();
+  const seen = behindSeen.get(key);
+  if (seen && now - seen.at < BEHIND_FRESH_MS) return seen.color;
+  const color = colorBehind(ctx, x, y, w, h);
+  if (behindSeen.size > 64) behindSeen.clear();
+  behindSeen.set(key, { color, at: now });
+  return color;
+}
+
 /**
  * A centred label over the scene, in their theme: the house's font, the colour
  * kept in its own hue and moved lighter or darker only as far as reading on
  * what is painted behind it needs, and a thin edge in a deepened or lifted
- * shade of them page rather than plain black or white. No blur. The caller's
+ * shade of the page rather than plain black or white. No blur. The caller's
  * globalAlpha (a fade) still applies.
  */
 export function drawLabel(
@@ -206,7 +221,7 @@ export function drawLabel(
   x: number,
   y: number,
   p: Paint,
-  opts: { size: number; ink: string; weight?: number },
+  opts: { size: number; ink: string; weight?: number; memo?: { behind?: string }; plain?: boolean },
 ) {
   const size = opts.size;
   ctx.save();
@@ -215,14 +230,30 @@ export function drawLabel(
   ctx.textBaseline = 'alphabetic';
   ctx.font = `${opts.weight ?? 600} ${size}px ${fontFamily()}`;
   const w = ctx.measureText(text).width;
-  const behind = colorBehind(ctx, x - w / 2, y - size * 0.8, w, size) ?? p.page;
+  if (opts.plain) {
+    // Always white with a dark edge, whatever is behind it.
+    ctx.lineJoin = 'round';
+    ctx.lineWidth = Math.max(2, Math.min(size * 0.18, 3.5));
+    ctx.strokeStyle = 'rgba(8, 10, 24, 0.7)';
+    ctx.strokeText(text, x, y);
+    ctx.fillStyle = '#ffffff';
+    ctx.fillText(text, x, y);
+    ctx.restore();
+    return;
+  }
+  // Reading the pixels behind a label stalls the phone's drawing every time,
+  // so a label reads them once (memo, kept on a pop-up for its whole life)
+  // or at most a few times a second in the same spot.
+  const behind = opts.memo?.behind ?? sampledBehind(ctx, x - w / 2, y - size * 0.8, w, size) ?? p.page;
+  if (opts.memo && !opts.memo.behind) opts.memo.behind = behind;
   // Large text reads at 3 to 1 (WCAG's large-text line), so the big pop-ups keep more of their colour.
   const darkBehind = relLum(behind) < 0.179;
   const ink = inkOn('', canvasColor(opts.ink, '#888888'), darkBehind ? 'dark' : 'light', [behind], size >= 20 ? 3 : 4.5);
   const darkEdge = relLum(ink) > 0.179;
   const fade = ctx.globalAlpha;
   ctx.lineJoin = 'round';
-  ctx.lineWidth = Math.max(2, size * 0.16);
+  // A thin edge even on the big numbers.
+  ctx.lineWidth = Math.max(2, Math.min(size * 0.16, 3.5));
   ctx.strokeStyle = darkEdge ? mixHex(canvasColor(p.page, '#000000'), '#000000', 0.7) : mixHex(canvasColor(p.page, '#ffffff'), '#ffffff', 0.7);
   ctx.globalAlpha = fade * (darkEdge ? 0.45 : 0.55);
   ctx.strokeText(text, x, y);

@@ -55,7 +55,7 @@ type Phase = 'ready' | 'playing' | 'over';
 
 interface Gate { x: number; top: number; bottom: number; passed: boolean }
 interface Particle { x: number; y: number; vx: number; vy: number; life: number; max: number; color: string; size: number }
-interface Floater { text: string; x: number; y: number; life: number; max: number; color: string; big?: boolean }
+interface Floater { text: string; x: number; y: number; life: number; max: number; color: string; big?: boolean; behind?: string }
 
 interface RunResult { score: number; level: number; clean: number; newBest: boolean; unlocked: Trail[] }
 
@@ -375,7 +375,7 @@ export function PulseGlideGame({ colors, rawColors, onExit: _onExit }: { colors:
     for (const f of g.floaters) {
       const t = f.life / f.max;
       ctx.globalAlpha = Math.min(1, t * 1.6);
-      drawLabel(ctx, f.text, f.x, f.y, p, { size: f.big ? 28 : 11, ink: f.color });
+      drawLabel(ctx, f.text, f.x, f.y, p, { size: f.big ? 28 : 11, ink: f.color, memo: f });
     }
     ctx.globalAlpha = 1;
     ctx.restore();

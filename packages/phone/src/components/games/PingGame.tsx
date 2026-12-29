@@ -47,7 +47,7 @@ import { COURTS, COURT_KEY, type Court, type CourtColors, type CourtId, type Poi
 type Phase = 'ready' | 'playing' | 'over';
 
 interface Particle { x: number; y: number; vx: number; vy: number; life: number; max: number; color: string; size: number }
-interface Floater { text: string; x: number; y: number; life: number; max: number; color: string; big?: boolean }
+interface Floater { text: string; x: number; y: number; life: number; max: number; color: string; big?: boolean; behind?: string }
 interface RunResult { score: number; returns: number; tiles: number; topMult: number; newBest: boolean }
 
 /** Steps the ball waits at centre court before the serve, so the eye can find it. */
@@ -328,7 +328,7 @@ export function PingGame({ colors: _colors, rawColors, onExit: _onExit }: { colo
 
     for (const f of g.floaters) {
       ctx.globalAlpha = Math.min(1, (f.life / f.max) * 1.6);
-      drawLabel(ctx, f.text, f.x, f.y, p, { size: f.big ? 26 : 13, ink: f.color, weight: 700 });
+      drawLabel(ctx, f.text, f.x, f.y, p, { size: f.big ? 26 : 13, ink: f.color, weight: 700, memo: f });
     }
     ctx.globalAlpha = 1;
     ctx.restore();

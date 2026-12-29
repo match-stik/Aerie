@@ -29,6 +29,9 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run build
+      # The phone's build does not check types, so a half-carried change can
+      # still build. This is what notices.
+      - run: npm run check -w packages/phone
       - run: npm test
 
   # The same build and tests on a real Windows machine. Most people who set the

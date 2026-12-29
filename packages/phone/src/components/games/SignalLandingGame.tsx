@@ -70,7 +70,7 @@ interface Particle {
   fall: number;
   angle: number; spin: number;
 }
-interface Floater { text: string; x: number; y: number; life: number; max: number; color: string; big?: boolean }
+interface Floater { text: string; x: number; y: number; life: number; max: number; color: string; big?: boolean; behind?: string }
 interface Landed { grade: Grade; points: number; fuel: number; level: number; cells: number }
 interface RunResult { score: number; level: number; landings: number; perfects: number; newBest: boolean; why: 'hard' | 'ground' }
 
@@ -510,7 +510,7 @@ export function SignalLandingGame({ colors: _colors, rawColors, onExit: _onExit 
 
     for (const fl of g.floaters) {
       ctx.globalAlpha = Math.min(1, (fl.life / fl.max) * 1.6);
-      drawLabel(ctx, fl.text, fl.x, fl.y, p, { size: fl.big ? 24 : 11, ink: fl.color });
+      drawLabel(ctx, fl.text, fl.x, fl.y, p, { size: fl.big ? 24 : 11, ink: fl.color, memo: fl });
     }
     ctx.globalAlpha = 1;
     ctx.restore();
