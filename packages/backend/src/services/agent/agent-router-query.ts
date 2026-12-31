@@ -7,7 +7,7 @@ import { shouldReportRuntimeError } from './runtime-error-report.js';
 import crypto from 'crypto';
 import { createRuntime, type ApiRouterOptions, type ConversationMessage } from '../runtimes/index.js';
 import type { DoneEvent, RuntimeTurnInput } from '../runtimes/types.js';
-import { createMessage, getMessages, updateThreadActivity } from '../db.js';
+import { createMessage, getConfig, getMessages, updateThreadActivity } from '../db.js';
 import { recordUsageEvent } from '../db/usage.js';
 import { registry } from '../ws/connection-registry.js';
 import { getAerieConfig, PROJECT_ROOT } from '../../config.js';
@@ -92,6 +92,19 @@ export function handsCodexSideNotes(routing: AgentRouting, audience: TurnAudienc
   return routing === 'codex-cli' && audience?.kind !== 'guest';
 }
 
+/**
+ * How many of the last messages go along with a turn on an API key
+ * (agent.history_messages, Dec 31 2026).
+ * Those models keep nothing between turns, so this is how far back the chat
+ * reaches, and every one of them is paid for again each time. The companion's
+ * memory goes along whatever this says.
+ */
+export const CHAT_SENT_ALONG = { least: 10, most: 1000, unset: 50 };
+export function chatSentAlong(saved: string | null = getConfig('agent.history_messages')): number {
+  const asked = Math.round(Number(saved || NaN));
+  return Number.isFinite(asked) ? Math.min(CHAT_SENT_ALONG.most, Math.max(CHAT_SENT_ALONG.least, asked)) : CHAT_SENT_ALONG.unset;
+}
+
 export async function processViaRouter(
   threadId: string,
   content: string,
@@ -152,7 +165,7 @@ export async function processViaRouter(
   const routerOptions: ApiRouterOptions = {
     loadHistory: historyLoader,
     threadId,
-    historyLimit: 50,
+    historyLimit: chatSentAlong(),
     tools: routerTools,
     executeTool: guardedExecuteTool,
   };

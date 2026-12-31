@@ -167,6 +167,12 @@ them does nothing: `hooks.context_injection` and `hooks.safe_write_prefixes`
 | `heartbeat.fresh_room_after_days` | unset (never) | Once a room is this many days old, turns carry one line asking the companions to offer a fresh room at a natural pause. It only ever asks; only your person's yes ends a room. |
 | `heartbeat.fresh_room_reask_days` | 7 | How long that question rests once asked. |
 
+### Models on an API key
+
+| Setting | Default | What it does, and why |
+| --- | --- | --- |
+| Chat Sent Along (`agent.history_messages`) | 50 | How many of the last messages go with each one you send, on OpenRouter, Ollama or any key. These models keep nothing between turns, so this is how far back the chat reaches. Every one is paid for again each time. Memory goes along whatever this says. 10 to 1000; the screen offers a few. App: Integrations > Models. |
+
 ### Codex lanes (no screen)
 
 | Setting | Default | What it does |

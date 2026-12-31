@@ -22,7 +22,7 @@ There are three kinds of lane, and they hold a conversation in different ways.
 
 **Codex lane** (an OpenAI model through the `codex` CLI on your ChatGPT login). Also a long-lived room that compacts itself. A new Codex room is handed the last 50 messages.
 
-**API router lane** (OpenRouter, DeepSeek, Gemini's API, an Ollama cloud model, or any API key in Integrations → Providers). No room at all: every turn sends the companion's instructions plus the last 50 messages, so nothing builds up and nothing compacts.
+**API router lane** (OpenRouter, DeepSeek, Gemini's API, an Ollama cloud model, or any API key in Integrations → Models). No room at all: every turn sends the companion's instructions and memory plus the last 50 messages, or as many as you choose, so nothing builds up and nothing compacts.
 
 ## Claude Code lanes
 
@@ -56,9 +56,9 @@ If you want a companion on something not listed here, it can usually come in one
 
 ## API router lanes
 
-**Which model.** Pick the provider and model in Integrations → Providers, with your own key. Keys go in the secrets store, never in a file.
+**Which model.** Pick the provider and model in Integrations → Models, with your own key. Keys go in the secrets store, never in a file.
 
-**How big the room can get.** There is no room. Each turn is the instructions plus the last 50 messages, so the model's window only has to fit that. A small model (8k or 32k) may run out on long messages or very long instructions; if a router model starts cutting off or refusing for length, it is the window, and a model with a bigger one is the fix.
+**How big the room can get.** There is no room. Each turn is the instructions, the companion's memory and the last 50 messages, so the model's window only has to fit that. Choose how many under Chat Sent Along, at the foot of Integrations → Models, or set `agent.history_messages` to any number from 10 to 1000. More of them means a longer reach back, and more to pay for on every single message. A small model (8k or 32k) may run out on long messages or very long instructions; if a router model starts cutting off or refusing for length, it is the window, and a model with a bigger one is the fix.
 
 **Images.** Some providers can't see pictures (DeepSeek, for one), so a companion on one of those can't look at an image you send.
 

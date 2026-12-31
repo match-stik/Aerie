@@ -38,6 +38,9 @@ const API_PROVIDERS: { key: string; name: string; tag: 'free' | 'paid'; placehol
 ];
 
 
+/** How many of the last messages go with each one, on a model that keeps nothing itself. The house takes any number from 10 to 1000. */
+const CHAT_SENT_ALONG = ['20', '50', '100', '200', '400'];
+
 const OLLAMA_PRESETS = [
   { label: 'On this computer', url: 'http://localhost:11434' },
   { label: 'Ollama Cloud', url: 'https://ollama.com' },
@@ -76,6 +79,19 @@ export function ProvidersApp({ onClose, themeConfig, themeMode, embedded }: Prov
   const pickClaudeRoad = (road: 'cli' | 'key') => {
     apiFetch('/api/models/claude-road', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ road }) })
       .then((r) => (r.ok ? r.json() : null)).then((d) => { if (d && typeof d.road === 'string') setClaudeRoad(d); }).catch(() => {});
+  };
+
+  const [sentAlong, setSentAlong] = useState<string | null>(null);
+  const [sentAlongTrouble, setSentAlongTrouble] = useState(false);
+  useEffect(() => {
+    apiFetch('/api/settings').then((r) => (r.ok ? r.json() : null)).then((d) => { if (d) setSentAlong(d.config?.['agent.history_messages'] || '50'); }).catch(() => {});
+  }, []);
+  const pickSentAlong = async (many: string) => {
+    const before = sentAlong;
+    setSentAlong(many);
+    const res = await apiFetch('/api/settings', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ key: 'agent.history_messages', value: many }) }).catch(() => null);
+    setSentAlongTrouble(!res?.ok);
+    if (!res?.ok) setSentAlong(before);
   };
 
   async function loadProviders() {
@@ -491,6 +507,27 @@ export function ProvidersApp({ onClose, themeConfig, themeMode, embedded }: Prov
               {saving ? 'Saving…' : 'Save Providers'}
             </button>
           </div>
+
+          {sentAlong && (
+            <div className={surface(colors, 'p-3 backdrop-blur-md mt-3')}>
+              <div className={cn('text-sm font-semibold mb-1', colors.textMain)}>Chat Sent Along</div>
+              <p className={cn('text-[11px] leading-relaxed mb-2', colors.textMuted)}>
+                A model on one of these keys remembers nothing by itself, so the last part of your chat goes with every message. Your companion’s memory always goes, too, whatever you pick here.
+              </p>
+              <div className="flex gap-1.5" role="group" aria-label="How many of the last messages go along">
+                {[...new Set([...CHAT_SENT_ALONG, sentAlong])].sort((a, b) => Number(a) - Number(b)).map((many) => (
+                  <button key={many} type="button" onClick={() => void pickSentAlong(many)} aria-pressed={sentAlong === many}
+                    className={cn('min-h-[40px] flex-1 rounded-[var(--shape-control)] border px-1 text-xs tabular-nums', sentAlong === many ? 'border-transparent' : cn(colors.panelBorder, colors.textMuted))}
+                    style={sentAlong === many ? { background: 'var(--aerie-selected-fill)', color: 'var(--aerie-on-accent)' } : undefined}>
+                    {many}
+                  </button>
+                ))}
+              </div>
+              <p className={cn('text-[11px] leading-relaxed mt-2', colors.textMuted)}>
+                {sentAlongTrouble ? 'That didn’t save. Try it again in a moment.' : 'More reaches further back, and costs more each time, since every message sent is paid for again. Claude Code and Codex keep the whole conversation themselves and don’t use this.'}
+              </p>
+            </div>
+          )}
         </>
       )}
     </AppShell>

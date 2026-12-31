@@ -24,7 +24,7 @@ Notifications in a desktop browser need no key: the house makes its own pair the
 
 ## Other models
 
-These are only for running a companion on an API provider instead of Claude Code or Codex. Each goes on **Integrations → Providers**, next to the provider it belongs to.
+These are only for running a companion on an API provider instead of Claude Code or Codex. Each goes on **Integrations → Models**, next to the provider it belongs to.
 
 **OpenRouter** (`OPENROUTER_API_KEY`), from openrouter.ai. **OpenAI** (`OPENAI_API_KEY`), from platform.openai.com. **xAI** for Grok (`XAI_API_KEY`), from x.ai. **Hugging Face** (`HUGGINGFACE_API_KEY`), from huggingface.co/settings/tokens. **Ollama Cloud** (`OLLAMA_API_KEY`), from ollama.com/settings/keys. Ollama running on your own machine needs no key.
 

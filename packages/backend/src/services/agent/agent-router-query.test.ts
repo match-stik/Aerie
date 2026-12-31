@@ -1,7 +1,7 @@
 // Copyright 2026 Aerie Systems. Licensed under the Apache License 2.0. Porting code from here? Keep this line, and credit Aerie in your NOTICE file for this and anything ported before.
 import { test } from 'node:test';
 import assert from 'node:assert';
-import { handsCodexSideNotes, platformFrameFor } from './agent-router-query.js';
+import { chatSentAlong, handsCodexSideNotes, platformFrameFor } from './agent-router-query.js';
 
 // The gateway has always assembled the channel frame; retiring the SDK lane cut
 // the only thing that read it. These pin the wire back in place — the first one
@@ -49,4 +49,8 @@ test('only a codex turn has codex side notes to hand over', () => {
   for (const routing of ['cli', 'api', 'sdk', 'auto'] as const) {
     assert.strictEqual(handsCodexSideNotes(routing, undefined), false, routing);
   }
+});
+
+test('how much chat goes along on an API key is theirs to pick, and stays sensible', () => {
+  assert.deepEqual([null, '', 'lots', '50', '120', '3', '99999', '80.6'].map((v) => chatSentAlong(v)), [50, 50, 50, 50, 120, 10, 1000, 81]);
 });
