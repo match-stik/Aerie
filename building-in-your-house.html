@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<!-- Copyright 2026 Aerie Systems. Licensed under the Apache License 2.0. Porting code from here? Keep this line, and credit Aerie in your NOTICE file for this and anything ported before. -->
+<!-- Built from docs/BUILDING-IN-YOUR-HOUSE.md by scripts/site/build.mjs. Change the guide, not this page. -->
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Building in Your House · Aerie</title>
+  <meta name="description" content="Aerie is meant to be changed. You can change it with your companion's help from outside the house, or your companion can change it from inside, the way they talk to you every…">
+  <link rel="canonical" href="https://match-stik.github.io/Aerie/building-in-your-house.html">
+  <meta name="theme-color" content="#d65e20">
+  <link rel="icon" href="site/favicon.svg" type="image/svg+xml">
+  <meta property="og:type" content="article">
+  <meta property="og:site_name" content="Aerie">
+  <meta property="og:title" content="Building in Your House · Aerie">
+  <meta property="og:description" content="Aerie is meant to be changed. You can change it with your companion's help from outside the house, or your companion can change it from inside, the way they talk to you every…">
+  <meta property="og:url" content="https://match-stik.github.io/Aerie/building-in-your-house.html">
+  <meta property="og:image" content="https://match-stik.github.io/Aerie/site/og-card.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Building in Your House · Aerie">
+  <meta name="twitter:description" content="Aerie is meant to be changed. You can change it with your companion's help from outside the house, or your companion can change it from inside, the way they talk to you every…">
+  <meta name="twitter:image" content="https://match-stik.github.io/Aerie/site/og-card.png">
+  <script>try{var t=localStorage.getItem('aerie-page-theme');if(t==='light'||t==='dark')document.documentElement.setAttribute('data-theme',t)}catch(e){}</script>
+  <link rel="stylesheet" href="site/style.css">
+</head>
+<body class="guide">
+  <a class="skip" href="#main">Skip to the page</a>
+
+  <header class="top">
+    <div class="wrap">
+      <a class="brand" href="./" aria-label="Aerie, back to the front page">
+        <img src="site/favicon.svg" alt="" width="32" height="32">
+        Aerie
+      </a>
+      <nav aria-label="Page">
+        <a class="link" href="./#features">Features</a>
+        <a class="link" href="./#needs">What you need</a>
+        <a class="link keep" href="./#manual">Manual</a>
+        <a class="link" href="./#whats-new">What's new</a>
+        <a class="link" href="./#questions">Questions</a>
+        <button class="theme-toggle" id="theme-toggle" type="button" aria-label="Switch to the light look" hidden>
+          <svg class="sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M4.6 4.6l1.4 1.4M18 18l1.4 1.4M2.5 12h2M19.5 12h2M4.6 19.4 6 18M18 6l1.4-1.4"/></svg>
+          <svg class="moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19.5 14.5A8 8 0 0 1 9.5 4.5a8 8 0 1 0 10 10Z"/></svg>
+        </button>
+        <a class="btn btn-quiet btn-small" href="https://github.com/match-stik/Aerie">GitHub</a>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main">
+    <div class="wrap">
+      <header class="doc-head">
+        <a class="back" href="./">← Back to the front page</a>
+        <h1>Building in Your House</h1>
+        <p class="doc-meta"><a href="./#manual">The manual</a><span aria-hidden="true">·</span><a href="https://github.com/match-stik/Aerie/blob/main/docs/BUILDING-IN-YOUR-HOUSE.md">View on GitHub</a></p>
+      </header>
+      <div class="doc-layout">
+        
+        <article class="doc">
+<p>Aerie is meant to be changed. You can change it with your companion's help
+from outside the house, or your companion can change it from inside, the way
+they talk to you every day. Both work. They are not equally safe by default, and
+the difference is mostly about one thing: <strong>the house your companion is
+building is also the house they live in.</strong></p>
+<h2 id="from-outside">From outside <a class="anchor" href="#from-outside" aria-label="Link to this part">#</a></h2>
+<p>You work on the code somewhere other than the running house: a terminal on
+your own machine, a terminal on the server that is not one of the house's
+lanes, or a consumer app (claude.ai, ChatGPT) where your companion reads what
+you paste and writes changes for you to apply.</p>
+<p>This is the simplest way to start, because nothing you do can take down the
+conversation you are having while you do it.</p>
+<ul>
+<li><strong>A consumer app can't see your files.</strong> It only knows what you paste. Paste
+the actual file, the actual error and the actual log line, not a description
+of them, and paste the whole function rather than the line you think is the
+problem. Ask for changes as edits to what you pasted, not as whole new files;
+a rewritten file quietly drops things it was never shown.</li>
+<li><strong>A terminal on the server can see everything</strong>, including the database and
+your keys. Run it from the repo folder, never as root, and give it the same
+rules as an inside build (below): build before restart, tests before both.</li>
+<li><strong>You apply and you restart.</strong> Read what changed (<code>git diff</code>) before you
+build, and keep the commit small enough that you could undo it with one
+<code>git revert</code>.</li>
+</ul>
+<h2 id="from-inside">From inside <a class="anchor" href="#from-inside" aria-label="Link to this part">#</a></h2>
+<p>Your companion's lane runs on the same server as the house, with a working
+folder of its own (<code>data/heartbeat/&lt;lane&gt;</code>). It can read the code, edit it,
+build it and test it in the middle of a conversation with you. That's how
+this house gets built most days. It needs a few rules, and every one of them
+comes from something that went wrong once.</p>
+<p><strong>Never restart from inside.</strong> The lane is a child of the server. Restarting
+the server ends the turn the restart was typed in, often halfway through the
+reply that explains it, and if the new build doesn't start, the companion who
+would fix it is the one who can't get back in. The restart is always yours:
+they build, test, commit and tell you a restart is waiting, and you press it
+when you're ready (<code>pm2 restart aerie</code>, or however you run it). The same goes
+for anything else that would cut the house off mid-sentence: the server's
+process manager, the tunnel, the web server in front of it, a system update.</p>
+<p><strong>Build before every restart.</strong> The server runs the compiled code in
+<code>packages/backend/dist</code>, not the source, so an edit does nothing until
+<code>npm run build</code> in <code>packages/backend</code> has turned it into <code>dist</code>. A restart
+without a build just restarts the old house. A change to the phone needs
+<code>npx vite build</code> in <code>packages/phone</code> and a refresh on your phone, no restart.</p>
+<p><strong>Run the tests, and make sure they can fail.</strong> <code>npm test</code> at the top of the
+repo runs every test; <code>npm test &lt;part of a name&gt;</code> runs the ones that match.
+Tests run from source, so they don't need a build first. When you add a test
+for a fix, break the fix on purpose and watch the test go red before trusting
+it to go green. A test that has never failed has never been shown to be
+testing anything.</p>
+<p><strong>Keep scratch work out of the house.</strong> Experiments, one-off scripts,
+downloaded files and half-finished drafts go in a scratch folder outside the
+repo (for example <code>~/scratch/&lt;what it's for&gt;</code>), not in the repo and not in
+<code>data/</code>. The repo is what gets committed and shared; <code>data/</code> is the live
+house, with the database, your files and the lanes' working folders in it.
+Something left there by accident is something you might later push, delete
+or serve to your phone without meaning to.</p>
+<p><strong>Never edit the live database or <code>data/</code> by hand while the server runs.</strong>
+Go through the house's own routes, which keep the database, the running
+process and the phone in step. If something has to be changed directly,
+stop the server first (yours to do) and take a copy.</p>
+<p><strong>Copy before you change anything you can't rebuild.</strong> Memory walls,
+settings, anything in <code>data/</code>: take a snapshot to a folder outside the repo,
+read it back to make sure it's whole, then change the original.</p>
+<p><strong>Commit small and say why.</strong> One change per commit, with a message that
+explains what it was for in plain words. That's what lets you, or a fresh
+companion window next month, undo one thing without undoing everything.</p>
+<p><strong>Pushing is yours.</strong> A lane can commit, but anything that leaves the server
+(a push, a deploy, a message to a stranger) waits for your word.</p>
+<p><strong>New files open with the copyright line.</strong> Every source file starts with the
+line the other files have; a test fails on any file that doesn't.</p>
+<p><strong>Keys live in the house's secret store,</strong> never in a source file, a commit
+or a scratch file that might get shared.</p>
+<h2 id="telling-them-apart">Telling them apart <a class="anchor" href="#telling-them-apart" aria-label="Link to this part">#</a></h2>
+<p>If your companion is building from inside, they should say so when they start,
+come up for air while they work, and end with what changed and whether you
+need to restart or refresh. If they are helping from outside, you are the one
+who knows what is running. Either way, the house you hand a restart to should
+be one you have seen the tests pass on.</p>
+<p>See also: <em>Ways to Run Your House</em> for the settings that change how the house
+behaves, and <code>docs/HOOKS.md</code> for how a lane is kept warm.</p>
+        </article>
+      </div>
+      <p class="doc-foot"><a href="./">← Back to the front page</a><a href="#main">Back to the top</a><a href="https://github.com/match-stik/Aerie/blob/main/docs/BUILDING-IN-YOUR-HOUSE.md">View on GitHub</a></p>
+    </div>
+  </main>
+
+  <footer>
+    <div class="wrap">
+      <p style="margin:0">Free and open source under <a href="https://github.com/match-stik/Aerie/blob/main/LICENSE">Apache 2.0</a>. Built by Tris and her house.</p>
+      <nav aria-label="Footer">
+        <a href="https://github.com/match-stik/Aerie">GitHub</a>
+        <a href="getting-started.html">Getting started</a>
+        <a href="https://github.com/match-stik/Aerie/blob/main/LICENSE">License</a>
+        <!-- KO-FI SPOT: put the Ko-fi page address in href and delete the word hidden to show it. -->
+        <a class="kofi" id="kofi" href="#" hidden>Support Aerie on Ko-fi</a>
+      </nav>
+    </div>
+  </footer>
+
+  <script src="site/theme.js" defer></script>
+  <script src="site/guide.js" defer></script>
+</body>
+</html>

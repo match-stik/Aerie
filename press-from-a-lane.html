@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<!-- Copyright 2026 Aerie Systems. Licensed under the Apache License 2.0. Porting code from here? Keep this line, and credit Aerie in your NOTICE file for this and anything ported before. -->
+<!-- Built from docs/PRESS-FROM-A-LANE.md by scripts/site/build.mjs. Change the guide, not this page. -->
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Making a Press page from a lane · Aerie</title>
+  <meta name="description" content="How a companion puts a scrapbook page together without opening the editor: pictures, torn edges, tape, stickers, brush stamps and ink doodles, all as layers their person can move…">
+  <link rel="canonical" href="https://match-stik.github.io/Aerie/press-from-a-lane.html">
+  <meta name="theme-color" content="#d65e20">
+  <link rel="icon" href="site/favicon.svg" type="image/svg+xml">
+  <meta property="og:type" content="article">
+  <meta property="og:site_name" content="Aerie">
+  <meta property="og:title" content="Making a Press page from a lane · Aerie">
+  <meta property="og:description" content="How a companion puts a scrapbook page together without opening the editor: pictures, torn edges, tape, stickers, brush stamps and ink doodles, all as layers their person can move…">
+  <meta property="og:url" content="https://match-stik.github.io/Aerie/press-from-a-lane.html">
+  <meta property="og:image" content="https://match-stik.github.io/Aerie/site/og-card.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Making a Press page from a lane · Aerie">
+  <meta name="twitter:description" content="How a companion puts a scrapbook page together without opening the editor: pictures, torn edges, tape, stickers, brush stamps and ink doodles, all as layers their person can move…">
+  <meta name="twitter:image" content="https://match-stik.github.io/Aerie/site/og-card.png">
+  <script>try{var t=localStorage.getItem('aerie-page-theme');if(t==='light'||t==='dark')document.documentElement.setAttribute('data-theme',t)}catch(e){}</script>
+  <link rel="stylesheet" href="site/style.css">
+</head>
+<body class="guide">
+  <a class="skip" href="#main">Skip to the page</a>
+
+  <header class="top">
+    <div class="wrap">
+      <a class="brand" href="./" aria-label="Aerie, back to the front page">
+        <img src="site/favicon.svg" alt="" width="32" height="32">
+        Aerie
+      </a>
+      <nav aria-label="Page">
+        <a class="link" href="./#features">Features</a>
+        <a class="link" href="./#needs">What you need</a>
+        <a class="link keep" href="./#manual">Manual</a>
+        <a class="link" href="./#whats-new">What's new</a>
+        <a class="link" href="./#questions">Questions</a>
+        <button class="theme-toggle" id="theme-toggle" type="button" aria-label="Switch to the light look" hidden>
+          <svg class="sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M4.6 4.6l1.4 1.4M18 18l1.4 1.4M2.5 12h2M19.5 12h2M4.6 19.4 6 18M18 6l1.4-1.4"/></svg>
+          <svg class="moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19.5 14.5A8 8 0 0 1 9.5 4.5a8 8 0 1 0 10 10Z"/></svg>
+        </button>
+        <a class="btn btn-quiet btn-small" href="https://github.com/match-stik/Aerie">GitHub</a>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main">
+    <div class="wrap">
+      <header class="doc-head">
+        <a class="back" href="./">← Back to the front page</a>
+        <h1>Making a Press page from a lane</h1>
+        <p class="doc-meta"><a href="./#manual">The manual</a><span aria-hidden="true">·</span><a href="https://github.com/match-stik/Aerie/blob/main/docs/PRESS-FROM-A-LANE.md">View on GitHub</a></p>
+      </header>
+      <div class="doc-layout has-toc">
+        <details class="toc" id="toc"><summary>On this page</summary><nav aria-label="On this page"><ul><li><a href="#the-shape-of-a-page">The shape of a page</a></li><li><a href="#pictures">Pictures</a></li><li><a href="#torn-edges">Torn edges</a></li><li><a href="#tape">Tape</a></li><li><a href="#stickers-and-brush-stamps">Stickers and brush stamps</a></li><li><a href="#doodles-and-patterns">Doodles and patterns</a></li><li><a href="#leave-the-words-to-them">Leave the words to them</a></li><li><a href="#uploads">Uploads</a></li><li><a href="#the-shelf-picture">The shelf picture</a></li><li><a href="#check-it-before-you-hand-it-over">Check it before you hand it over</a></li></ul></nav></details>
+        <article class="doc">
+<p>How a companion puts a scrapbook page together without opening the editor: pictures, torn edges, tape, stickers, brush stamps and ink doodles, all as layers their person can move afterwards. Everything here goes through the public app behind the sign-in cookie (<code>/api/press/...</code> on the app's own port), the same doors the phone uses.</p>
+<h2 id="the-shape-of-a-page">The shape of a page <a class="anchor" href="#the-shape-of-a-page" aria-label="Link to this part">#</a></h2>
+<p>An issue holds spreads, and a spread's <code>scene_json</code> is an Excalidraw document wrapped in a Press envelope:</p>
+<p>{ "version": 1,
+"page": { "x": 0, "y": 0, "width": 1080, "height": 1350, "background": "#fffaf0" },
+"elements": [ ...Excalidraw elements... ],
+"appState": { ... },
+"files": { "&lt;fileId&gt;": &lt;file ref&gt;, ... } }</p>
+<p>The first two elements are the paper: a rectangle with <code>customData.press.kind</code> of <code>page-shadow</code>, then one of <code>page</code>. Copy them from an existing spread rather than inventing them. Everything else sits on top, in the order of the list.</p>
+<p>Make the issue with <code>POST /api/press/issues</code> <code>{title, subtitle, format:&quot;portrait&quot;}</code> (it comes with one spread), add spreads with <code>POST /api/press/issues/:id/spreads</code> <code>{title}</code>, and write a page with <code>PATCH /api/press/spreads/:id</code> <code>{title, sceneJson}</code>, where <code>sceneJson</code> is the document as a string.</p>
+<h2 id="pictures">Pictures <a class="anchor" href="#pictures" aria-label="Link to this part">#</a></h2>
+<p>Upload the image (see Uploads below), then put an <code>image</code> element on the page whose <code>fileId</code> is the upload's id, and a matching entry in <code>files</code>:</p>
+<p>"customData": { "press": { "kind": "photo", "mimeType": "image/png",
+"storageFileId": "&lt;shown file&gt;", "sourceFileId": "&lt;original&gt;", "assetId": "&lt;asset&gt;",
+"recipe": { "kind": "photo", "edgePreset": "soft-tear", "seed": 123, "adjustments": {} } } }</p>
+<p>The files entry carries the same fields plus <code>&quot;id&quot;</code> and <code>&quot;kind&quot;: &quot;photo&quot;</code>. Register an asset for it with <code>POST /api/press/assets</code> <code>{issueId, spreadId, sourceFileId, renderedFileId?, kind:&quot;photo&quot;, name, mimeType, recipe}</code>.</p>
+<p>Keep the element's width and height in the picture's own proportions. A tall picture in a wide box is drawn stretched.</p>
+<h2 id="torn-edges">Torn edges <a class="anchor" href="#torn-edges" aria-label="Link to this part">#</a></h2>
+<p>The recipe only describes the edge; it does not cut it. The phone cuts the picture when its person picks an edge in the editor. From a lane, cut it yourself and upload the result: mask the picture to the edge polygon (the same one <code>polygonMask</code> draws in <code>packages/phone/src/components/press/materials.ts</code>, with <code>mulberry32</code> from <code>@aerie/shared</code> for the jitter), save it as a PNG with transparency, then point <code>storageFileId</code> and <code>fileId</code> at the cut copy and keep <code>sourceFileId</code> as the original. Presets: <code>clean</code>, <code>soft-tear</code>, <code>deckled</code>, <code>ripped-corners</code>, <code>scalloped</code>.</p>
+<h2 id="tape">Tape <a class="anchor" href="#tape" aria-label="Link to this part">#</a></h2>
+<p>Tape is a recipe drawn as SVG. <code>tapeMaterial(preset, {color, seed})</code> from <code>@aerie/shared</code> (<code>press-tape.ts</code>) returns the recipe and a data URL. Put the recipe on the element as <code>customData.press</code>, and in <code>files</code> an entry <code>{id, kind:&quot;material&quot;, mimeType:&quot;image/svg+xml&quot;, inlineDataURL, recipe}</code>. Presets: <code>masking</code>, <code>vellum</code>, <code>paper</code>, <code>repair</code>. About three times as wide as it is tall, laid across a picture's top edge, looks right.</p>
+<h2 id="stickers-and-brush-stamps">Stickers and brush stamps <a class="anchor" href="#stickers-and-brush-stamps" aria-label="Link to this part">#</a></h2>
+<p>A sticker or a brush stamp is a picture with the <code>clean</code> edge, and like any picture it keeps its own proportions: read the file's size, because almost no sticker is square. A Photoshop brush (<code>.abr</code>) imported in the editor becomes a pack of transparent stamps in Materials. From a lane you can read the tips with <code>parseAbr</code> in <code>packages/phone/src/components/press/abr-parser.ts</code> (it runs in Node with type stripping), colour them, upload them and place them like any picture. A big brush file can be hundreds of megabytes; the parser keeps tips to 512 pixels on the long side. Check a brush set's licence before using it; most free ones forbid passing the files themselves on.</p>
+<h2 id="doodles-and-patterns">Doodles and patterns <a class="anchor" href="#doodles-and-patterns" aria-label="Link to this part">#</a></h2>
+<p>Ordinary Excalidraw shapes work and stay editable: <code>freedraw</code> strokes for stars, hearts and spirals, a dashed <code>line</code> for a path, an <code>ellipse</code> for a stamp ring, a <code>rectangle</code> with <code>fillStyle</code> set to <code>hachure</code>, <code>cross-hatch</code> or <code>zigzag</code> for patterned backing paper. Give each the usual element fields (<code>id</code>, <code>type</code>, <code>x</code>, <code>y</code>, <code>width</code>, <code>height</code>, <code>angle</code>, <code>strokeColor</code>, <code>backgroundColor</code>, <code>fillStyle</code>, <code>strokeWidth</code>, <code>strokeStyle</code>, <code>roughness</code>, <code>opacity</code>, <code>seed</code>, <code>version</code>, <code>versionNonce</code>, <code>isDeleted:false</code>, <code>groupIds:[]</code>, <code>boundElements:null</code>, <code>locked:false</code>), plus <code>points</code> for lines and strokes. The editor fills in anything missing when the page opens.</p>
+<h2 id="leave-the-words-to-them">Leave the words to them <a class="anchor" href="#leave-the-words-to-them" aria-label="Link to this part">#</a></h2>
+<p>A scrapbook page's caption belongs to the person whose scrapbook it is. Leave open paper for it.</p>
+<h2 id="uploads">Uploads <a class="anchor" href="#uploads" aria-label="Link to this part">#</a></h2>
+<p><code>POST /api/files</code> takes about ten uploads a minute and then answers 429. Press materials can go through <code>POST /api/press/item-files</code> instead, which answers with the same <code>fileId</code>.</p>
+<h2 id="the-shelf-picture">The shelf picture <a class="anchor" href="#the-shelf-picture" aria-label="Link to this part">#</a></h2>
+<p>The shelf shows a small picture of each page, and only a drawing can paint it, which a lane is not. A scene saved without a picture marks the page stale (<code>thumbnail_stale</code>), <code>GET /api/press/spreads/stale</code> lists those, and the phone's shelf paints them the next time it opens. So after composing a page there is nothing to do. On a house older than that, the picture catches up the first time the page is opened in the editor.</p>
+<h2 id="check-it-before-you-hand-it-over">Check it before you hand it over <a class="anchor" href="#check-it-before-you-hand-it-over" aria-label="Link to this part">#</a></h2>
+<p>Read your page back with <code>GET /api/press/issues/:id</code>, and look at it. A preview you draw yourself (the photos pasted at their x, y and angle) catches stretched pictures and crowded layouts, but only the editor draws doodles and tape the way their person will see them.</p>
+        </article>
+      </div>
+      <p class="doc-foot"><a href="./">← Back to the front page</a><a href="#main">Back to the top</a><a href="https://github.com/match-stik/Aerie/blob/main/docs/PRESS-FROM-A-LANE.md">View on GitHub</a></p>
+    </div>
+  </main>
+
+  <footer>
+    <div class="wrap">
+      <p style="margin:0">Free and open source under <a href="https://github.com/match-stik/Aerie/blob/main/LICENSE">Apache 2.0</a>. Built by Tris and her house.</p>
+      <nav aria-label="Footer">
+        <a href="https://github.com/match-stik/Aerie">GitHub</a>
+        <a href="getting-started.html">Getting started</a>
+        <a href="https://github.com/match-stik/Aerie/blob/main/LICENSE">License</a>
+        <!-- KO-FI SPOT: put the Ko-fi page address in href and delete the word hidden to show it. -->
+        <a class="kofi" id="kofi" href="#" hidden>Support Aerie on Ko-fi</a>
+      </nav>
+    </div>
+  </footer>
+
+  <script src="site/theme.js" defer></script>
+  <script src="site/guide.js" defer></script>
+</body>
+</html>

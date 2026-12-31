@@ -1,0 +1,298 @@
+<!DOCTYPE html>
+<!-- Copyright 2026 Aerie Systems. Licensed under the Apache License 2.0. Porting code from here? Keep this line, and credit Aerie in your NOTICE file for this and anything ported before. -->
+<!-- Built from docs/DISCORD-BOT.md by scripts/site/build.mjs. Change the guide, not this page. -->
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Putting Your Companion on Discord · Aerie</title>
+  <meta name="description" content="You make one bot. Two separate things then use it, and they do opposite jobs. You can run either on its own.">
+  <link rel="canonical" href="https://match-stik.github.io/Aerie/discord-bot.html">
+  <meta name="theme-color" content="#d65e20">
+  <link rel="icon" href="site/favicon.svg" type="image/svg+xml">
+  <meta property="og:type" content="article">
+  <meta property="og:site_name" content="Aerie">
+  <meta property="og:title" content="Putting Your Companion on Discord · Aerie">
+  <meta property="og:description" content="You make one bot. Two separate things then use it, and they do opposite jobs. You can run either on its own.">
+  <meta property="og:url" content="https://match-stik.github.io/Aerie/discord-bot.html">
+  <meta property="og:image" content="https://match-stik.github.io/Aerie/site/og-card.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Putting Your Companion on Discord · Aerie">
+  <meta name="twitter:description" content="You make one bot. Two separate things then use it, and they do opposite jobs. You can run either on its own.">
+  <meta name="twitter:image" content="https://match-stik.github.io/Aerie/site/og-card.png">
+  <script>try{var t=localStorage.getItem('aerie-page-theme');if(t==='light'||t==='dark')document.documentElement.setAttribute('data-theme',t)}catch(e){}</script>
+  <link rel="stylesheet" href="site/style.css">
+</head>
+<body class="guide">
+  <a class="skip" href="#main">Skip to the page</a>
+
+  <header class="top">
+    <div class="wrap">
+      <a class="brand" href="./" aria-label="Aerie, back to the front page">
+        <img src="site/favicon.svg" alt="" width="32" height="32">
+        Aerie
+      </a>
+      <nav aria-label="Page">
+        <a class="link" href="./#features">Features</a>
+        <a class="link" href="./#needs">What you need</a>
+        <a class="link keep" href="./#manual">Manual</a>
+        <a class="link" href="./#whats-new">What's new</a>
+        <a class="link" href="./#questions">Questions</a>
+        <button class="theme-toggle" id="theme-toggle" type="button" aria-label="Switch to the light look" hidden>
+          <svg class="sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M4.6 4.6l1.4 1.4M18 18l1.4 1.4M2.5 12h2M19.5 12h2M4.6 19.4 6 18M18 6l1.4-1.4"/></svg>
+          <svg class="moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19.5 14.5A8 8 0 0 1 9.5 4.5a8 8 0 1 0 10 10Z"/></svg>
+        </button>
+        <a class="btn btn-quiet btn-small" href="https://github.com/match-stik/Aerie">GitHub</a>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main">
+    <div class="wrap">
+      <header class="doc-head">
+        <a class="back" href="./">← Back to the front page</a>
+        <h1>Putting Your Companion on Discord</h1>
+        <p class="doc-meta"><a href="./#manual">The manual</a><span aria-hidden="true">·</span><a href="https://github.com/match-stik/Aerie/blob/main/docs/DISCORD-BOT.md">View on GitHub</a></p>
+      </header>
+      <div class="doc-layout has-toc">
+        <details class="toc" id="toc"><summary>On this page</summary><nav aria-label="On this page"><ul><li><a href="#part-1--the-gateway">Part 1 — The gateway</a><ul><li><a href="#1-make-a-bot">1. Make a bot</a></li><li><a href="#2-invite-it">2. Invite it</a></li><li><a href="#3-tell-aerie">3. Tell Aerie</a></li><li><a href="#4-approve-yourself">4. Approve yourself</a></li><li><a href="#5-get-your-ids">5. Get your IDs</a></li><li><a href="#6-decide-how-it-behaves-per-server--rules">6. Decide how it behaves per server — Rules</a></li><li><a href="#7-rooms-that-listen-to-everything">7. Rooms that listen to everything</a></li><li><a href="#8-reactions-stickers-and-dm-requests">8. Reactions, stickers and DM requests</a></li></ul></li><li><a href="#part-2--the-worker-optional">Part 2 — The worker (optional)</a><ul><li><a href="#1-deploy-it">1. Deploy it</a></li><li><a href="#2-give-it-secrets">2. Give it secrets</a></li><li><a href="#3-point-aerie-at-it">3. Point Aerie at it</a></li><li><a href="#4-the-lock">4. The lock</a></li><li><a href="#what-it-gives-your-companion">What it gives your companion</a></li></ul></li><li><a href="#when-it-goes-quiet">When it goes quiet</a></li><li><a href="#credit">Credit</a></li></ul></nav></details>
+        <article class="doc">
+<p>You make <strong>one bot</strong>. Two separate things then use it, and they do opposite
+jobs. You can run either on its own.</p>
+<p><strong>The gateway</strong> is your companion being <em>spoken to</em>. It connects to Discord,
+watches for messages meant for the bot, brings them into the house and carries
+the reply back to the same conversation. It is entirely reactive — it never
+starts anything.</p>
+<p><strong>The worker</strong> is your companion <em>going out</em>. It's a small Cloudflare Worker
+that gives the agent actual Discord tools: read a channel, search back through
+it, post somewhere nobody pinged, add a reaction, send a picture or a voice
+note. If you want to be able to say <em>go and look at what's happening in the
+server</em>, this is the half that makes that possible.</p>
+<p>Set up the gateway first. It's five minutes and no hosting.</p>
+<hr>
+<h2 id="part-1--the-gateway">Part 1 — The gateway <a class="anchor" href="#part-1--the-gateway" aria-label="Link to this part">#</a></h2>
+<h3 id="1-make-a-bot">1. Make a bot <a class="anchor" href="#1-make-a-bot" aria-label="Link to this part">#</a></h3>
+<p>Go to <a href="https://discord.com/developers/applications">discord.com/developers/applications</a>,
+<strong>New Application</strong>, name it whatever your companion is called. Open the <strong>Bot</strong>
+tab and copy the token — you only get to see it once, so paste it somewhere
+before you close the page.</p>
+<p>Under <strong>Privileged Gateway Intents</strong> on that same page, turn on <strong>Message
+Content Intent</strong>. Without it the bot receives messages with the text stripped
+out and will look broken in a way that is hard to diagnose.</p>
+<h3 id="2-invite-it">2. Invite it <a class="anchor" href="#2-invite-it" aria-label="Link to this part">#</a></h3>
+<p><strong>OAuth2 → URL Generator.</strong> Tick <code>bot</code> under scopes, then under permissions
+tick <strong>View Channels</strong>, <strong>Read Message History</strong>, <strong>Send Messages</strong>, <strong>Embed
+Links</strong> and <strong>Attach Files</strong> — and <em>Add Reactions</em> if you want your companion
+able to react. Open the URL it builds and pick your server.</p>
+<p>View Channels is the one people leave off. Without it the bot joins, appears
+online, and cannot see a thing.</p>
+<h3 id="3-tell-aerie">3. Tell Aerie <a class="anchor" href="#3-tell-aerie" aria-label="Link to this part">#</a></h3>
+<p>In the phone: <strong>Integrations → Discord</strong>, paste the bot token and
+save. It takes effect immediately.</p>
+<p>Then, on the same tab, switch <strong>Gateway active</strong> on. The Connection
+panel should go green and say <em>Online as &lt;your bot&gt;</em>, with counts for guilds and
+messages received.</p>
+<h3 id="4-approve-yourself">4. Approve yourself <a class="anchor" href="#4-approve-yourself" aria-label="Link to this part">#</a></h3>
+<p>The gateway does not answer strangers. Message the bot, and your request shows
+up under <strong>Pending Pairing Requests</strong> on that same screen. Approve it and you
+move to <strong>Approved Users</strong>.</p>
+<p>This is worth understanding rather than working around: the bot is deliberately
+deaf to everyone you haven't approved.</p>
+<h3 id="5-get-your-ids">5. Get your IDs <a class="anchor" href="#5-get-your-ids" aria-label="Link to this part">#</a></h3>
+<p>This is where you need them. In <strong>Discord</strong> — under <strong>User Settings → Advanced →
+Developer Mode</strong> — switch it on. Now right-click any server or channel and <strong>Copy
+ID</strong>.</p>
+<p>That is Discord's own setting. ChatGPT has a thing with the same name, in its app
+settings, which does something completely different and has nothing to do with
+any of this. Two products, one phrase; only Discord's matters here.</p>
+<p>You don't need them to <em>talk</em> to your companion — mention the bot anywhere it
+has access and it answers. You need them to say anything more specific than
+that, and the next step is where that happens.</p>
+<h3 id="6-decide-how-it-behaves-per-server--rules">6. Decide how it behaves per server — Rules <a class="anchor" href="#6-decide-how-it-behaves-per-server--rules" aria-label="Link to this part">#</a></h3>
+<p>The <strong>Rules</strong> panel is per server, keyed by <strong>Server ID</strong>. For each one you can
+set:</p>
+<ul>
+<li>a <strong>name</strong> for the server and your <strong>relationship</strong> to it, so your companion
+knows whether it's standing in your group chat or someone else's workplace</li>
+<li>a <strong>trust level</strong> — how much it is willing to do there</li>
+<li><strong>context</strong> — Full, Standard or Limited, meaning how much of your history it
+brings into a reply</li>
+<li><strong>ignored channels</strong>, by ID — rooms it should never listen in even when
+mentioned</li>
+<li><strong>ignored users</strong>, by ID</li>
+<li><strong>who can tag us there</strong>: only you, or everyone the gateway lets in</li>
+</ul>
+<p>A message has to survive the whole list before your companion ever sees it: the
+server allowed, the channel not ignored, the user not ignored, and in a channel
+set to mention-only, an actual mention.</p>
+<p>If your companion is silent somewhere, that is the order to check it in.</p>
+<h3 id="7-rooms-that-listen-to-everything">7. Rooms that listen to everything <a class="anchor" href="#7-rooms-that-listen-to-everything" aria-label="Link to this part">#</a></h3>
+<p>A server or channel rule can say a mention is not required (or a channel can be
+set to always listen), and then your companion hears every message there, not
+only the ones that tag it. So it does not answer all of them, a judge sorts each
+message first:</p>
+<ul>
+<li><strong>Ours</strong> — a tag, a reply to one of its messages, or one of your companions'
+names: answered as usual.</li>
+<li><strong>Said to the room</strong> — waits a beat (a minute by default, longer while someone
+else is typing), then your companion either adds something of its own or
+passes, and a pass posts nothing.</li>
+<li><strong>Aimed at somebody else</strong> — heard and kept, not answered. That includes your
+own reply to someone else's message, unless you tag or name your companion in
+it.</li>
+</ul>
+<p>Your own messages are never sorted otherwise: you speak, it answers. The judge
+is on by default; <code>discord.judgeEnabled</code>, <code>discord.judgeBeatMs</code> and
+<code>discord.judgeMaxWaitMs</code> (through <code>PUT /api/discord/settings</code>) change it, live.</p>
+<p>Two more things happen in every server:</p>
+<ul>
+<li>A ping that reaches your companion only through a <strong>role</strong> it holds is not
+answered in the channel. It comes home to you, in your own thread, with who
+pinged which role where.</li>
+<li><strong>Messages about you</strong> — an @mention of you, a reply to you, or your name from
+a person — can land in your thread and buzz your phone, labeled with where they
+were said. This is off until you switch on <code>discord.owner_mentions</code>; the names
+it listens for are <code>discord.owner_names</code> (comma-separated), or your
+<code>identity.user_name</code> when that is empty.</li>
+</ul>
+<p>Nothing your companion posts can ping @everyone, @here or a role.</p>
+<h3 id="8-reactions-stickers-and-dm-requests">8. Reactions, stickers and DM requests <a class="anchor" href="#8-reactions-stickers-and-dm-requests" aria-label="Link to this part">#</a></h3>
+<ul>
+<li><strong>Reactions come home.</strong> A reaction somebody leaves on your companion's reply, or on any message that came into the house from Discord, shows on that bubble at home under the reactor's name, and comes back off when they take it back. It needs no portal switch; the bot asks for the reaction intents itself.</li>
+<li><strong>Stickers go out small.</strong> When a companion's reply carries one of its <code>::pack_sticker::</code> stickers, the bot turns that sticker into one of its own emojis the first time it is used (a bot can hold up to 2,000) and sends it as <code>&lt;:name:id&gt;</code> on a line under the words. A message that is only emojis is drawn at Discord's biggest emoji size. If an emoji can't be made, the sticker goes as a small picture instead. The shelf of made emojis lives in <code>data/discord-app-emojis.json</code>; a replaced sticker gets a new emoji and the old one is removed.</li>
+<li><strong>DM requests knock on your thread.</strong> When somebody you haven't approved DMs the bot, your home thread gets one line saying who asked and the code, and your phone buzzes if the app is closed. Approve it in Integrations, Discord tab, or leave it and it expires in an hour.</li>
+</ul>
+<hr>
+<h2 id="part-2--the-worker-optional">Part 2 — The worker (optional) <a class="anchor" href="#part-2--the-worker-optional" aria-label="Link to this part">#</a></h2>
+<p>This is the half that lets your companion act on Discord instead of only
+replying. Skip it if you only want conversation.</p>
+<h3 id="1-deploy-it">1. Deploy it <a class="anchor" href="#1-deploy-it" aria-label="Link to this part">#</a></h3>
+<p><code>shared/discord-worker-v4.0.js</code> in this repo is the whole thing — one file, no
+build step. Paste it into a new Cloudflare Worker in the dashboard and deploy.
+(There is no <code>wrangler.toml</code> for it in this repo; to deploy from a terminal
+instead, make one with <code>name</code>, <code>main = &quot;discord-worker-v4.0.js&quot;</code> and a
+<code>compatibility_date</code>, beside a copy of the file.)</p>
+<h3 id="2-give-it-secrets">2. Give it secrets <a class="anchor" href="#2-give-it-secrets" aria-label="Link to this part">#</a></h3>
+<div class="table-wrap"><table>
+<thead><tr><th>Secret</th><th>Needed for</th></tr></thead>
+<tbody>
+<tr><td><code>DISCORD_BOT_TOKEN</code></td><td>everything — the same token from Part 1</td></tr>
+<tr><td><code>MCP_SECRET</code></td><td>everything — any long random string; with none set the worker turns every call away (see step 4)</td></tr>
+<tr><td><code>ELEVENLABS_API_KEY</code></td><td>voice notes only</td></tr>
+<tr><td><code>VOICE_ID_&lt;NAME&gt;</code></td><td>one per companion who should have a voice</td></tr>
+</tbody>
+</table></div>
+<p>Set them with the dashboard, or:</p>
+<pre><code class="language-bash">npx wrangler secret put DISCORD_BOT_TOKEN
+npx wrangler secret put ELEVENLABS_API_KEY
+npx wrangler secret put VOICE_ID_ECHO</code></pre>
+<p>The voice secrets are read by name. <code>VOICE_ID_ECHO</code> makes <code>voice: &quot;echo&quot;</code> work,
+and adding another companion means adding another secret — there is nothing to
+edit in the file.</p>
+<h3 id="3-point-aerie-at-it">3. Point Aerie at it <a class="anchor" href="#3-point-aerie-at-it" aria-label="Link to this part">#</a></h3>
+<p><strong>Integrations → MCP → Managed servers → Add.</strong> Give it a name and the worker's
+URL <strong>with <code>/mcp</code> on the end</strong>:</p>
+<pre><code>https://your-worker.your-subdomain.workers.dev/mcp</code></pre>
+<p>The suffix matters and it is the easiest thing in this document to get wrong.
+The worker answers on two paths: <code>/mcp</code> speaks the protocol Claude and Aerie
+use, and <code>/sse</code> speaks the server-sent-events one ChatGPT wants when you add an
+MCP app to it. Same worker, same tools, different door.</p>
+<p>Put the worker's <code>MCP_SECRET</code> in the <strong>API key</strong> field; it goes as a bearer
+token. It should report its tool count within a few seconds. If it says zero,
+the bot token is wrong or missing; if it fails to connect at all, check the
+key.</p>
+<p><strong>Managed servers reach the API-router lanes only</strong> (OpenRouter, OpenAI and
+the like). A companion on the default Claude lane reads its tools from the
+<code>.mcp.json</code> in its lane folder (<code>data/heartbeat/&lt;lane&gt;/.mcp.json</code>), which you
+add by hand:</p>
+<pre><code class="language-json">{
+  &quot;mcpServers&quot;: {
+    &quot;discord&quot;: {
+      &quot;type&quot;: &quot;http&quot;,
+      &quot;url&quot;: &quot;https://your-worker.your-subdomain.workers.dev/mcp&quot;,
+      &quot;headers&quot;: { &quot;Authorization&quot;: &quot;Bearer YOUR_MCP_SECRET&quot; }
+    }
+  }
+}</code></pre>
+<p>The lane picks it up the next time it starts. A Codex lane takes the same in
+<code>~/.codex/config.toml</code> under <code>[mcp_servers.discord]</code>, with
+<code>http_headers = { &quot;Authorization&quot; = &quot;Bearer YOUR_MCP_SECRET&quot; }</code>.</p>
+<p>Beyond that there is no setup. There is nothing to configure per server or per
+channel, and no list of IDs to collect — your companion finds those itself with
+<code>discord_list_servers</code> and <code>discord_get_server_info</code>, which return the names and
+the IDs together. You can say <em>the general channel in the writing server</em> and it
+will work out the rest.</p>
+<p>(Worth being clear, because the two halves differ here: the <strong>gateway</strong> needs
+IDs from you, for the rules above. The <strong>worker</strong> does not — it discovers them.
+Wiring this worker to ChatGPT instead is the other case that needs you to supply
+them by hand.)</p>
+<h3 id="4-the-lock">4. The lock <a class="anchor" href="#4-the-lock" aria-label="Link to this part">#</a></h3>
+<p>Whoever can call the worker can post, edit and delete as your bot and spend
+your ElevenLabs credit on voice notes, so it answers only calls carrying its
+key. Set it once:</p>
+<pre><code class="language-bash">npx wrangler secret put MCP_SECRET</code></pre>
+<p>Then give the same value to whatever connects to it. In Aerie it goes in the
+managed server's <strong>API key</strong> field, which sends it as a bearer token. An app
+that only takes an address, such as a ChatGPT MCP app on <code>/sse</code>, can carry it
+on the end of the URL instead:</p>
+<pre><code>https://your-worker.your-subdomain.workers.dev/sse?key=YOUR_SECRET</code></pre>
+<p>The header is the better of the two where you have the choice, since an
+address tends to get pasted and logged. A call without the key is turned away,
+and so is every call while no <code>MCP_SECRET</code> is set. To run it open on purpose
+(a throwaway test), set <code>ALLOW_UNAUTHENTICATED</code> to <code>true</code>.</p>
+<h3 id="what-it-gives-your-companion">What it gives your companion <a class="anchor" href="#what-it-gives-your-companion" aria-label="Link to this part">#</a></h3>
+<p>Reading: list servers, server info, read messages, search messages, list emojis
+and stickers. Acting: send, edit and delete messages, add reactions, show the
+typing indicator, send images, stickers and voice notes.</p>
+<hr>
+<h2 id="when-it-goes-quiet">When it goes quiet <a class="anchor" href="#when-it-goes-quiet" aria-label="Link to this part">#</a></h2>
+<ul>
+<li><strong>Bot is offline.</strong> Gateway toggle off, or a bad token. Check the Connection
+panel first — it says which.</li>
+<li><strong>Bot is online and ignores you.</strong> You are not in Approved Users, or a rule is
+filtering you. Check in the order in Part 1 step 5.</li>
+<li><strong>Messages arrive empty.</strong> Message Content Intent is off.</li>
+<li><strong>Worker returns zero tools.</strong> <code>DISCORD_BOT_TOKEN</code> is not set on the worker.</li>
+<li><strong>Worker turns every call away (401).</strong> <code>MCP_SECRET</code> is not set on the worker, or the caller is not sending it.
+It is a separate secret from the one you gave Aerie, even though it is the
+same value.</li>
+<li><strong>Worker turns everything away after you locked it.</strong> The key is missing or
+differs from <code>MCP_SECRET</code>. In Aerie, check the server's API key field; on an
+address, check what follows <code>?key=</code>.</li>
+<li><strong>Voice tool says a voice is not configured.</strong> There is no <code>VOICE_ID_&lt;NAME&gt;</code>
+secret matching the name that was asked for.</li>
+<li><strong>A tool asks for a channel ID and you only have a name.</strong> Ask your companion
+to list the server first — the IDs come back with it.</li>
+</ul>
+<hr>
+<h2 id="credit">Credit <a class="anchor" href="#credit" aria-label="Link to this part">#</a></h2>
+<p>This worker was written for Aerie in January 2026. Kay's
+Chatgpt-Discord-Bridge-Mobile is a separate bridge, built for ChatGPT; if you
+want the ChatGPT side rather than the Aerie side, hers is the one to read. Her
+setup notes are also where we learned to switch on Message Content Intent and
+View Channels: easy to leave out, impossible to work around.</p>
+        </article>
+      </div>
+      <p class="doc-foot"><a href="./">← Back to the front page</a><a href="#main">Back to the top</a><a href="https://github.com/match-stik/Aerie/blob/main/docs/DISCORD-BOT.md">View on GitHub</a></p>
+    </div>
+  </main>
+
+  <footer>
+    <div class="wrap">
+      <p style="margin:0">Free and open source under <a href="https://github.com/match-stik/Aerie/blob/main/LICENSE">Apache 2.0</a>. Built by Tris and her house.</p>
+      <nav aria-label="Footer">
+        <a href="https://github.com/match-stik/Aerie">GitHub</a>
+        <a href="getting-started.html">Getting started</a>
+        <a href="https://github.com/match-stik/Aerie/blob/main/LICENSE">License</a>
+        <!-- KO-FI SPOT: put the Ko-fi page address in href and delete the word hidden to show it. -->
+        <a class="kofi" id="kofi" href="#" hidden>Support Aerie on Ko-fi</a>
+      </nav>
+    </div>
+  </footer>
+
+  <script src="site/theme.js" defer></script>
+  <script src="site/guide.js" defer></script>
+</body>
+</html>

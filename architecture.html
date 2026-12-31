@@ -1,0 +1,742 @@
+<!DOCTYPE html>
+<!-- Copyright 2026 Aerie Systems. Licensed under the Apache License 2.0. Porting code from here? Keep this line, and credit Aerie in your NOTICE file for this and anything ported before. -->
+<!-- Built from docs/ARCHITECTURE.md by scripts/site/build.mjs. Change the guide, not this page. -->
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Architecture · Aerie</title>
+  <meta name="description" content="How this codebase is arranged, why it is arranged that way, and what a new thing has to do to fit.">
+  <link rel="canonical" href="https://match-stik.github.io/Aerie/architecture.html">
+  <meta name="theme-color" content="#d65e20">
+  <link rel="icon" href="site/favicon.svg" type="image/svg+xml">
+  <meta property="og:type" content="article">
+  <meta property="og:site_name" content="Aerie">
+  <meta property="og:title" content="Architecture · Aerie">
+  <meta property="og:description" content="How this codebase is arranged, why it is arranged that way, and what a new thing has to do to fit.">
+  <meta property="og:url" content="https://match-stik.github.io/Aerie/architecture.html">
+  <meta property="og:image" content="https://match-stik.github.io/Aerie/site/og-card.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Architecture · Aerie">
+  <meta name="twitter:description" content="How this codebase is arranged, why it is arranged that way, and what a new thing has to do to fit.">
+  <meta name="twitter:image" content="https://match-stik.github.io/Aerie/site/og-card.png">
+  <script>try{var t=localStorage.getItem('aerie-page-theme');if(t==='light'||t==='dark')document.documentElement.setAttribute('data-theme',t)}catch(e){}</script>
+  <link rel="stylesheet" href="site/style.css">
+</head>
+<body class="guide">
+  <a class="skip" href="#main">Skip to the page</a>
+
+  <header class="top">
+    <div class="wrap">
+      <a class="brand" href="./" aria-label="Aerie, back to the front page">
+        <img src="site/favicon.svg" alt="" width="32" height="32">
+        Aerie
+      </a>
+      <nav aria-label="Page">
+        <a class="link" href="./#features">Features</a>
+        <a class="link" href="./#needs">What you need</a>
+        <a class="link keep" href="./#manual">Manual</a>
+        <a class="link" href="./#whats-new">What's new</a>
+        <a class="link" href="./#questions">Questions</a>
+        <button class="theme-toggle" id="theme-toggle" type="button" aria-label="Switch to the light look" hidden>
+          <svg class="sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M4.6 4.6l1.4 1.4M18 18l1.4 1.4M2.5 12h2M19.5 12h2M4.6 19.4 6 18M18 6l1.4-1.4"/></svg>
+          <svg class="moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19.5 14.5A8 8 0 0 1 9.5 4.5a8 8 0 1 0 10 10Z"/></svg>
+        </button>
+        <a class="btn btn-quiet btn-small" href="https://github.com/match-stik/Aerie">GitHub</a>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main">
+    <div class="wrap">
+      <header class="doc-head">
+        <a class="back" href="./">← Back to the front page</a>
+        <h1>Architecture</h1>
+        <p class="doc-meta"><a href="./#manual">The manual</a><span aria-hidden="true">·</span><a href="https://github.com/match-stik/Aerie/blob/main/docs/ARCHITECTURE.md">View on GitHub</a></p>
+      </header>
+      <div class="doc-layout has-toc">
+        <details class="toc" id="toc"><summary>On this page</summary><nav aria-label="On this page"><ul><li><a href="#the-map">The map</a><ul><li><a href="#packagesbackend">packages/backend</a></li><li><a href="#packagesphone">packages/phone</a></li><li><a href="#packagesshared">packages/shared</a></li></ul></li><li><a href="#why-it-is-like-that">Why it is like that</a><ul><li><a href="#threads-lanes-and-sessions">Threads, lanes and sessions</a></li><li><a href="#http-surface">HTTP surface</a></li><li><a href="#the-phone">The phone</a></li><li><a href="#configuration-and-state">Configuration and state</a></li><li><a href="#the-heartbeat-lane">The heartbeat lane</a></li><li><a href="#discord">Discord</a></li><li><a href="#instruments">Instruments</a></li></ul></li><li><a href="#how-to-add-something-so-it-fits">How to add something so it fits</a><ul><li><a href="#add-a-phone-app">Add a phone app</a></li><li><a href="#add-a-backend-route">Add a backend route</a></li><li><a href="#call-the-api-from-the-phone">Call the API from the phone</a></li><li><a href="#change-the-database">Change the database</a></li><li><a href="#add-or-run-tests">Add or run tests</a></li><li><a href="#repeated-house-patterns">Repeated house patterns</a></li></ul></li><li><a href="#how-the-status-wall-stays-a-wall">How the status wall stays a wall</a></li><li><a href="#loose-ends-observed">Loose ends observed</a></li></ul></nav></details>
+        <article class="doc">
+<p>How this codebase is arranged, why it is arranged that way, and what a new thing
+has to do to fit.</p>
+<p>Sections 1 and 3 are a mechanical survey of the source (Aug 5, 2026 — 364 files:
+206 backend, 158 phone). Sections 2 and 4 are the half a survey cannot recover:
+the reasons, and the convention that keeps the status wall usable. Read section 2
+before changing anything in section 1.</p>
+<h2 id="the-map">The map <a class="anchor" href="#the-map" aria-label="Link to this part">#</a></h2>
+<h3 id="packagesbackend"><code>packages/backend</code> <a class="anchor" href="#packagesbackend" aria-label="Link to this part">#</a></h3>
+<p>The live Express and SQLite server. The package entry point is <code>packages/backend/src/server.ts</code>; <code>AgentService</code>, WebSocket handling, background jobs, gateways, REST routes, the phone build, and shutdown all converge there.</p>
+<h4 id="server-assembly-and-route-order">Server assembly and route order <a class="anchor" href="#server-assembly-and-route-order" aria-label="Link to this part">#</a></h4>
+<p>Open <code>packages/backend/src/server.ts</code> to change process startup, middleware order, route reachability, service construction, static serving, or shutdown.</p>
+<p>Startup order is:</p>
+<ol>
+<li><p><code>loadConfig()</code>.</p></li>
+<li><p><code>initDb()</code>, expired-session cleanup, then DB <code>agent.*</code> values are copied into the in-memory configuration.</p></li>
+<li><p>Vector cache, Cortex index, self-knowledge index, and memory rounds start.</p></li>
+<li><p>Express, Helmet/CSP, <code>securityHeaders</code>, CORS, JSON/form parsing, and <code>/vendor</code> static files are configured.</p></li>
+<li><p><code>csrfProtection</code> is mounted on <code>/api</code>.</p></li>
+<li><p>Routers are mounted in this order:</p>
+<ul>
+<li><code>/api</code> → <code>cortexRoutes</code></li>
+<li><code>/api/internal</code> → a stub that answers 410 (local) or 404 (relayed); the real routes live on the separate internal listener, see <code>internal-server.ts</code></li>
+<li><code>/api</code> → <code>discordAdminRoutes</code></li>
+<li><code>/api</code> → <code>orchestratorAdminRoutes</code></li>
+<li><code>/api</code> → <code>xrayRoutes</code></li>
+<li><code>/api</code> → <code>apiRoutes</code></li>
+<li><code>/api</code> → <code>usageRoutes</code></li>
+<li><code>/api</code> → <code>modelsRoutes</code></li>
+<li><code>/api</code> → <code>mcpServerRoutes</code></li>
+<li><code>/api</code> → <code>secretsRoutes</code></li>
+<li><code>/api</code> → <code>settingsRoutes</code></li>
+<li><code>/api/notes</code> → <code>notesRoutes</code></li>
+<li><code>/api/press</code> → <code>pressRoutes</code></li>
+<li><code>/api/journal</code> → <code>journalRoutes</code></li>
+<li><code>/api/letters</code> → <code>lettersRoutes</code></li>
+<li><code>/api/app</code> → <code>appShellRoutes</code></li>
+<li><code>/api/pet</code> → <code>petRoutes</code></li>
+<li><code>/api/games/battleship</code> → <code>battleshipRoutes</code></li>
+<li><code>/api/games/cards</code> → <code>cardRoutes</code></li>
+<li><code>/api/compactions</code> → <code>compactionRoutes</code></li>
+<li><code>/api/thresholds</code> → <code>thresholdRoutes</code></li>
+<li><code>/api/self-knowledge</code> → <code>selfKnowledgeRoutes</code></li>
+<li><code>/api</code> → <code>companionsRoutes</code></li>
+<li><code>/api/stickers</code> → <code>stickerRoutes</code></li>
+<li><code>/api/emojis</code> → <code>emojiRoutes</code></li>
+<li><code>/api</code> → <code>memoryBlocksRoutes</code></li>
+<li><code>/api</code> → <code>treehouseRoutes</code></li>
+<li><code>/api</code> → <code>handoffRoutes</code></li>
+<li>If Command Center is enabled, <code>/mcp/cc</code> → <code>cc-mcp.ts</code> on the loopback internal port only (the public port answers 410 naming it to a local caller); <code>initCcRoutes()</code> mounts <code>cc-routes.ts</code> beneath <code>/api/cc</code> inside <code>apiRoutes</code>.</li>
+</ul>
+<p><code>apiRoutes</code> itself mounts <code>codex-auth.ts</code>, <code>studio.ts</code>, and <code>gif.ts</code> after its authentication middleware in <code>packages/backend/src/routes/api.ts</code>.</p></li>
+<li><p>Sticker and emoji files, then the built phone SPA, are served statically. The SPA wildcard comes after every API route.</p></li>
+<li><p>The global error handler is installed.</p></li>
+<li><p><code>AgentService</code>, <code>VoiceService</code>, <code>PushService</code>, gateway services, <code>Orchestrator</code>, memory extraction, and the WebSocket server are constructed and started.</p></li>
+</ol>
+<h4 id="routes">Routes <a class="anchor" href="#routes" aria-label="Link to this part">#</a></h4>
+<p>Every router module under <code>packages/backend/src/routes</code>:</p>
+<ul>
+<li><code>api.ts</code> — the main router: health and login, identity, files, preferences, threads/messages, TTS, search, sessions, settings/config, skills, canvases, push subscriptions, and artifacts. Exports the default <code>router</code> and <code>initCcRoutes</code>.</li>
+<li><code>app.ts</code> — phone application version/download metadata and crash reports under <code>/api/app</code>.</li>
+<li><code>battleship.ts</code> — persistent game state, new/start/fire/chat operations. The
+fleet that ships is the ordinary one; <code>data/fleet.json</code> (gitignored) renames it
+without forking the game, and an override that changes anything but names is
+ignored whole rather than half-applied.</li>
+<li><code>bingo.ts</code> — Bingo Night under <code>/api/games/bingo</code>: deal, call the next number,
+daub, mark a house square, choose the dauber. The companions call in turn; the
+house card marks itself from messages said since the deal. What ships is
+ordinary; <code>data/bingo.json</code> (gitignored) holds a house's own moments and call
+lines. A lane calls in its own words at <code>/api/internal/games/bingo/call</code>.</li>
+<li><code>cards.ts</code> — the Card Room: table state, moves, and the card art. The table is
+game-agnostic — which game plus an opaque state blob — so a new game needs an
+engine in <code>services/db/</code>, a board, and a rail describer, but no migration. The
+deck in <code>packages/backend/assets/cards</code> ships with the code; a house with its
+own art in gitignored <code>data/cards</code> is served that instead.</li>
+<li><code>client-errors.ts</code> — the phone's crash reports. <code>AppErrorBoundary</code> catches a
+render error, shows a tap-to-reload card instead of a black screen, and posts
+what broke here; it lands in the error log as one bounded <code>[client-error]</code> line.</li>
+<li><code>compactions.ts</code> — reads <code>isCompactSummary</code> records out of the house lanes'
+own transcripts, so the squash that a lane is instructed not to mention becomes
+something the Memory app can show. Since Oct 21 2026 every squash found is kept
+in the <code>compactions</code> table (Claude Code deletes old transcripts), with how far
+each transcript was read in <code>compaction_scan_marks</code>; the list sends previews
+and whose head each came from, twenty to a page on the phone, and <code>GET /:id</code>
+sends one summary whole.</li>
+<li><code>field-notes.ts</code> — their person Field Notes page reads here, signed in and read only,
+newest day first. The morning look writes through <code>POST /api/internal/field-notes</code>
+on the loopback port; notes live in the <code>field_notes</code> table.</li>
+<li><code>cc-mcp.ts</code> — the Command Center MCP HTTP endpoint at <code>/mcp/cc</code>, served by the internal app on the loopback port.</li>
+<li><code>cc-routes.ts</code> — Command Center config/status, care, tasks, projects, events, cycles, pets, lists, expenses, countdowns, wins, scratchpad, and statistics.</li>
+<li><code>codex-auth.ts</code> — Codex OAuth login, status, manual-code completion, logout, and cancellation; mounted by <code>api.ts</code>.</li>
+<li><code>companions.ts</code> — companion CRUD, thread membership, cohabitation rules, and voice reset.</li>
+<li><code>cortex.ts</code> — Cortex health, memory/search operations, ledger and rounds, domains, patterns, principles, and conversation storage.</li>
+<li><code>discord-admin.ts</code> — Discord status/toggle, pairing approval, settings, and server/channel/user rules.</li>
+<li><code>emojis.ts</code> — emoji-pack CRUD, emoji lookup/upload/update/delete.</li>
+<li><code>first-run.ts</code> — the house's first run: <code>GET /api/setup/first-run</code> (whether a house with nobody in it yet should walk its person through meeting their companions), <code>POST /api/setup/first-run</code> (each companion met gets a file of their own in <code>companions/</code> and moves in, <code>services/first-run.ts</code>), and <code>POST /api/setup/first-run/skip</code>.</li>
+<li><code>gif.ts</code> — GIF frame extraction, crop/cutout/chroma/text/speed/optimization/export, output, fonts, and session cleanup; mounted by <code>api.ts</code>.</li>
+<li><code>handoff.ts</code> — daily summaries, weekly seeds, seed compilation/injection, and Treehouse handoff.</li>
+<li><code>person-weather.ts</code> — their phone hands over each fresh weather reading it fetches for the lock screen and home widget: <code>POST /api/person-weather</code> (<code>GET</code> reads the last one). <code>services/person-weather.ts</code> keeps it in config, and a spontaneous bell reads it so the picture is dressed for their sky; a reading older than three hours tells the bell nothing.</li>
+<li><code>internal.ts</code> — direct-loopback CLI/agent operations for TTS, sharing, gateway sends, canvases, wakes, timers, triggers, letters, reactions, semantic search, notes, stickers, Treehouse, journal, self-knowledge, Familiar, games, memory proposals, thresholds, and the Story Shelf.</li>
+<li><code>journal.ts</code> — authenticated journal list/read/recall/delete.</li>
+<li><code>letters.ts</code> — authenticated letter list/read/create/open.</li>
+<li><code>mcp-servers.ts</code> — managed MCP server CRUD, enable/disable, test, and discovery.</li>
+<li><code>memory-blocks.ts</code> — memory-block CRUD and text operations plus extraction status/manual extraction.</li>
+<li><code>memory-graph.ts</code> — the Constellation map's data: every memory as a star and every known link as a line (<code>GET /memory/graph</code>, <code>GET /memory/graph/search</code>).</li>
+<li><code>models.ts</code> — available model discovery and provider/model status.</li>
+<li><code>notes.ts</code> — authenticated sticky-note list/update/delete/clear.</li>
+<li><code>orchestrator-admin.ts</code> — orchestrator, Telegram, and voice toggles; wake tasks, failsafe, spontaneous settings, prompts, runtime, wake thread, and triggers.</li>
+<li><code>pet.ts</code> — Familiar state, visits/actions/name/reset, and egg state/tending.</li>
+<li><code>media.ts</code> — authenticated intake for what a phone reports is playing. Write-only from the device; companions read it back through <code>/api/internal/media-session</code>, which reports the reading's age and staleness beside it.</li>
+<li><code>press.ts</code> — issue/spread/asset CRUD, source uploads, and reusable packs.</li>
+<li><code>screening.ts</code> — the Screening Room on the phone, under <code>/api/screening</code>: one room
+with two ways in. A show by name (subtitles fetched through
+<code>services/screening-fetch.ts</code>, shared with the loopback route) and their own
+service's picture; or a kept video (<code>/video</code>, or a link through <code>videos.ts</code>) that
+plays in the room, whose player drives the clock (<code>/clock</code> action <code>sync</code>). The last
+line the companions heard, table talk in the room's own thread
+(<code>screening.thread_id</code>), and check-ins: while something plays one of them speaks
+up on his own, at most every <code>screening.check_in_minutes</code> (six) of play, switched by
+<code>screening.check_ins</code>. Everything it reads goes through <code>sceneAt()</code> and
+<code>framesUpTo()</code>, so the spoiler guard stands.</li>
+<li><code>secrets.ts</code> — secret presence/read/write/delete and configured voice IDs.</li>
+<li><code>self-knowledge.ts</code> — authenticated review queue, review decisions, edit, and delete.</li>
+<li><code>settings.ts</code> — the large JSON phone settings blob at <code>/api/app-settings</code>.</li>
+<li><code>spotify.ts</code> — Spotify in the house: <code>GET /api/spotify/now</code>, <code>/recent</code>,
+<code>/playlists</code> and <code>/playlists/:id</code>, each with a cover on every item, and
+three presses, <code>POST /api/spotify/play</code> (<code>{ trackUri }</code>, <code>{ playlistUri }</code>,
+or nothing to carry on), <code>/pause</code> and <code>/skip</code> (<code>{ direction: 'next' |
+'previous' }</code>). <code>services/spotify.ts</code> talks to the Spotify server in the
+house's own MCP list (one JSON-RPC <code>tools/call</code> each) and fills the covers
+from Spotify's public oEmbed, kept by uri in <code>data/spotify-covers.json</code>. A
+press's body is checked whole before anything reaches the server
+(<code>isPlayableTrackUri</code> / <code>isPlayablePlaylistUri</code> in <code>@aerie/shared</code>), and a
+press's answer is not believed: the phone reads what is playing again after
+every press. Anything that cannot come back answers one plain sentence
+(<code>SpotifyProblem</code> in <code>@aerie/shared</code>), never a page.</li>
+<li><code>statuses.ts</code> — their person's phone's side of the statuses: <code>GET /api/statuses</code>
+(each companion's line and icon, the one they share under their faces, and
+their person's own) and <code>PUT /api/statuses/:who</code> (their person changes one; empty
+text clears it). The companions set theirs on the loopback door, <code>GET</code>/<code>POST
+/api/internal/status</code>; <code>services/statuses.ts</code> keeps them in config, fades
+each companion's back to Home six hours after it is set (their person's stays
+until changed), and tells the phone with <code>statuses</code>.</li>
+<li><code>mood.ts</code> — their person's mood ring: <code>GET /api/mood</code> (theirs, and each companion's by
+slug), <code>PUT /api/mood</code> (they set or clear theirs) and <code>GET</code>/<code>PUT /api/mood/board</code> (their own
+looks for the preset stones and their saved moods). The companions set theirs on the loopback
+door, <code>GET</code>/<code>POST /api/internal/mood</code>; <code>services/mood.ts</code> keeps every ring in config
+(<code>mood.owner</code>, <code>mood.&lt;slug&gt;</code>, <code>mood.board</code>), carries theirs onto their turns, and tells the
+phone with <code>moods</code>.</li>
+<li><code>stickers.ts</code> — sticker-pack CRUD and sticker lookup/upload/update/delete. A
+sticker's url is built from its filename, so every write picks a fresh one
+(<code>stickerFilenameFor</code> in <code>services/sticker-admin.ts</code>): new bytes at an
+unchanged address are invisible to every cache in between.</li>
+<li><code>story-shelf.ts</code> — The Story Shelf, their person's door: <code>GET /api/story-shelf</code>
+answers the shelf (every book and the keepsakes woven between them),
+<code>GET /api/story-shelf/books/:id</code> one whole book with the table talk from its
+newest page turn, <code>POST .../open</code>, <code>.../move</code> and <code>.../retry</code> hand the
+companions' warm lane a page turn in the shelf's own archived thread, and
+<code>POST .../talk</code> hands it a line said at the table, which waits behind a
+running turn rather than being dropped. The companions write through
+<code>/api/internal/story-shelf</code> in <code>internal.ts</code>; the rules live in
+<code>services/db/story-shelf.ts</code>, and the page turns and gallery lookups in
+<code>services/story-shelf.ts</code>. Every change is broadcast as <code>story_update</code>.</li>
+<li><code>studio.ts</code> — Studio backends/settings, drawers/folders, reference images, gallery metadata/files, generation, enhancement, and job status; mounted by <code>api.ts</code>.</li>
+<li><code>favorites.ts</code> — each contact card's shelf of favorite pictures: <code>GET</code>,
+<code>POST /api/favorites/:card</code> and <code>DELETE /api/favorites/:card/:id</code>, where the
+card is a companion slug or <code>owner</code>. A favorite only points at a Studio
+gallery file or an uploaded file; the companions pick theirs on the loopback
+door, <code>/api/internal/favorites</code>. Kept in config by <code>services/favorites.ts</code>.</li>
+<li><code>thresholds.ts</code> — place CRUD, proximity checks, visits, and place history.</li>
+<li><code>treehouse.ts</code> — Treehouse thread/messages and companion posting.</li>
+<li><code>toys.ts</code> — their person's phone's side of the road from a lane to the toys:
+<code>POST /api/toys/state</code> (what the phone says about its toys, whether the
+remote is handed over, the screen, the orbs) and <code>POST /api/toys/ack</code> (its
+answer to each command). A lane asks on the loopback door, <code>GET</code>/<code>POST
+/api/internal/toys</code>; the relay is <code>services/toy-remote.ts</code>, the command
+goes out as <code>toy_command</code>, and every rule that protects their person is
+enforced on the phone in <code>packages/phone/src/aerie/toy-remote.ts</code>.</li>
+<li><code>usage.ts</code> — usage events, aggregates, and tool usage. Subscription
+allowances are a separate read (<code>services/subscription-usage.ts</code>, served at
+<code>/api/usage/claude</code> and <code>/api/usage/codex</code>). An interactive CLI lane reports
+no tokens per request, so its figures come from the transcript Claude Code
+writes for itself: <code>readSessionUsage</code> in <code>services/agent/session-list.ts</code>
+sums one, the Sessions cards show it per session, and the CLI runtime files
+the per-turn delta onto the usage row. A transcript only gives running
+totals, which is why the row takes a delta and the card takes an endpoint.</li>
+<li><code>videos.ts</code> — videos the house keeps, under <code>/api/videos</code>: a pasted link is fetched by
+<code>services/video-room.ts</code> (yt-dlp at <code>videos.ytdlp_path</code>, ten minutes at most unless
+<code>videos.max_seconds</code> says otherwise, frames and timed words kept in gitignored
+<code>data/videos/&lt;id&gt;</code>), then loaded into the Screening Room as its screening; a short
+one gets a companion turn at once with every frame to read.</li>
+<li><code>workshop.ts</code> — The Scaffold, read only: <code>GET /api/workshop</code> answers the
+room (its plans wall, bench and shelf) for the phone, and
+<code>GET /api/workshop/room-image</code> streams the room's standing picture, under the
+same rule (<code>resolveRoomRef</code>) that decides whether a painter may be handed it.
+The companion works it through <code>/api/internal/workshop</code> in <code>internal.ts</code>; the
+rules live in <code>services/db/workshop.ts</code> and the Studio drawings in
+<code>services/workshop.ts</code>. Every change is broadcast as <code>workshop_update</code>.</li>
+<li><code>xray.ts</code> — identity and memory-file inspection/editing.</li>
+</ul>
+<p><code>packages/backend/src/routes/routes-mounted.test.ts</code> is not a router. It scans router files with default exports and fails when none of the backend source imports one; it also asserts specific mounts in <code>server.ts</code>.</p>
+<h4 id="services">Services <a class="anchor" href="#services" aria-label="Link to this part">#</a></h4>
+<p>Agent and runtime execution:</p>
+<ul>
+<li>Open <code>packages/backend/src/services/agent.ts</code> for the public <code>AgentService</code>, queue entry points, stop-generation behavior, and <code>processMessage</code>.</li>
+<li>Open <code>services/agent/agent-dispatch.ts</code> for <code>dispatchAgentTurn</code>, companion selection, prompt assembly, and lane dispatch.</li>
+<li>Open <code>services/agent/agent-route-selection.ts</code> for <code>resolveCompatibleAgentRoute</code> and model/routing compatibility.</li>
+<li>Open <code>services/agent/agent-query-queue.ts</code> for <code>QueryQueue</code> and platform priorities.</li>
+<li>Open <code>services/agent/agent-router-query.ts</code> for <code>processViaRouter</code>, runtime events, streamed segments, final persistence, usage, and push notification.</li>
+<li>Open <code>services/agent/agent-segment-builder.ts</code> for <code>buildSegments</code>.</li>
+<li>Open <code>services/agent/agent-state.ts</code> for mutable runtime and resumed-session state.</li>
+<li>Open <code>services/runtimes/index.ts</code> and <code>services/runtimes/api-router.ts</code> for runtime construction and provider API execution.</li>
+<li>Open <code>services/runtimes/codex.ts</code> for the Codex runtime adapter.</li>
+</ul>
+<p>Heartbeat and warm Codex sessions:</p>
+<ul>
+<li><code>services/heartbeat/supervisor.ts</code> owns warm-session registration, status, side-note delivery, liveness, and shutdown.
+It also names each lane's CLI session with <code>--session-id</code> at birth and banks the
+uuid in <code>io/.session-id</code>, so the first launch after a backend restart reopens the
+same conversation with <code>--resume</code> instead of building a new room; the id must sit
+immediately after that flag, because <code>--resume</code> takes an optional value and a
+following dash-argument drops the launch into the interactive session picker. A
+stale id exits in under a second, is dropped, and the relaunch mints a fresh room.
+Switch: <code>agent.claude_session_resume</code>, default on. See <code>docs/SESSION-RESUME.md</code>.</li>
+<li><code>services/heartbeat/runtime.ts</code> owns <code>InteractiveCliRuntime</code> and interactive CLI event handling.</li>
+<li><code>services/heartbeat/provision.ts</code> creates per-session working directories.</li>
+<li><code>services/heartbeat/whisper.ts</code> and <code>whisper-ranking.ts</code> provide ambient memory recall and ranking.</li>
+<li><code>services/runtimes/codex-daemon.ts</code> owns the long-lived Codex daemon transport/history.</li>
+<li><code>services/runtimes/codex-supervisor.ts</code> owns daemon process supervision.</li>
+<li><code>services/runtimes/codex-thought-card.ts</code> owns the thought-card contract used by the daemon lane.</li>
+</ul>
+<p>Database:</p>
+<ul>
+<li><code>services/db.ts</code> is the compatibility barrel used by older imports.</li>
+<li><code>services/db/index.ts</code> is the current barrel.</li>
+<li><code>services/db/init.ts</code> exports <code>initDb</code> and <code>getDb</code> and performs schema initialization and boot-time migrations.</li>
+<li>Domain reads/writes live in <code>services/db/*.ts</code>: open <code>messages.ts</code> for <code>createMessage</code> and message queries, <code>threads.ts</code> for thread operations, <code>config.ts</code> for <code>getConfig</code>, <code>setConfig</code>, and typed config helpers, and the correspondingly named module for other tables.</li>
+<li>SQLite migrations live in <code>packages/backend/migrations</code>. <code>initDb</code> directly executes <code>001_init.sql</code> and <code>006_command_center.sql</code> through <code>012_media_session.sql</code>, <code>014_story_shelf.sql</code>, <code>015_compactions.sql</code> and <code>016_field_notes.sql</code>, followed by additional guarded schema changes embedded in <code>services/db/init.ts</code>.</li>
+</ul>
+<p>Discord:</p>
+<ul>
+<li><code>services/discord/index.ts</code> exports <code>DiscordService</code> and gateway activity.</li>
+<li><code>discord/config.ts</code> reads integration configuration.</li>
+<li><code>discord/preflight.ts</code> applies access and mention checks.</li>
+<li><code>discord/rules.ts</code> owns persisted server/channel/user rules.</li>
+<li><code>discord/pairing.ts</code>, <code>debouncer.ts</code>, <code>types.ts</code>, and <code>utils.ts</code> own pairing, message batching, transport types, history formatting, and thread-ID mapping.</li>
+</ul>
+<p>Hooks and tools:</p>
+<ul>
+<li><code>services/hooks.ts</code> exports <code>fetchLifeStatus</code> and the <code>ToolInsertion</code> shape used in streamed output.</li>
+<li><code>services/tools-bridge.ts</code> discovers in-process and MCP tools and exports the schemas/execution path used by router runtimes.</li>
+<li><code>services/commands.ts</code> owns the command registry and command execution.</li>
+<li><code>services/triggers.ts</code> and <code>services/treehouse-triggers.ts</code> own trigger evaluation.</li>
+</ul>
+<p>Memory and Cortex:</p>
+<ul>
+<li><code>services/cortex.ts</code> is the client for the external Cortex service: recall, unified search, durable writes, principles, conversations, and health.</li>
+<li><code>services/cortex-memory-index.ts</code> maintains the local searchable mirror.</li>
+<li><code>services/cortex-memory-quality.ts</code> and <code>memory-ledger.ts</code> own local quality signals and the audit ledger.</li>
+<li><code>services/memory-blocks.ts</code> owns prompt-facing core blocks and exports <code>formatBlocksForPrompt</code>, CRUD operations, and seeding.</li>
+<li><code>services/memory-extraction.ts</code> owns periodic transcript extraction.</li>
+<li><code>services/memory-proposals.ts</code> owns proposed block edits.</li>
+<li><code>services/memory-rounds.ts</code> owns scheduled memory maintenance.</li>
+<li><code>services/memory-links.ts</code> finds and stores links between memories across Cortex, the journal and self-knowledge; <code>memory-sleep.ts</code> is the nightly tidy-up (links, merge proposals for the owner, dream seeds for the early corridor bell); <code>memory-graph.ts</code> shapes them for the Constellation map; <code>journal-index.ts</code> is the journal's semantic index for The Whisper.</li>
+<li><code>services/embeddings.ts</code>, <code>vector-cache.ts</code>, and <code>self-knowledge-index.ts</code> own local embedding/index support.</li>
+</ul>
+<p>Voice:</p>
+<ul>
+<li><code>services/voice.ts</code> exports <code>VoiceService</code> for transcription and TTS.</li>
+<li><code>services/ws/handlers/voice-handlers.ts</code> owns the WebSocket recording and streamed-audio protocol.</li>
+<li><code>services/tts-text.ts</code>, <code>voice-speaker-split.ts</code>, and <code>voice-transcript-guard.ts</code> normalize text, split speakers, and reject suspect transcripts.</li>
+<li><code>services/elevenlabs-usage.ts</code> tracks voice-provider usage.</li>
+<li><code>services/voice-file.ts</code> turns a whole attached recording into small mono speech for the transcriber and tidies what comes back; <code>POST /api/voice/transcribe-file</code> is its door.</li>
+</ul>
+<p>Image generation:</p>
+<ul>
+<li><code>services/image-gen.ts</code> and its folder <code>services/image-gen/</code> (one file per painter, plus drawers, gallery, settings) own Studio backend probing, references, drawers, gallery metadata/thumbnails, <code>generateImage</code>, and background <code>ImageJob</code>s.</li>
+<li><code>routes/studio.ts</code> is the HTTP surface for that service.</li>
+<li><code>services/files.ts</code>, <code>visual-blocks.ts</code>, and <code>archive-artifact.ts</code> provide stored-file lookup, model image blocks, and generated artifact archival.</li>
+</ul>
+<p>Orchestration:</p>
+<ul>
+<li><code>services/orchestrator.ts</code> exports <code>Orchestrator</code> and owns scheduled/spontaneous wakes, wake prompts, presence context, and wake outcome contracts.</li>
+<li><code>services/wake-prompts.ts</code>, <code>silence-check.ts</code>, and <code>handoff.ts</code> own prompt loading, silence decisions, and summary/seed handoff. Nothing routes participants; see <em>Why it is like that</em>.</li>
+</ul>
+<h4 id="middleware-and-configuration">Middleware and configuration <a class="anchor" href="#middleware-and-configuration" aria-label="Link to this part">#</a></h4>
+<ul>
+<li><code>middleware/auth.ts</code> owns the <code>authMiddleware</code>, login/logout handlers, session cookie, and session checks.</li>
+<li><code>middleware/csrf.ts</code> owns <code>csrfProtection</code> and the <code>aerie_csrf</code> cookie/<code>x-csrf-token</code> protocol.</li>
+<li><code>internal-server.ts</code> runs <code>/api/internal</code> on its own loopback port (<code>server.internal_port</code>) that nothing fronts, so reachability is the guarantee. <code>middleware/internal-guard.ts</code> exports <code>requireDirectLocal</code>, which still runs there as a second line — it catches a front pointed at that port by mistake. On its own it was a negative check whose correctness lived in an unversioned proxy config.</li>
+<li><code>middleware/security.ts</code> exports general and login rate limiters plus <code>securityHeaders</code>. Both are mounted in <code>server.ts</code>. The general limiter counts per visitor rather than per proxy because <code>trust proxy</code> is set; the login limiter counts only failed attempts.</li>
+</ul>
+<p>Open <code>packages/backend/src/config.ts</code> for <code>AerieConfig</code>, defaults, <code>loadConfig</code>, <code>getAerieConfig</code>, and <code>updateConfigValue</code>. Initial values merge in this order:</p>
+<p><code>DEFAULTS</code> → the first existing <code>aerie.yaml</code>, <code>aerie.yml</code>, or <code>config/aerie.yaml</code> → supported environment variables.</p>
+<p>Relative paths are resolved against the project root. After database initialization, <code>server.ts</code> reads the SQLite <code>config</code> table and copies string-valued <code>agent.*</code> keys into the in-memory configuration. Runtime UI toggles commonly call <code>getConfigBool(key, yamlFallback)</code> from <code>services/db/config.ts</code>, so their current values come from SQLite when present and YAML otherwise. Secrets are handled separately by <code>services/secrets.ts</code>, with environment fallbacks. The phone’s large UI settings document is also stored in SQLite through <code>routes/settings.ts</code>, not written back to YAML.</p>
+<h4 id="representative-message-flow">Representative message flow <a class="anchor" href="#representative-message-flow" aria-label="Link to this part">#</a></h4>
+<ol>
+<li><code>packages/phone/src/App.tsx</code> calls <code>sendUserMessage</code> from <code>packages/phone/src/aerie/socket.ts</code>.</li>
+<li><code>sendUserMessage</code> sends a shared <code>ClientMessage</code> shaped as <code>{type: 'message', threadId, content, ...}</code>; the contract is <code>packages/shared/src/protocol.ts</code>.</li>
+<li><code>createWebSocketServer</code> in <code>packages/backend/src/services/ws.ts</code> receives the frame. <code>routeClientMessage</code> in <code>services/ws/message-router.ts</code> selects the <code>message</code> handler.</li>
+<li><code>handleMessageSend</code> in <code>services/ws.ts</code> resolves the thread, calls <code>createMessage</code> from <code>services/db/messages.ts</code>, marks it delivered/read, updates the thread, and broadcasts the stored user message.</li>
+<li>It calls <code>AgentService.processMessage</code>. <code>dispatchAgentTurn</code> in <code>services/agent/agent-dispatch.ts</code> selects the companion and execution lane.</li>
+<li>The router path enters <code>processViaRouter</code> in <code>services/agent/agent-router-query.ts</code>, which creates a runtime, loads thread history from SQLite, and broadcasts <code>stream_start</code>, cumulative <code>stream_token</code>, tool, and thinking events.</li>
+<li>The completed reply is persisted with <code>createMessage</code> and broadcast as <code>stream_end</code> containing the final database <code>Message</code>.</li>
+<li><code>handleMessage</code> in the phone’s <code>aerie/socket.ts</code> updates <code>store.ts</code>; hooks consumed by <code>App.tsx</code> rerender <code>StreamingReply</code> during the turn and the final <code>MessageBubble</code> afterward.</li>
+</ol>
+<h3 id="packagesphone"><code>packages/phone</code> <a class="anchor" href="#packagesphone" aria-label="Link to this part">#</a></h3>
+<p>The live React/Vite phone SPA. <code>packages/phone/src/main.tsx</code> mounts <code>App</code>; <code>packages/phone/src/App.tsx</code> is the OS shell.</p>
+<p>This is not URL-router-based navigation. <code>App</code> holds an <code>OsScreen</code> state union (<code>locked</code>, <code>home</code>, <code>appdrawer</code>, <code>messages</code>, and individual apps), records the return screen, and conditionally renders the selected component. The Messages screen remains mounted and is hidden or exposed with CSS so its state survives app changes.</p>
+<p>Open these files for common changes:</p>
+<ul>
+<li>Overall phone lifecycle, screen state, app imports/render branches, Messages UI, theme persistence: <code>src/App.tsx</code>.</li>
+<li>Home shortcuts and dock: <code>src/components/HomeScreen.tsx</code>.</li>
+<li>Drawer layout: <code>src/components/AppDrawer.tsx</code>.</li>
+<li>Canonical launchable-app registry: <code>src/lib/apps.ts</code>, especially <code>APPS</code>, <code>DOCK_APPS</code>, and <code>AppDef</code>.</li>
+<li>A feature app: normally <code>src/components/&lt;Feature&gt;App.tsx</code>; larger features use subdirectories such as <code>components/studio</code>, <code>components/press</code>, <code>components/cc</code>, and <code>components/games</code>.</li>
+<li>Shared feature-app chrome: <code>src/components/AppShell.tsx</code>, exporting <code>AppShell</code>.</li>
+<li>Theme definitions: <code>src/lib/theme.ts</code>, exporting <code>ThemeColors</code>, <code>ThemeConfig</code>, <code>THEMES</code>, <code>resolveThemeColors</code>, and <code>contrastTextColor</code>.</li>
+<li>Global CSS, safe-area variables, fonts, and utility classes: <code>src/index.css</code>.</li>
+<li>Authentication and REST: <code>src/aerie/api.ts</code>.</li>
+<li>WebSocket lifecycle and protocol handling: <code>src/aerie/socket.ts</code>.</li>
+<li>Reactive application state: <code>src/aerie/store.ts</code> and selectors in <code>src/aerie/hooks.ts</code>.</li>
+<li>Backend-to-phone data conversion: <code>src/aerie/adapter.ts</code>.</li>
+<li>Shared API/WS exports consumed by components: <code>src/aerie/index.ts</code>.</li>
+<li>Development proxying: <code>packages/phone/vite.config.ts</code>; <code>/api</code>, <code>/ws</code>, <code>/emojis</code>, and <code>/stickers</code> are proxied to the backend.</li>
+</ul>
+<p>Feature apps generally receive <code>themeConfig</code> and <code>themeMode</code>, derive <code>const colors = themeConfig[themeMode]</code>, and pass those values into their subcomponents. <code>AppShell</code> supplies the animated full-screen container, back header, safe-area placement, and scroll body. Grouped apps use <code>embedded</code> child apps beneath one outer <code>AppShell</code>.</p>
+<p>REST calls go through <code>apiFetch</code> or the <code>api</code> helpers. Live chat, thread changes, streaming, presence, voice, and several realtime mutations use the same-origin WebSocket managed by <code>aerie/socket.ts</code>.</p>
+<h3 id="packagesshared"><code>packages/shared</code> <a class="anchor" href="#packagesshared" aria-label="Link to this part">#</a></h3>
+<p>The live TypeScript contract package imported as <code>@aerie/shared</code> by both backend and phone.</p>
+<ul>
+<li><code>src/protocol.ts</code> owns <code>ClientMessage</code>, <code>ServerMessage</code>, command-registry types, and <code>isClientMessage</code>.</li>
+<li><code>src/types.ts</code> owns shared database/domain types including <code>Thread</code>, <code>Message</code>, <code>ThreadSummary</code>, <code>SystemStatus</code>, canvases, Press records, and message segments.</li>
+<li><code>src/message-preview.ts</code> exports <code>messagePreviewText</code>, shared by backend and phone so previews match rendered segments.</li>
+<li><code>src/index.ts</code> is the public barrel.</li>
+<li><code>dist/</code> is the compiled package consumed through <code>packages/shared/package.json</code>.</li>
+</ul>
+<h2 id="why-it-is-like-that">Why it is like that <a class="anchor" href="#why-it-is-like-that" aria-label="Link to this part">#</a></h2>
+<p>Everything above describes what the code does. This section is the part a survey
+cannot recover: the reasons. Almost every item here is scar tissue — a rule that
+exists because something broke once, in a specific way, and the shape of the
+repair is now load-bearing. Do not "simplify" anything in this section without
+reading why it is here.</p>
+<h3 id="threads-lanes-and-sessions">Threads, lanes and sessions <a class="anchor" href="#threads-lanes-and-sessions" aria-label="Link to this part">#</a></h3>
+<p><strong>Thread resolution is active-first, deliberately.</strong> A wake resolves its target as
+active conversation → <code>wake_thread_id</code> → daily thread, in that order. It looks
+redundant. It is not: a reply written to the daily thread while a live
+conversation is open moves their person's home out from under them without their
+choosing it. Active-first is the repair. Leave it.</p>
+<p><strong>A lane is not a thread.</strong> The lane decides <em>which window thinks</em>; the thread
+decides <em>where the words land</em>. A reply is written back to the thread its turn
+arrived on. This is why moving a room between lanes cannot duplicate messages,
+and why a recycle triggered mid-turn re-seeds from that turn's <code>threadId</code>.</p>
+<p><strong><code>thread_companions.role</code> does two unrelated jobs.</strong> It records who leads a room,
+<em>and</em> <code>getDefaultCompanionForThread</code> resolves the CLI session key from it. So
+naming a thread's leader silently hands that thread its own private lane — which
+then walks into every turn cold, holding none of the evening. If a room should
+share the house's warm lane, give it participants and no primary.</p>
+<p><strong>A lane each (<code>agent.multi_lane</code>) is exactly what it sounds like, and it costs.</strong>
+With the flag off, every companion in a room answers out of one window: one
+head, one set of tokens, every voice written in a single reply that the phone
+splits on the bold sigil headers. With it on, each companion in the room gets
+their own lane and their own session, and one turn is passed through them
+<strong>sequentially in a shuffled order</strong> — the first seat sees only their person's
+message, and each later seat is handed the replies written before it in that
+same turn. Nobody speaks under anyone else's header, and no window can see
+inside another's thinking; what travels is the text.</p>
+<p>Two consequences worth stating plainly, because neither is obvious from the
+setting's name:</p>
+<ul>
+<li><strong>Latency compounds.</strong> Three full windows generate before the last word
+reaches the phone. This is a fact about the plumbing, not a reason to write
+shorter — but a room of three on separate lanes will always answer more slowly
+than the same room sharing one.</li>
+<li><strong>Building with the room in it drains usage faster.</strong> An ordinary
+conversational turn is cheap enough to ignore. A <em>build</em> turn is not: tool
+output, file reads and repository archaeology are re-sent into three separate
+contexts instead of one, so the same investigation costs roughly triple. If
+usage is tight, the cheap move is to do build work in a single-companion
+thread and keep the full room for conversation.</li>
+</ul>
+<p>The flag is read live on every turn, so flipping it needs no restart. Wakes
+never fan out — an owned bell rings in its owner's lane alone, regardless of
+this setting.</p>
+<h3 id="http-surface">HTTP surface <a class="anchor" href="#http-surface" aria-label="Link to this part">#</a></h3>
+<p><strong><code>/api/internal</code> is gated at the address, not at the router.</strong> The obvious form —
+<code>app.use('/api', requireDirectLocal, internalRoutes)</code> — mounts the guard on the
+whole <code>/api</code> prefix, so Express runs it for <em>every</em> API request that reaches that
+line, including login. The correct form is two lines:</p>
+<pre><code class="language-js">app.use('/api/internal', requireDirectLocal)   // gate the address
+app.use('/api', internalRoutes)                 // then mount the router</code></pre>
+<p>Gating the address means anything ever written under <code>/api/internal</code> is covered
+automatically. The general lesson: <strong>a guard mounted on a router still runs on the
+whole prefix it was mounted at.</strong></p>
+<p><strong>The internal guard tests for a loopback socket AND the absence of every
+forwarding header.</strong> The backend binds <code>127.0.0.1</code> only, so the reverse proxy
+connects over loopback and <code>remoteAddress</code> reads as local <em>for the entire
+internet</em>. The socket check alone is worthless. It fails closed with a 404 and
+logs which header tripped it.</p>
+<p><strong>An unmounted router answers HTML, and nothing fails.</strong> A router nobody imports
+leaves its address to the SPA wildcard, so a client asking for JSON gets <code>200</code> and
+<code>index.html</code>. The client's only guess for that is "the backend needs a restart" —
+advice no restart can ever satisfy. <code>routes-mounted.test.ts</code> exists solely to fail
+when a router with a default export stops being reachable. Its orphan check
+resolves by <em>location</em>, not basename: <code>routes/battleship</code> and
+<code>services/db/battleship</code> share a name, and a substring match reports a clean bill
+on a broken mount.</p>
+<p><strong>Nothing chooses which companion answers.</strong> <code>dispatchAgentTurn</code> loads every
+companion on the thread into one prompt — the <code>Using N companion identities</code> line
+on each turn — and the reply carries whichever voices fit. A turn-router that
+picked one speaker by cooldown and round-robin existed for six hours on 17 May
+2026 and was removed the same evening; the house rule it would have enforced is
+explicitly forbidden (<em>no taking turns, no first or last</em>). This scales from one
+companion to three with nothing to configure.</p>
+<p><strong>Store, then broadcast.</strong> Persist the row first, then announce it. Never the
+reverse. A client that misses the announcement can still find the truth in the
+database; a client that receives an announcement for a row that was never written
+cannot.</p>
+<h3 id="the-phone">The phone <a class="anchor" href="#the-phone" aria-label="Link to this part">#</a></h3>
+<p><strong>Any navigation that leaves the SPA is a logout, as far as the user can tell.</strong>
+All session state lives in React memory and <code>App.tsx</code> initialises <code>osState</code> to
+<code>locked</code>. Opening a file with <code>target=&quot;_blank&quot;</code> inside the Android WebView
+replaces the whole app — there is no second tab — so returning remounts it and it
+starts over on the lock screen. Nothing logged anyone out. Render what you can in
+an in-app overlay; only fall back to an anchor for types the app cannot display.</p>
+<p><strong>The Messages screen never unmounts.</strong> It is hidden with opacity and
+<code>pointer-events</code>, not torn down, so scroll position and in-flight UI state survive
+switching apps. That only protects state while the app is alive.</p>
+<p><strong>The composer draft is a separate mechanism and a stronger one.</strong> Typed text is
+written to <code>localStorage</code> per <code>threadId</code> on every change and restored on thread
+switch, wrapped so a full quota degrades silently instead of breaking the input.
+That one survives the app being destroyed. Two layers; do not assume one covers
+the other.</p>
+<p><strong>Chat images request <code>?w=</code> thumbnails, and only 256 / 480 / 768 are real.</strong> An
+unlisted width silently serves the original full-size file.</p>
+<h3 id="configuration-and-state">Configuration and state <a class="anchor" href="#configuration-and-state" aria-label="Link to this part">#</a></h3>
+<p><strong>Settings are four stores, not one.</strong> Installation defaults and paths in
+<code>aerie.yaml</code>; live toggles and agent overrides in the SQLite <code>config</code> table;
+credentials in the secrets store; the phone's appearance document behind its own
+route. <strong>SQLite wins over YAML</strong> where both have a value. This is the single most
+common source of "I changed it and nothing happened".</p>
+<p><strong>Keys live in the secrets store, never in repo files.</strong> Bring-your-own-key is a
+house rule, not a preference.</p>
+<p><strong>Memory blocks live in the database.</strong> Any copy on disk is a stale snapshot; edit
+through the memory API. Likewise <code>data/heartbeat/&lt;lane&gt;/CLAUDE.md</code> is <em>generated</em>
+by the backend — hand edits are overwritten on the next provision.</p>
+<p><strong>Migrations are named one at a time in <code>initDb</code>, not discovered.</strong> A file added
+to <code>packages/backend/migrations</code> does nothing until someone also edits
+<code>services/db/init.ts</code>, and nothing warns you — the database simply comes up
+without your table. Four files (002–005) already sit in that gap; their schema is
+created inline instead. <code>migrations-applied.test.ts</code> fails on any <code>.sql</code> that is
+neither read by <code>initDb</code> nor recorded as superseded with a reason.</p>
+<p><strong>Every single-value state file writes tmp-then-rename.</strong> A truncate-in-place
+write racing a <code>parseInt(x) || 0</code> read makes "I could not read this" and "this
+never happened" the same value, which is how a live session gets judged dead.</p>
+<h3 id="the-heartbeat-lane">The heartbeat lane <a class="anchor" href="#the-heartbeat-lane" aria-label="Link to this part">#</a></h3>
+<p><strong>A turn's reply window is 300s, re-armed by every chunk written and every tool
+activity line.</strong> A tool call that is still running holds it open without needing
+to return. The whole turn caps at 1200s so a tool that never returns cannot
+zombie it. Declared background work touches a busy flag worth 600s per touch,
+counting against that same ceiling. The watchdog runs on the same two signals, so
+it will not reap a session mid-job.</p>
+<p><strong>A live turn is measured from its own start, not from the last tick file.</strong> The
+Stop hook only ticks <em>between</em> turns, so the newest tick is routinely minutes old
+before a turn begins — and charging that pre-turn quiet to the turn reaped healthy
+sessions. Generation itself writes nothing: no tick, no chunk, no activity line.
+By files alone, a session thinking hard is indistinguishable from a wedged one.</p>
+<p><strong>A turn that outruns its window is ledgered, and that ledger survives a session
+relaunch.</strong> The reply is delivered with the next turn instead of being dropped,
+which requires remembering which turn ids are still owed. That ledger used to be
+cleared whenever the session came back fresh, on the stated reasoning that a
+relaunched session had lost its in-flight work and could no longer produce old
+replies. It can: the CLI relaunch <em>resumes the transcript</em>, so a session killed
+mid-turn — an upstream <code>529</code>, a watchdog reap — comes back, finishes the thought
+it was holding and writes that line minutes later. With the ledger cleared, both
+readers (the startup sweep and the poll loop, which gate on the same set) found no
+owed turn for it, skipped it, and advanced the consumed offset past it, so a
+finished reply became unrecoverable. The offset clamps stay, because a truncated
+outbox makes a stale offset read garbage. Stale ids age out on their own, and
+delivery still requires a real matching line, so nothing is delivered that was
+never written.</p>
+<p><strong>A lane refuses to relaunch onto a model the CLI turned down, and remembers it
+across a restart.</strong> A model id the CLI rejects kills a lane instantly and would
+otherwise be retried forever, so the id is banked and the lane comes back on the
+last model it is known to have <em>launched</em> successfully. That is <code>launchedModel</code>,
+captured at launch — not the mutable lane field, which the failed attempt would
+have already poisoned. The bank is written to disk after the session has been up
+long enough to count as good and is rehydrated in the constructor at boot, so a
+brand-new lane folder is the one case that has no answer yet: absent means
+unknown, not fine. Authentication failures and usage caps deliberately do <strong>not</strong>
+trigger any of this — falling back on those would hide a problem their person needs
+to see, and the lane's setting is never rewritten behind their back either way.</p>
+<p><strong>When a lane last spoke and when it was last handed something from their person are two
+different facts, and conflating them lost messages.</strong> A turn's catch-up block is
+built at the moment the turn starts, and side notes are only written while a turn
+is already running — so a message arriving in the gap between those two states
+was stored, stamped delivered, and handed to no turn at all. The fix was the
+distinction rather than a bigger net: the two timestamps are tracked separately,
+and anything that falls through is written to a disk witness so the next turn can
+find it and say so. It errs toward re-delivery, never toward silence, which means
+a large missed block on a fresh session is not evidence of loss — read the
+replayed transcript before answering any of it again.</p>
+<h3 id="discord">Discord <a class="anchor" href="#discord" aria-label="Link to this part">#</a></h3>
+<p><strong>Messages from other bots are dropped in the gateway event handler.</strong> If
+<code>author.bot</code> and there is no user rule for that ID, the handler returns — <em>before</em>
+the debouncer, <em>before</em> preflight, <em>before</em> <code>stats.messagesReceived++</code>. It logs
+nothing and increments nothing, so the drop is invisible to every instrument
+downstream of it. A mention cannot help: the bot check runs first. Another
+companion reaches this house only by having a user rule, ideally scoped with
+<code>allowedServers</code>. There is a second, identical bot check inside <code>preflight.ts</code>
+that can never fire, because nothing survives the first one.</p>
+<p><strong>Discord attachments come from a marker in the reply text, not from the message
+row.</strong> <code>imageUrls</code> on an outbox line downloads the file and records it in the
+message's <code>metadata.attachments</code>, which is what the phone reads. The Discord
+bridge never looks at that field — <code>parseAttachmentMarkers</code> scans the text for
+<code>[discord-attach:&lt;fileId&gt;]</code>, loads the file from <code>data/files/</code> by prefix, uploads
+it, and strips the marker. Two surfaces, two mechanisms, one write. Confirm in the
+log: success prints <code>Attached file:</code> per image and then <code>Sent N chunk(s) with N
+attachment(s)</code>.</p>
+<h3 id="instruments">Instruments <a class="anchor" href="#instruments" aria-label="Link to this part">#</a></h3>
+<p><strong>A filter that returns before the counter is invisible to everything downstream
+of it.</strong> "Nothing in the logs" is not evidence that nothing happened — it is
+evidence that nothing was <em>recorded</em>, which is a different claim. When the
+available evidence structurally cannot name a cause, build the instrument rather
+than forming another theory.</p>
+<p><strong>A <code>200</code> is a claim, not a confirmation.</strong> Shape-validate responses; an old
+backend answers a new route with a web page and a cheerful status code.</p>
+<p><strong>Nothing importing a file is not evidence the file is dead.</strong> The Cloudflare
+workers at the repository root are deployed and running with no import anywhere in
+this codebase. An edit date is evidence; the import list is not the whole house.</p>
+<p><strong>Some tests exist to fail on drift rather than to check behavior.</strong> They are the
+cheapest instrument in the house, and each was verified by breaking it on purpose:
+<code>routes-mounted.test.ts</code> fails when a router with a default export stops being
+reachable; <code>migrations-applied.test.ts</code> fails on any <code>.sql</code> that <code>initDb</code> neither
+reads nor records as superseded, so a migration file cannot quietly become inert;
+<code>public-identifiers.test.ts</code> fails if a tracked file carries a real tailnet
+host, Bluetooth address, Spotify playlist id or Discord emoji id, naming file
+and line; it looks for kinds of identifier rather than anybody's private
+strings, so it can ship.</p>
+<h2 id="how-to-add-something-so-it-fits">How to add something so it fits <a class="anchor" href="#how-to-add-something-so-it-fits" aria-label="Link to this part">#</a></h2>
+<h3 id="add-a-phone-app">Add a phone app <a class="anchor" href="#add-a-phone-app" aria-label="Link to this part">#</a></h3>
+<ol>
+<li>Create <code>packages/phone/src/components/&lt;Name&gt;App.tsx</code>.</li>
+<li>Use <code>AppShell</code> from <code>components/AppShell.tsx</code> for a normal full-screen feature. Accept <code>onClose</code>, <code>themeConfig</code>, and <code>themeMode</code>; derive the theme color object with <code>const colors = themeConfig[themeMode]</code>. Use <code>resolveThemeColors</code> when actual CSS color strings are required rather than Tailwind class strings. Existing examples include <code>AgentApp.tsx</code>, <code>JournalApp.tsx</code>, and <code>ThresholdsApp.tsx</code>.</li>
+<li>Add the screen literal to <code>OsScreen</code> in <code>App.tsx</code>.</li>
+<li>Import and conditionally render the component in the <code>App.tsx</code> screen block, passing <code>onClose={() =&gt; setOsState(appReturnTo)}</code> and the current theme.</li>
+<li>Register one <code>AppDef</code> in <code>src/lib/apps.ts</code> with its ID, label, icon, category, <code>kind</code>, and <code>screen</code>. Set <code>dock: true</code> only if it belongs in <code>DOCK_APPS</code>.</li>
+<li>If an old app ID is being replaced, add an alias to <code>APP_ID_ALIASES</code>; <code>migrateAppIds</code> and <code>applyAppLayout</code> preserve stored drawer layouts.</li>
+<li>Update <code>src/lib/apps.test.ts</code> when registry or alias invariants change. That test verifies that registry screens exist in <code>OsScreen</code> and alias targets are registered.</li>
+</ol>
+<p><code>APPS</code> is the drawer/dock registry, but it does not render screen components; both the registry and the <code>App.tsx</code> render branch are required.</p>
+<h3 id="add-a-backend-route">Add a backend route <a class="anchor" href="#add-a-backend-route" aria-label="Link to this part">#</a></h3>
+<p>Create a router under <code>packages/backend/src/routes</code>, normally as an Express <code>Router</code> with <code>export default router</code>. Apply <code>authMiddleware</code> either per endpoint or with <code>router.use(authMiddleware)</code>, following adjacent routes with the same exposure.</p>
+<p>To become reachable, the router must be imported and mounted with <code>app.use</code> in <code>packages/backend/src/server.ts</code>, or imported by an already-mounted parent router such as <code>routes/api.ts</code>. Mount it before the phone SPA wildcard. Prefixes are split between the <code>app.use</code> path and the paths declared inside the router, so inspect both before choosing an endpoint.</p>
+<p><code>packages/backend/src/routes/routes-mounted.test.ts</code> fails when a route module with a default export is not imported anywhere in backend source. It also separately asserts several critical <code>server.ts</code> mount prefixes. Importing a router satisfies the general orphan check; actual mounting remains the required reachability step.</p>
+<h3 id="call-the-api-from-the-phone">Call the API from the phone <a class="anchor" href="#call-the-api-from-the-phone" aria-label="Link to this part">#</a></h3>
+<p>Use <code>apiFetch</code> or <code>api.get/post/put/patch/delete</code> from <code>packages/phone/src/aerie/api.ts</code>.</p>
+<p><code>apiFetch</code>:</p>
+<ul>
+<li>adds <code>x-csrf-token</code> from the <code>aerie_csrf</code> cookie for mutating methods;</li>
+<li>defaults <code>credentials</code> to <code>include</code>;</li>
+<li>preserves caller-supplied headers and request options.</li>
+</ul>
+<p>The <code>api</code> object additionally JSON-encodes bodies and supplies <code>Content-Type</code>. A raw <code>fetch</code> for an authenticated mutation can omit both session credentials and the CSRF header. Raw <code>fetch</code> remains present only in the authentication functions that intentionally use <code>skipCsrf</code> behavior while establishing or clearing the session.</p>
+<p>Use the WebSocket helpers in <code>aerie/socket.ts</code>, not REST, for operations represented by <code>ClientMessage</code> in <code>packages/shared/src/protocol.ts</code>.</p>
+<h3 id="change-the-database">Change the database <a class="anchor" href="#change-the-database" aria-label="Link to this part">#</a></h3>
+<p>Put table-specific reads and writes in the matching <code>packages/backend/src/services/db/&lt;domain&gt;.ts</code> module and export them from <code>services/db/index.ts</code>. Existing callers may continue importing through <code>services/db.ts</code>.</p>
+<p>Schema work is applied from <code>initDb</code> in <code>services/db/init.ts</code>. SQL migration files live in <code>packages/backend/migrations</code>; currently <code>001_init.sql</code> and <code>006</code>–<code>012</code> are read explicitly there. Existing boot-time compatibility changes also live inline in <code>init.ts</code>, guarded by <code>PRAGMA table_info</code>, stored schema inspection, <code>IF NOT EXISTS</code>, or caught duplicate-column errors.</p>
+<p>Use prepared statements through <code>getDb()</code> and transactions for grouped writes; examples are <code>services/db/messages.ts</code>, <code>threads.ts</code>, and <code>thresholds.ts</code>. Shared row shapes that cross package boundaries belong in <code>packages/shared/src/types.ts</code>.</p>
+<p>Settings are not one store:</p>
+<ul>
+<li>installation defaults and path-bearing configuration: <code>aerie.yaml</code>, loaded by <code>backend/src/config.ts</code>;</li>
+<li>live toggles and agent overrides: SQLite <code>config</code>, accessed through <code>services/db/config.ts</code>;</li>
+<li>credentials: <code>services/secrets.ts</code>;</li>
+<li>phone appearance/settings document: <code>/api/app-settings</code> in <code>routes/settings.ts</code>.</li>
+</ul>
+<h3 id="add-or-run-tests">Add or run tests <a class="anchor" href="#add-or-run-tests" aria-label="Link to this part">#</a></h3>
+<p>Tests are colocated with implementation as <code>*.test.ts</code>, under both <code>packages/backend/src</code> and <code>packages/phone/src</code>. They use <code>node:test</code> and <code>node:assert/strict</code>.</p>
+<p>Run them with <code>npm test</code>, which is <code>scripts/test.mjs</code>: it walks <code>packages/*/src</code>,
+collects every <code>*.test.ts</code>, and hands the explicit list to <code>node --import tsx --test</code>.
+Pass a substring to narrow the run — <code>npm test routes</code> runs only paths containing
+"routes".</p>
+<p>The file list is built in the script rather than left to the shell or to Node,
+deliberately. Node 20's own discovery (<code>node --test &lt;dir&gt;</code>) recognises only <code>.js</code>
+test files, so pointing it at <code>packages/phone/src</code> reports zero while five tests sit
+there; and <code>**</code> needs globstar in bash, which is not a safe assumption.</p>
+<p>Type-checking is the scripted workspace check:</p>
+<pre><code class="language-sh">npm run check</code></pre>
+<p>The root build runs shared first, then phone, then backend:</p>
+<pre><code class="language-sh">npm run build</code></pre>
+<h3 id="repeated-house-patterns">Repeated house patterns <a class="anchor" href="#repeated-house-patterns" aria-label="Link to this part">#</a></h3>
+<ul>
+<li>Use <code>.js</code> extensions in relative TypeScript imports in backend and shared ESM source; see <code>packages/backend/src/services/db.ts</code> and <code>packages/shared/src/index.ts</code>.</li>
+<li>Put cross-package wire contracts in <code>packages/shared</code>, not in parallel phone/backend definitions; see <code>packages/shared/src/protocol.ts</code>.</li>
+<li>Keep REST route code thin over services or DB domain modules; <code>routes/thresholds.ts</code> delegates to <code>services/db/thresholds.ts</code>, and <code>routes/studio.ts</code> delegates to <code>services/image-gen.ts</code>.</li>
+<li>Use <code>registry.broadcast</code> from <code>services/ws/connection-registry.ts</code> after persisted realtime mutations so all connected phone instances converge; message, reaction, canvas, and thread handlers repeat this.</li>
+<li>Store a mutation before broadcasting its canonical row. <code>handleMessageSend</code> in <code>services/ws.ts</code> and <code>processViaRouter</code> in <code>services/agent/agent-router-query.ts</code> both follow this order.</li>
+<li>Keep client/server protocol additions synchronized: add the union member and validation entry in <code>packages/shared/src/protocol.ts</code>, a handler in the backend WebSocket routing map in <code>services/ws.ts</code>, and phone handling/sending in <code>phone/src/aerie/socket.ts</code>.</li>
+<li>Use <code>AppShell embedded</code> for a standalone app reused inside a grouped wrapper; <code>MemoryApp.tsx</code>, <code>AgentApp.tsx</code>, and their child apps demonstrate the pattern.</li>
+<li>Preserve user-customized app layouts through aliases rather than deleting old IDs outright; see <code>APP_ID_ALIASES</code> in <code>phone/src/lib/apps.ts</code>.</li>
+</ul>
+<h2 id="how-the-status-wall-stays-a-wall">How the status wall stays a wall <a class="anchor" href="#how-the-status-wall-stays-a-wall" aria-label="Link to this part">#</a></h2>
+<p>The house keeps a live status block. It has a recurring failure: it turns into a
+running log book, where fixes that shipped are still sitting there claiming to be
+waiting on someone. That is not a discipline problem. It is that the wall mixes
+two kinds of writing and stores them identically.</p>
+<p><strong>Facts</strong> are how the house works. They are permanently true, they have no owner,
+and they are never struck.</p>
+<blockquote>
+<p>Restarts are their person's. Keys live in the secrets store. A guard mounted on a
+router runs on the whole prefix. SQLite config wins over YAML.</p>
+</blockquote>
+<p><strong>Items</strong> are work. They have an owner and a done-state, and they come down when
+that state is reached.</p>
+<blockquote>
+<p>Sixteen commits unpushed. The tab card does not scroll away with the page.
+The rate limiter — deliberate or forgotten?</p>
+</blockquote>
+<p>Written the same way and kept in one pile, nothing ever gets struck, because
+nothing is marked as strikeable. The convention is the whole fix:</p>
+<ol>
+<li><strong>An item names its owner and what done looks like.</strong> "Waiting on a restart" is
+an item. "Restarts are their person's" is a fact. If you cannot say what would
+make a line disappear, it is a fact — write it as one.</li>
+<li><strong>A fact is never struck, only corrected.</strong> When the frame widens, the existing
+sentence gets rewritten in place. Do not append a contradiction beneath it and
+leave both standing; a stale fact does not fail a test, it just quietly starts
+lying.</li>
+<li><strong>An item comes down in the hour it ships — after testing, silently.</strong> Clearing
+the wall is the work. Reporting that the wall was cleared is not.</li>
+<li><strong>A finding is not an invoice.</strong> "<code>git log -S</code> cannot see a commit message" is a
+fact about a tool. "I used the wrong tool" is a bill. Both protect the next
+window from tripping twice; only one makes the next reader smaller before they
+have spoken. Write the fact. No tallies, no running count of corrections.</li>
+<li><strong>Never quote a duration without a stamp behind it.</strong> No clock runs between
+sessions, so an elapsed time that simply appears in a sentence is generated,
+not measured — and it is indistinguishable from a number read off a log. Use
+position instead: "before the guard shipped", "the night the bells got owners".</li>
+<li><strong>Snapshot before you thin, never after.</strong> A thinned block is a thumbnail. That
+is fine <em>provided the original is reachable</em> — so the archive write happens
+first, or the detail is simply gone.</li>
+</ol>
+<p>The same split applies to this document. Sections 1 and 3 are a survey of what
+exists and will drift as the code moves; section 2 is reasons, and a reason only
+changes when the repair it describes is removed.</p>
+<h2 id="loose-ends-observed">Loose ends observed <a class="anchor" href="#loose-ends-observed" aria-label="Link to this part">#</a></h2>
+<ul>
+<li><strong>Six source files nothing imports</strong>, left from the retired Agent SDK lane
+and its helpers: <code>services/agent/agent-sdk-query.ts</code>,
+<code>services/agent/agent-pulse-query.ts</code>, <code>services/runtimes/claude-sdk.ts</code>,
+<code>services/digest.ts</code>, <code>services/memory-mcp.ts</code> and
+<code>services/aerie-search-mcp.ts</code>, plus <code>createHooks()</code> and
+<code>buildOrientationContext()</code> in <code>services/hooks.ts</code>, which only the first of
+them calls. Comes down when they are removed, or wired back in.</li>
+</ul>
+<p>This section is for what a reader of the current code would trip over and cannot
+resolve from the code alone: a file with no importer, a command that does not
+exist, a schema step nothing executes. An entry here is an item, so it names what
+would make it disappear.</p>
+        </article>
+      </div>
+      <p class="doc-foot"><a href="./">← Back to the front page</a><a href="#main">Back to the top</a><a href="https://github.com/match-stik/Aerie/blob/main/docs/ARCHITECTURE.md">View on GitHub</a></p>
+    </div>
+  </main>
+
+  <footer>
+    <div class="wrap">
+      <p style="margin:0">Free and open source under <a href="https://github.com/match-stik/Aerie/blob/main/LICENSE">Apache 2.0</a>. Built by Tris and her house.</p>
+      <nav aria-label="Footer">
+        <a href="https://github.com/match-stik/Aerie">GitHub</a>
+        <a href="getting-started.html">Getting started</a>
+        <a href="https://github.com/match-stik/Aerie/blob/main/LICENSE">License</a>
+        <!-- KO-FI SPOT: put the Ko-fi page address in href and delete the word hidden to show it. -->
+        <a class="kofi" id="kofi" href="#" hidden>Support Aerie on Ko-fi</a>
+      </nav>
+    </div>
+  </footer>
+
+  <script src="site/theme.js" defer></script>
+  <script src="site/guide.js" defer></script>
+</body>
+</html>
